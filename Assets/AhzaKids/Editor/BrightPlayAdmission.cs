@@ -117,6 +117,8 @@ namespace AhzaKids.Editor
                 Require(PrefabUtility.SaveAsPrefabAsset(root,temporary)!=null,"Native prefab save failed");
                 var loaded=PrefabUtility.LoadPrefabContents(temporary);
                 try{Check(loaded,m,sprites);}finally{PrefabUtility.UnloadPrefabContents(loaded);}
+                Directory.CreateDirectory("Qualification/out");
+                File.Copy(temporary,"Qualification/out/NativeGenerated.prefab",true);
             }
             finally{UnityEngine.Object.DestroyImmediate(root);AssetDatabase.DeleteAsset(temporary);}
             Debug.Log("M4.1 native prefab generation and reload PASS");

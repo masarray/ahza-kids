@@ -1,0 +1,48 @@
+"""Run exact-source native admission on an already activated Unity workstation."""
+import argparse
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+from check_native_results import verify
+
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = (ROOT / "ProjectSettings/ProjectVersion.txt").read_text().split()[1]
+OUT = ROOT / "Qualification/out"
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--unity", type=Path)
+    args = p.parse_args()
+    defaults = {
+        "Windows": Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Unity/Hub/Editor" / VERSION / "Editor/Unity.exe",
+        "Darwin": Path("/Applications/Unity/Hub/Editor") / VERSION / "Unity.app/Contents/MacOS/Unity",
+        "Linux": Path.home() / "Unity/Hub/Editor" / VERSION / "Editor/Unity",
+    }
+    unity = args.unity or defaults[platform.system()]
+    if not unity.is_file():
+        raise SystemExit("Install and activate Unity " + VERSION + " in Hub, or supply --unity.")
+    import PIL  # fail before expensive Unity invocation if Pillow missing
+    # Clean only generated qualification outputs; never modify artwork or source prefab.
+    for name in ("UnityRest.png", "NativeGenerated.prefab", "NativeTests.xml", "UnityEditor.log", "report.json"):
+        (OUT / name).unlink(missing_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
+    cmd = [str(unity.resolve()), "-batchmode", "-projectPath", str(ROOT),
+           "-runTests", "-testPlatform", "EditMode", "-testFilter", "BrightPlayAdmissionTests",
+           "-testResults", str(OUT / "NativeTests.xml"), "-logFile", str(OUT / "UnityEditor.log")]
+    if platform.system() == "Linux" and not os.environ.get("DISPLAY"):
+        xvfb = shutil.which("xvfb-run")
+        if not xvfb:
+            raise SystemExit("A graphics display or xvfb-run is required.")
+        cmd = [xvfb, "-a"] + cmd + ["-force-glcore"]
+    subprocess.run(cmd, cwd=ROOT, check=True, timeout=2100)
+    verify(OUT)
+    if not (OUT / "NativeGenerated.prefab").is_file():
+        raise SystemExit("Unity-generated prefab missing")
+    subprocess.run([sys.executable, str(ROOT / "Tools/qualify_assets.py"),
+                    "--native", str(OUT / "UnityRest.png")], cwd=ROOT, check=True)
+    print("Native M4.1 admission PASS")
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,25 @@
+"""Require all three actual Unity NUnit tests to have passed."""
+import sys
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+EXPECTED = {"CommittedPrefabImportsAndRegisters", "NativePrefabRoundTrip", "NativeRasterCapture"}
+def verify(directory):
+    results = {}
+    for p in Path(directory).rglob("*.xml"):
+        try:
+            root = ET.parse(p).getroot()
+        except ET.ParseError:
+            continue
+        for case in root.iter("test-case"):
+            name = case.get("fullname", "")
+            if "BrightPlayAdmissionTests." not in name:
+                continue
+            short = name.rsplit(".", 1)[-1]
+            if short in EXPECTED:
+                results.setdefault(short, []).append(case.get("result"))
+    if set(results) != EXPECTED or any(v != ["Passed"] for v in results.values()):
+        raise SystemExit("Native qualification failed or incomplete: " + repr(results))
+    print("Native NUnit tests PASS: " + ", ".join(sorted(results)))
+if __name__ == "__main__":
+    verify(sys.argv[1])

@@ -12,3 +12,7 @@ All 47 PNGs are original Bright Play Figma renders at native registered dimensio
 Open the repository root in Unity Hub with 6000.3.17f1. In Unity, use **Ahza Kids > M4.1 > Validate committed prefab**, **Rebuild native prefab**, or **Open preview**. The rebuild uses the manifest and registered PNGs; it does not redesign the artwork. Save changes only after review. Run EditMode tests for native admission; graphics rendering is separately checked in the preview menu. Offline qualification: install Pillow then run `python Tools/qualify_assets.py`. Its raster comparison is not evidence of native rendering.
 
 No APK or M4.2 motion implementation is included. Existing repository LICENSE is retained.
+
+### Native qualification on an activated workstation
+
+The hosted CI requires valid Unity credentials in repository Actions secrets. Alternatively run `python Tools/run_native_admission.py` on a workstation with the pinned Unity Editor activated through Unity Hub and Pillow installed. Use `--unity PATH` if not installed at the default Hub path. This executes the three real EditMode tests with graphics enabled, checks NUnit results, requires a Unity-generated prefab, and compares the native capture against Figma. No account password is needed by the local script. Results are stored in `Qualification/out`. A missing graphics device is a test failure, not a skip. Do not claim native admission unless all checks pass.
