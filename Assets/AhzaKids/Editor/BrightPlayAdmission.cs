@@ -149,12 +149,25 @@ namespace AhzaKids.Editor
             var scene=EditorSceneManager.NewPreviewScene();
             var root=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab),scene);
             var go=new GameObject("Admission camera");UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(go,scene);
-            var cam=go.AddComponent<Camera>();cam.orthographic=true;cam.orthographicSize=4.5f;cam.aspect=16f/9f;
+            var cam=go.AddComponent<Camera>();cam.scene=scene;
+            // Preview scenes are deliberately excluded from the default camera scene mask.
+            cam.overrideSceneCullingMask=EditorSceneManager.GetSceneCullingMask(scene);
+            cam.cullingMask=~0;cam.enabled=false;cam.orthographic=true;cam.orthographicSize=4.5f;cam.aspect=16f/9f;
             cam.transform.position=new Vector3(0,0,-10);cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
-            var rt=new RenderTexture(1600,900,24,RenderTextureFormat.ARGB32);var old=RenderTexture.active;
+            var rt=new RenderTexture(1600,900,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default);var old=RenderTexture.active;
             var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);
-            try{cam.targetTexture=rt;cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();
-                Directory.CreateDirectory("Qualification/out");File.WriteAllBytes("Qualification/out/UnityRest.png",tex.EncodeToPNG());}
+            try
+            {
+                Require(rt.Create(),"Cannot allocate native render target");
+                cam.targetTexture=rt;cam.Render();RenderTexture.active=rt;
+                tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();
+                Directory.CreateDirectory("Qualification/out");File.WriteAllBytes("Qualification/out/UnityRest.png",tex.EncodeToPNG());
+                // Fail the Unity test itself for a clear-only/blank capture, while preserving evidence.
+                var pixels=tex.GetPixels32();int visible=0;
+                foreach(var px in pixels) if(px.r>16 || px.g>16 || px.b>16) visible++;
+                Require(visible>pixels.Length*0.9,"Native render is blank or incomplete: "+visible+" visible pixels");
+                Debug.Log("M4.1 native raster captured: "+visible+"/"+pixels.Length+" visible pixels, "+SystemInfo.graphicsDeviceType+", "+QualitySettings.activeColorSpace);
+            }
             finally{cam.targetTexture=null;RenderTexture.active=old;rt.Release();UnityEngine.Object.DestroyImmediate(rt);UnityEngine.Object.DestroyImmediate(tex);EditorSceneManager.ClosePreviewScene(scene);}
         }
         [MenuItem("Ahza Kids/M4.1/Capture native reference")]

@@ -35,6 +35,12 @@ jobs:
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           artifactsPath: unity-test-results
           checkName: M4.1 Native Unity
+      - name: Restore runner ownership of generated evidence
+        if: always()
+        run: |
+          for dir in Qualification/out unity-test-results; do
+            if [ -d "$dir" ]; then sudo chown -R "$(id -u):$(id -g)" "$dir"; fi
+          done
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
