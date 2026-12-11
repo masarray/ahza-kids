@@ -22,7 +22,8 @@ jobs:
           test -n "$UNITY_LICENSE" && test -n "$UNITY_EMAIL" && test -n "$UNITY_PASSWORD" || { echo "::error::Unity license configuration missing; native admission not run"; exit 1; }
       - name: Clear previous native evidence
         run: rm -rf Qualification/out unity-test-results
-      - uses: game-ci/unity-test-runner@v4
+      # Pin the pre-CLI runner: v4.4+ fails with unknown noCoverageEnabled.
+      - uses: game-ci/unity-test-runner@v4.3.2
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -30,7 +31,6 @@ jobs:
         with:
           unityVersion: 6000.3.17f1
           testMode: editmode
-          coverageEnabled: false
           customParameters: -force-glcore -testFilter BrightPlayAdmissionTests
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           artifactsPath: unity-test-results
