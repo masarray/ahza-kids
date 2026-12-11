@@ -1,0 +1,3 @@
+# Ahza Kids
+
+Bright Play is the approved original visual identity. The Figma registered export board 14:666 and rest rig 15:906 are authoritative for artwork and registration. Preserve the 47 sprite PNGs, stable GUIDs, 100 PPU, 35 renderers, 11 joints and 9 sockets unless a reviewed asset change requires otherwise. Never copy third-party APK artwork. M4.1 source admission is separate from native Unity qualification. Run `python Tools/qualify_assets.py` for asset changes; native tests require a licensed Unity 6000.3.17f1 Editor. Do not report native PASS from offline checks. Keep editor-only builders separate from runtime and avoid redundant CI. M4.2 starts only after native admission.

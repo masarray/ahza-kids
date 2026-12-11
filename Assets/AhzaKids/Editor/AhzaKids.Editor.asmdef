@@ -1,0 +1,7 @@
+{
+  "name": "AhzaKids.Editor",
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}
