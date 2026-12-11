@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/native-admission.yml']
+    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py']
 permissions:
   contents: read
   checks: write
@@ -50,6 +50,7 @@ jobs:
           python Tools/check_native_results.py unity-test-results
           test -s Qualification/out/NativeGenerated.prefab
           python Tools/qualify_assets.py --native Qualification/out/UnityRest.png
+          python Tools/check_motion_raster.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

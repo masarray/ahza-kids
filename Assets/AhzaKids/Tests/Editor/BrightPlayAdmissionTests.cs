@@ -1,7 +1,7 @@
 using NUnit.Framework;
 using AhzaKids.Editor;
 using UnityEngine;
-public sealed class BrightPlayAdmissionTests
+public sealed partial class BrightPlayAdmissionTests
 {
     [Test] public void CommittedPrefabImportsAndRegisters() => BrightPlayAdmission.ValidateCommitted();
     [Test] public void NativePrefabRoundTrip() => BrightPlayAdmission.ValidateNativeGeneration();

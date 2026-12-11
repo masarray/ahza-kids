@@ -1,7 +1,8 @@
 {
   "name": "AhzaKids.Editor.Tests",
   "references": [
-    "AhzaKids.Editor"
+    "AhzaKids.Editor",
+    "AhzaKids.Runtime"
   ],
   "includePlatforms": [
     "Editor"

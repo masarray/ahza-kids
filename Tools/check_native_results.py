@@ -1,9 +1,9 @@
-"""Require all three actual Unity NUnit tests to have passed."""
+"""Require all actual Unity NUnit tests to have passed."""
 import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-EXPECTED = {"CommittedPrefabImportsAndRegisters", "NativePrefabRoundTrip", "NativeRasterCapture"}
+EXPECTED = {"CommittedPrefabImportsAndRegisters", "NativePrefabRoundTrip", "NativeRasterCapture", "MotionIdleBlinkReaction", "MotionWheelsSteeringAndGrip", "MotionResetAndBoundedAdvance", "MotionPrefabRoundTripAndRaster"}
 def verify(directory):
     results = {}
     for p in Path(directory).rglob("*.xml"):
