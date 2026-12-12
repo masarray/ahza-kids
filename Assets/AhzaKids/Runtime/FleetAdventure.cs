@@ -52,6 +52,10 @@ namespace AhzaKids
         SpriteRenderer[] worldLighting;
         FleetCleanShine shine;
         float rideClock,nightAmount,rearTravel,frontTravel,bodyTravel,bodyVelocity,pitch,pitchVelocity;
+        bool rearAirborne,frontAirborne;
+        float rearVerticalSpeed,frontVerticalSpeed;
+        const float LightingPeriod=48f,Gravity=11f;
+        public bool Airborne=>rearAirborne||frontAirborne;
         public float MaxSpeed=>fleet!=null&&fleet.SelectedId=="sports"?13f:fleet!=null&&fleet.SelectedId=="monster"?10.5f:11.5f;
         public float NightAmount=>nightAmount;
         public float BodyTravel=>bodyTravel;
@@ -177,8 +181,8 @@ namespace AhzaKids
             Button("Jalan lagi",careDrive,6.52f,3.56f,2.40f,work|wash,Next);
             soapButton=Button("Spons",soapArt,-1.45f,-3.46f,2.40f,wash,()=>SetWashTool(WashTool.Sponge));
             rinseButton=Button("Bilas",rinseArt,1.45f,-3.46f,2.40f,wash,()=>SetWashTool(WashTool.Rinse));
-            Button("Previous car",next,-6.1f,.3f,1.15f,select,()=>SelectVehicle((fleet.SelectedIndex+fleet.Count-1)%fleet.Count),true);
-            Button("Next car",next,6.1f,.3f,1.15f,select,()=>SelectVehicle((fleet.SelectedIndex+1)%fleet.Count));
+            Button("Previous car",next,-6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+fleet.Count-1)%fleet.Count),true);
+            Button("Next car",next,6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+1)%fleet.Count));
             for(int i=0;i<6;i++){int c=i;Button("Coat "+i,paintIcons[i],(i-2.5f)*1.53f,-3.48f,.94f,work,()=>Paint(c));}
             Button("Wheel options",wheelStyles[0],-3.4f,-2.23f,.98f,work,CycleWheel);
             Button("Sticker options",decals[0],0,-2.23f,.77f,work,CycleSticker);
@@ -215,7 +219,7 @@ namespace AhzaKids
         }
         public bool SelectVehicle(int i)
         {
-            if(!ready||Mode!=Stage.Select||!fleet.Select(i))return false;
+            if(!ready||(Mode!=Stage.Select&&Mode!=Stage.Garage)||!fleet.Select(i))return false;
             FitDriverAndAccessories();bodyPulse=.42f;return true;
         }
         public void Paint(int color){if(ready&&Mode==Stage.Garage&&color>=0&&color<Palette.Length){fleet.SetPaint(Palette[color]);bodyPulse=.42f;feedback.Emit(fleet.Body.bounds.center,Palette[color],0);}}
@@ -238,7 +242,7 @@ namespace AhzaKids
             if(!ready||(int)stage<0||(int)stage>4)return;
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}
             washEffects.Clear();shine.Clear();washWorked=false;
-            Mode=stage;ResetPedals();speed=0;rearTravel=frontTravel=bodyTravel=bodyVelocity=pitch=pitchVelocity=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();
+            Mode=stage;ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=bodyVelocity=pitch=pitchVelocity=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();
             bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld);map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld);
             fleet.transform.localPosition=ride?new Vector3(CarX,Ground,0):new Vector3(0,-.78f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
@@ -294,25 +298,15 @@ namespace AhzaKids
             if(x< -half||x>half)return 0;
             float t=(x+half)/RampWidth;return RampHeight*(2*t-t*t);
         }
-        static float LaunchProfile(float x)
-        {
-            float half=RampWidth*.5f;
-            if(x>=-half&&x<=half)return RampSurface(x);
-            if(x>half&&x<half+4.8f){
-                float t=(x-half)/4.8f,s=Mathf.Sin(Mathf.PI*t);
-                return RampHeight*(1-Mathf.SmoothStep(0,1,t))+.90f*s*s;
-            }
-            return 0;
-        }
         // Account for circular tire footprint, rather than waiting for the axle center to reach a slope.
         static float WheelTrack(float position,float radius)
         {
             float x=Relative(position,RampAt),half=RampWidth*.5f;
-            if(x>=-half-radius&&x<=half+4.8f+radius){
-                float height=LaunchProfile(x);
+            if(x>=-half-radius&&x<=half+radius){
+                float height=RampSurface(x);
                 for(int i=-8;i<=8;i++){
                     float dx=radius*i/8f;
-                    float support=LaunchProfile(x+dx)+Mathf.Sqrt(Mathf.Max(0,radius*radius-dx*dx))-radius;
+                    float support=RampSurface(x+dx)+Mathf.Sqrt(Mathf.Max(0,radius*radius-dx*dx))-radius;
                     height=Mathf.Max(height,support);
                 }
                 return height;
@@ -321,10 +315,22 @@ namespace AhzaKids
             if(d<.90f){float c=Mathf.Cos(d/.90f*Mathf.PI*.5f);return -.17f*c*c;}
             return 0;
         }
+        // The track is geometry only. Each axle integrates gravity in elapsed time after takeoff.
+        // Braking changes horizontal velocity but cannot pause the vertical trajectory.
+        static void AdvanceAxle(float position,float radius,float dt,bool launch,float takeoffSpeed,ref float height,ref float verticalSpeed,ref bool airborne)
+        {
+            float ground=WheelTrack(position,radius);
+            if(launch&&!airborne){airborne=true;height=Mathf.Max(height,ground);verticalSpeed=takeoffSpeed*.32f;}
+            if(!airborne){height=ground;verticalSpeed=0;return;}
+            height+=verticalSpeed*dt-.5f*Gravity*dt*dt;
+            verticalSpeed-=Gravity*dt;
+            if(height<=ground&&verticalSpeed<=0){height=ground;verticalSpeed=0;airborne=false;}
+            else height=Mathf.Max(height,ground);
+        }
         void ApplyLighting()
         {
-            float t=Mathf.Repeat(rideClock,60f);
-            nightAmount=Mathf.SmoothStep(0,1,Mathf.Min(Mathf.Clamp01((t-12)/8),Mathf.Clamp01((55-t)/8)));
+            float t=Mathf.Repeat(rideClock,LightingPeriod);
+            nightAmount=Mathf.SmoothStep(0,1,Mathf.Min(Mathf.Clamp01((t-17)/4),Mathf.Clamp01((31-t)/5)));
             nightSky.color=new Color(1,1,1,nightAmount);
             Color tone=Color.Lerp(Color.white,new Color(.49f,.58f,.79f,1),nightAmount);
             foreach(var sr in worldLighting)if(sr!=daySky&&sr!=nightSky)sr.color=tone;
@@ -346,9 +352,9 @@ namespace AhzaKids
             gasPedal.transform.localScale=gasScale*(1-.11f*pedalGasVisual);brakePedal.transform.localScale=brakeScale*(1-.11f*pedalBrakeVisual);
             scenery.Advance(motionClock);
             hornCooldown=Mathf.Max(0,hornCooldown-dt);
-            rideClock=Mathf.Repeat(rideClock+dt,60f);ApplyLighting();
+            rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);ApplyLighting();
             float priorSpeed=speed;
-            float acceleration=brakeInput>0?-16f*brakeInput:gasInput>0?Mathf.Lerp(10.5f,5.5f,speed/MaxSpeed)*gasInput:-.62f;
+            float acceleration=brakeInput>0?-16f*brakeInput:gasInput>0?Mathf.Lerp(15f,5.5f,speed/MaxSpeed)*gasInput:-.62f;
             speed=Mathf.Clamp(speed+acceleration*dt,0,MaxSpeed);
             float step=(priorSpeed+speed)*.5f*dt,old=phase;distance+=step;phase+=step;
             if(phase>=Period){phase-=Period;laps++;}
@@ -362,18 +368,20 @@ namespace AhzaKids
             if(Crosses(old+fleet.FrontAxleX*RideScale,step,MudAt-1.5f))MudContact();
             care.dirt.Flush();
             float frontOffset=fleet.FrontAxleX*RideScale,rearOffset=fleet.RearAxleX*RideScale;
-            if(Crosses(old+frontOffset,step,RampAt+RampWidth*.5f)){jumps++;feedback.Emit(fleet.FrontWheel.position,new Color32(255,233,161,255),3);}
+            bool frontLaunch=Crosses(old+frontOffset,step,RampAt+RampWidth*.5f),rearLaunch=Crosses(old+rearOffset,step,RampAt+RampWidth*.5f);
+            if(frontLaunch){jumps++;feedback.Emit(fleet.FrontWheel.position,new Color32(255,233,161,255),3);}
             foreach(var strip in strips)strip.offset=Mathf.Repeat(strip.offset+step*strip.ratio,Tile);
             angle=Mathf.Repeat(angle-step/(fleet.WheelRadius*RideScale)*Mathf.Rad2Deg,360);fleet.SetWheelAngle(angle);
             float effort=Mathf.Clamp01(speed/MaxSpeed);
             float radius=fleet.WheelRadius*RideScale;
-            rearTravel=WheelTrack(phase+rearOffset,radius);frontTravel=WheelTrack(phase+frontOffset,radius);
+            AdvanceAxle(phase+rearOffset,radius,dt,rearLaunch,priorSpeed,ref rearTravel,ref rearVerticalSpeed,ref rearAirborne);
+            AdvanceAxle(phase+frontOffset,radius,dt,frontLaunch,priorSpeed,ref frontTravel,ref frontVerticalSpeed,ref frontAirborne);
             float mean=(rearTravel+frontTravel)*.5f;
             bodyTravel=Mathf.SmoothDamp(bodyTravel,mean,ref bodyVelocity,.14f,Mathf.Infinity,dt);
             // Bound compression on the rise, while the tires track the surface directly.
             bodyTravel=Mathf.Max(bodyTravel,mean-.12f);
             float desiredPitch=Mathf.Atan2(frontTravel-rearTravel,frontOffset-rearOffset)*Mathf.Rad2Deg;
-            desiredPitch+=Mathf.Clamp((speed-priorSpeed)/dt,-16f,10.5f)*.28f;
+            desiredPitch+=Mathf.Clamp((speed-priorSpeed)/dt,-16f,15f)*.48f;
             pitch=Mathf.SmoothDamp(pitch,Mathf.Clamp(desiredPitch,-24f,24f),ref pitchVelocity,.12f,Mathf.Infinity,dt);
             // Conservative chassis support across the axle span: do not sink into the ramp on cresting.
             float slope=Mathf.Tan(pitch*Mathf.Deg2Rad),clearance=(.50f+fleet.BodyLift)*RideScale;

@@ -26,7 +26,7 @@ namespace AhzaKids.Editor
             if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new BuildFailedException("Cannot save FIELD startup scene");
             PlayerSettings.companyName="Masarray";PlayerSettings.productName="Ahza Kids";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,Package);
-            PlayerSettings.bundleVersion="0.9.4";PlayerSettings.Android.bundleVersionCode=13;
+            PlayerSettings.bundleVersion="0.9.5";PlayerSettings.Android.bundleVersionCode=14;
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait=false;PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;PlayerSettings.allowedAutorotateToLandscapeRight=true;

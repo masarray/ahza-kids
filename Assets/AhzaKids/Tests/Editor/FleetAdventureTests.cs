@@ -171,4 +171,29 @@ public sealed partial class BrightPlayAdmissionTests
             for(int j=0;j<40;j++)a.Advance(.05f);Assert.That(a.CleanGlints,Is.Zero);a.Next();Assert.That(a.Fleet.SelectedId,Is.EqualTo("sports"));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void AirborneBrakeGravityAndDaylightRecovery()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            a.Next();a.Paint(4);var original=(Color32)a.Fleet.Body.color;
+            Assert.That(a.SelectVehicle(1),Is.True);
+            Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
+            Assert.That(a.SelectVehicle(0),Is.True);
+            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(original));
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
+            for(int i=0;i<600&&!a.Airborne;i++)a.Advance(.02f);
+            Assert.That(a.Airborne,Is.True,"A real axle takeoff must occur");
+            a.SetPedals(0,1);
+            for(int i=0;i<150;i++)a.Advance(.02f);
+            Assert.That(a.Speed,Is.Zero);
+            Assert.That(a.Airborne,Is.False,"Gravity must resolve flight even when horizontal speed is zero");
+            float stable=a.JumpHeight;
+            for(int i=0;i<50;i++)a.Advance(.02f);
+            Assert.That(a.JumpHeight,Is.EqualTo(stable).Within(.01f),"Only physical terrain support may remain");
+            bool dark=false,dayAgain=false;
+            for(int i=0;i<600;i++){a.Advance(.1f);dark|=a.NightAmount>.9f;dayAgain|=dark&&a.NightAmount<.01f;}
+            Assert.That(dark&&dayAgain,Is.True,"Night must return to daylight even while stationary");
+        }finally{Object.DestroyImmediate(a.gameObject);}
+    }
 }
