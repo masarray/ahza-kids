@@ -136,4 +136,22 @@ assert standing.size==(960,960) and standing.getpixel((0,0))[3]==0
 for row in range(3):
     for col in range(4):
         assert standing.crop((col*240,row*320,(col+1)*240,(row+1)*320)).getchannel("A").getbbox(),(row,col)
+# All garment choices share the same body landmarks (top-down atlas pixels).
+# Bounds alone are not aesthetic approval; they prevent registration drift and floor clipping.
+for row in range(3):
+    for col,region in ((1,(28,138,212,242)),(2,(69,218,171,294)),(3,(60,269,180,312))):
+        cell=standing.crop((col*240,row*320,(col+1)*240,(row+1)*320))
+        bbox=cell.getchannel("A").point(lambda v:255 if v>64 else 0).getbbox()
+        assert bbox and bbox[0]>=region[0] and bbox[1]>=region[1] and bbox[2]<=region[2] and bbox[3]<=region[3],(row,col,bbox)
+        if col==1:
+            assert cell.getpixel((120,190))[3]>200 and cell.getpixel((120,235))[3]>128,(row,col)
+        if col==2:
+            assert all(cell.getpixel(pt)[3]>200 for pt in ((91,266),(149,266))),(row,col)
+        if col==3:
+            assert all(cell.getpixel(pt)[3]>200 for pt in ((91,294),(149,294))),(row,col)
+# Unity silently ignores a script with a malformed .meta GUID: fail before native compilation.
+import re
+for name in ("FleetStandingWardrobe.cs","FleetWardrobeArt.cs","FleetAdventure.cs"):
+    meta=Path("Assets/AhzaKids/Runtime")/(name+".meta")
+    assert re.search(r"^guid: [0-9a-f]{32}$",meta.read_text(),re.M),meta
 print("M9–M14 and standing wardrobe exact-source gates PASS")

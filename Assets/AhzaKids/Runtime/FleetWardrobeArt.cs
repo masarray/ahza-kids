@@ -34,7 +34,7 @@ namespace AhzaKids
             for(int row=0;row<3;row++)for(int col=0;col<3;col++){
                 int x=(col+1)*240,y=(2-row)*320,slot=col==0?0:col+5;
                 result.standing[col,row]=result.Make(full.texture,new Rect(x,y,240,320),"standing-clothing-"+slot+"-"+(row+1));
-                Rect crop=col==0?new Rect(45,65,150,120):col==1?new Rect(65,10,110,90):new Rect(60,0,120,48);
+                Rect crop=col==0?new Rect(28,80,184,104):col==1?new Rect(69,25,102,78):new Rect(60,8,120,43);
                 crop.x+=x;crop.y+=y;result.icons[slot,row]=result.Make(full.texture,crop,"wardrobe-icon-"+slot+"-"+row);
             }
             return result;
