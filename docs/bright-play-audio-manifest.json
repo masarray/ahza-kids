@@ -1,0 +1,157 @@
+{
+  "status": "offline original synthesized fallback; NOT Suno masters",
+  "base": "c4bf696c8bd958aa88f7c6efa800daefc0ae6f67",
+  "format": "PCM16 mono 22050 Hz; music circular 8-bar loops",
+  "tracks": [
+    {
+      "name": "music_menu",
+      "gitBlob": "c36ec45c8cc89c71c1ccdf603a939ef059475c16",
+      "bytes": 814198,
+      "seconds": 18.462,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "music_garage",
+      "gitBlob": "a1348e4c36df05860cd1172dc9bb7b0baac546ca",
+      "bytes": 756044,
+      "seconds": 17.143,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "music_wash",
+      "gitBlob": "44acbbb96b9ddadfc84714ceaf3dd1e73da59c28",
+      "bytes": 806444,
+      "seconds": 18.286,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "music_drive",
+      "gitBlob": "893e94f040c747d101cfe46d8a8fa349a2a21816",
+      "bytes": 705644,
+      "seconds": 16,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "music_wardrobe",
+      "gitBlob": "d6ebd7b027d91d37122cfaa0c965518efc4260eb",
+      "bytes": 784044,
+      "seconds": 17.778,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_paint",
+      "gitBlob": "b9b54927d6b0e4d39681a4b26a183e0c5901c02a",
+      "bytes": 7982,
+      "seconds": 0.18,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_wheel",
+      "gitBlob": "716cec69cd055b2cb9ead9c335450c29cc2931eb",
+      "bytes": 11070,
+      "seconds": 0.25,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_sticker",
+      "gitBlob": "a82b0db2cf147fb571d309381e2bf96c7c0ec956",
+      "bytes": 7100,
+      "seconds": 0.16,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_dress",
+      "gitBlob": "102890b0929350d638affae1f33d543cffbd8ddb",
+      "bytes": 13274,
+      "seconds": 0.3,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_jump",
+      "gitBlob": "78b0d10140435dd0863e178e4200f30b91d519b2",
+      "bytes": 16802,
+      "seconds": 0.38,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_landing",
+      "gitBlob": "78d79681d089449d53776483beee7359f94add70",
+      "bytes": 10188,
+      "seconds": 0.23,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_bubble",
+      "gitBlob": "5cbe3cc081e0f7fc7dca5ea6e8c7a5af604c83cf",
+      "bytes": 7982,
+      "seconds": 0.18,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_wash_sponge",
+      "gitBlob": "7d24cea546ca5d8d27e0f671eaed73f6d29e5a8a",
+      "bytes": 7982,
+      "seconds": 0.18,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_wash_rinse",
+      "gitBlob": "e8d873b250916622c5c3432de2a842f2706d4566",
+      "bytes": 8424,
+      "seconds": 0.19,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_clean",
+      "gitBlob": "8eb538adf84efa6f73440e44f8b36ceb1fb85aa3",
+      "bytes": 41940,
+      "seconds": 0.95,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_reward",
+      "gitBlob": "ece9b9b0ca0f1ad142926bb92c80a8c6afc4a53c",
+      "bytes": 33120,
+      "seconds": 0.75,
+      "source": "original deterministic synthesis"
+    }
+  ],
+  "sunoCandidates": {
+    "music_menu": [
+      "5bc55a4f-9494-4118-b8fe-d8cea1dd43a7",
+      "72003d92-e18e-48a2-a2d0-4f3e332653b0"
+    ],
+    "music_garage": [
+      "4f266300-1c75-460d-8899-082f42546bdc",
+      "716437a1-782d-4248-854a-bf8173e658c8"
+    ],
+    "music_wash": [
+      "118a4906-b7f0-49d5-a76f-3f540e6f88cb",
+      "700fe37e-6f29-46b2-aceb-317c90419e9f"
+    ],
+    "music_drive": [
+      "dcf2ca35-16bf-45e6-b66b-0685e8880d2d",
+      "51d62322-f472-4e20-94ea-2763d5a6e151"
+    ],
+    "music_wardrobe": [
+      "32ba9411-6ed2-4cfc-bb31-d3cbc469fec3",
+      "cb3598f4-9d26-4470-aa04-52cf10b697fd"
+    ],
+    "sfx_clean": [
+      "1be81fe3-e929-4353-a4f6-eafb4029698e",
+      "878389ac-7cab-492a-b531-07c9ebb20bbb"
+    ],
+    "sfx_dress": [
+      "661030f7-dee7-48ae-b503-da34f261fb2b",
+      "de723a80-fa42-463a-91a9-95f093616354"
+    ],
+    "sfx_bubble": [
+      "04b5d5a1-7ac4-4aae-8b2f-8b95b8c3d884",
+      "ec3f999b-109f-4f6c-9ef1-dc98d71f125c"
+    ],
+    "sfx_landing": [
+      "5f58f1c6-d428-4340-b979-b7736008d809",
+      "3fdc0715-33cc-4976-81dc-69dc42fc8db8"
+    ]
+  }
+}

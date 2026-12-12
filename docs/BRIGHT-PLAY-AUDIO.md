@@ -1,0 +1,11 @@
+# Bright Play audio admission (FIELD 0.14.1 follow-up)
+
+Base: c4bf696c8bd958aa88f7c6efa800daefc0ae6f67. No gameplay physics, art, wardrobe registration or save schema changed. Keep main and current physical-acceptance branch intact.
+
+16 original offline synthesis WAVs are included, not Suno masters. Five eight-bar music loops, 11 one-shots, PCM16 22.05 kHz mono. Music peak -7.54 dBFS, SFX peak -8.40 or -6.94 dBFS. Circular room tails and measured boundary deltas below .004 full scale. No claim of listening or Unity native qualification. Five music tracks use compressed-in-memory imports and two crossfading voices; imported SFX use PCM, bounded sources, cooldown and audio suspension on pause/focus loss. Native engine and horn retained. Existing visual and persistence regressions remain.
+
+Suno candidate IDs in docs/bright-play-audio-manifest.json. Suno completed 10 music takes and 8 sound-effect takes; the signed WAV download URLs are temporary credentials and must NEVER be committed. Two WAV exports were authorized but bytes could not be transferred to this environment. Replace corresponding WAVs in Assets/AhzaKids/WorldV2/Resources/AhzaAudio/ after local audition, trimming at aligned downbeats and checking loop seam, level, mono compatibility and provenance. Keep filenames and .meta GUIDs stable. Do not present fallback clips as Suno. Suno music default model v6; SFX model selected by provider. Confirm rights for paid-plan commercial use before distribution. No internet required at runtime.
+
+Qualification: existing asset admission plus native Unity import assertions; physical device listening required for musical balance, transition seams, pause/resume, reward comfort, and engine audibility. No FIELD release or main merge until acceptance.
+
+Local master replacement: `python Tools/import_suno_audio.py music_menu /path/to/authorized.wav --suno-id 5bc55a4f-9494-4118-b8fe-d8cea1dd43a7 --start <auditioned-downbeat> --end <auditioned-downbeat>` (requires ffmpeg). The importer retains exact selected period, crossfades against the continuation, checks the seam and updates per-asset provenance and Git blob digest. Use the existing audio checker before commit. The native workflow queues this branch behind any active FIELD run, with cancel-in-progress disabled; its Android artifact is a candidate, not the accepted FIELD release.

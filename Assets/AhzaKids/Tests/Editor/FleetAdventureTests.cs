@@ -48,6 +48,9 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);Assert.That(a.Fleet.Count,Is.EqualTo(10));Assert.That(a.WorldCount,Is.EqualTo(3));
+            foreach(var key in new[]{"music_menu","music_garage","music_drive","music_wash","music_wardrobe","sfx_paint","sfx_wheel","sfx_sticker","sfx_dress","sfx_jump","sfx_landing","sfx_bubble","sfx_wash_sponge","sfx_wash_rinse","sfx_clean","sfx_reward"}){
+                var clip=Resources.Load<AudioClip>("AhzaAudio/"+key);Assert.That(clip,Is.Not.Null,key);Assert.That(clip.length,Is.GreaterThan(0),key);Assert.That(clip.channels,Is.EqualTo(1),key);
+            }
             Assert.That(a.SelectVehicle(4),Is.True);a.Next();a.Paint(4);var coat=(Color32)a.Fleet.Body.color;a.Next();
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
