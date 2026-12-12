@@ -1,0 +1,80 @@
+using System;
+using UnityEngine;
+
+namespace AhzaKids
+{
+    // Registration is defined in image pixels, top-left origin. Runtime local origin = ground center.
+    [DisallowMultipleComponent]
+    public sealed class FleetVehicleView : MonoBehaviour
+    {
+        [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
+        [Serializable] sealed class Vehicle { public string id,name; public int rearX,frontX; public Vector2 seat,roof,decal,boost; }
+        sealed class Art { public Sprite body,mask,shade,glass,trim; public bool painted; public Color32 coat; }
+        const string ResourceRoot="AhzaFleet/";
+        Catalog catalog; Art[] assets; Sprite wheel;
+        SpriteRenderer body,shade,glass,trim,rear,front;
+        int index=-1;
+        public int Count=>catalog?.vehicles?.Length??0;
+        public int SelectedIndex=>index;
+        public string SelectedId=>index<0?"":catalog.vehicles[index].id;
+        public string SelectedName=>index<0?"":catalog.vehicles[index].name;
+        public SpriteRenderer Body=>body;
+        public Transform RearWheel=>rear?rear.transform:null;
+        public Transform FrontWheel=>front?front.transform:null;
+        public Vector3 Seat=>index<0?Vector3.zero:Point(catalog.vehicles[index].seat);
+        public Vector3 RoofSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].roof);
+        public Vector3 DecalSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].decal);
+        public Vector3 BoostSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].boost);
+        Vector3 Point(Vector2 px)=>new Vector3((px.x-catalog.width*.5f)/catalog.ppu,(catalog.groundY-px.y)/catalog.ppu,0);
+        SpriteRenderer Layer(string name,int order)
+        {
+            var n=new GameObject(name);n.transform.SetParent(transform,false);
+            var sr=n.AddComponent<SpriteRenderer>();sr.sortingOrder=order;return sr;
+        }
+        static bool Registered(Sprite s,int w,int h,int ppu)=>s&&s.rect.size==new Vector2(w,h)&&s.pivot==new Vector2(w*.5f,h*.5f)&&Mathf.Approximately(s.pixelsPerUnit,ppu);
+        public bool Initialize()
+        {
+            if(catalog!=null)return index>=0||Select(0);
+            var json=Resources.Load<TextAsset>(ResourceRoot+"catalog");if(!json)return false;
+            var c=JsonUtility.FromJson<Catalog>(json.text);
+            if(c==null||c.schema!=1||c.ppu!=100||c.width!=900||c.height!=400||c.vehicles==null||c.vehicles.Length==0)return false;
+            var w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
+            catalog=c;wheel=w;assets=new Art[Count];
+            body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",2);trim=Layer("Trim",3);
+            rear=Layer("RearWheel",4);front=Layer("FrontWheel",4);
+            Vector3 center=Point(new Vector2(c.width*.5f,c.height*.5f));
+            body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
+            rear.sprite=front.sprite=wheel;return Select(0);
+        }
+        Art Load(int i)
+        {
+            if(assets[i]!=null)return assets[i];
+            string p=ResourceRoot+catalog.vehicles[i].id+"/";
+            var a=new Art{body=Resources.Load<Sprite>(p+"body"),mask=Resources.Load<Sprite>(p+"paint-mask"),shade=Resources.Load<Sprite>(p+"shading"),glass=Resources.Load<Sprite>(p+"glass"),trim=Resources.Load<Sprite>(p+"trim")};
+            foreach(var s in new[]{a.body,a.mask,a.shade,a.glass,a.trim})if(!Registered(s,catalog.width,catalog.height,catalog.ppu))return null;
+            assets[i]=a;return a;
+        }
+        public bool Select(int i)
+        {
+            if(catalog==null||i<0||i>=Count)return false;
+            var a=Load(i);if(a==null)return false; // validate entire new car before replacing current car
+            var v=catalog.vehicles[i];index=i;
+            body.sprite=a.painted?a.mask:a.body;body.color=a.painted?(Color)a.coat:Color.white;
+            shade.sprite=a.shade;glass.sprite=a.glass;trim.sprite=a.trim;
+            rear.transform.localPosition=Point(new Vector2(v.rearX,catalog.axleY));
+            front.transform.localPosition=Point(new Vector2(v.frontX,catalog.axleY));
+            SetWheelAngle(0);return true;
+        }
+        public bool Cycle(int direction)=>Count>0&&Select((index+(direction<0?-1:1)+Count)%Count);
+        public void SetPaint(Color32 color)
+        {
+            if(index<0)return;var a=assets[index];color.a=255;a.coat=color;a.painted=true;body.sprite=a.mask;body.color=color;
+        }
+        public void ClearPaint(){if(index<0)return;var a=assets[index];a.painted=false;body.sprite=a.body;body.color=Color.white;}
+        public void SetWheelAngle(float degrees)
+        {
+            if(!rear||!front||float.IsNaN(degrees)||float.IsInfinity(degrees))return;
+            var q=Quaternion.Euler(0,0,degrees);rear.transform.localRotation=front.transform.localRotation=q;
+        }
+    }
+}

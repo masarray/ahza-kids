@@ -1,0 +1,169 @@
+{
+  "schema": 1,
+  "figmaFile": "0tragGxvcEVEny6odT6Gml",
+  "reviewNode": "30:1282",
+  "width": 900,
+  "height": 400,
+  "ppu": 100,
+  "axleY": 305,
+  "groundY": 380,
+  "wheelRadius": 75,
+  "wheel": {
+    "node": "30:1285",
+    "blob": "6fbfbf1af3ed924c8bdd8b8df09714544183f066"
+  },
+  "vehicles": [
+    {
+      "id": "city",
+      "name": "City Hatch",
+      "figma": "30:1301",
+      "rearX": 205,
+      "frontX": 690,
+      "seat": {
+        "x": 500,
+        "y": 144
+      },
+      "roof": {
+        "x": 337,
+        "y": 73
+      },
+      "decal": {
+        "x": 518,
+        "y": 264
+      },
+      "boost": {
+        "x": 75,
+        "y": 252
+      },
+      "color": "#26B9E7",
+      "nodes": [
+        "30:1302",
+        "30:1305",
+        "30:1308",
+        "30:1312",
+        "30:1318"
+      ],
+      "blobs": [
+        "6ffd37dbe40e50c8f90c55c49f862821aa1092a7",
+        "73ac4ef5885ade1c3125b5458d62258bedf461dd",
+        "39e0c0bc1062248427549fa2343b3fdc26e2e776",
+        "2f32a9850baaea69e688a54cd6951cfb8ee19555",
+        "74e65c45ff97af0bc08049203f2b21ccd3595733"
+      ]
+    },
+    {
+      "id": "rally",
+      "name": "Rally SUV",
+      "figma": "30:1419",
+      "rearX": 210,
+      "frontX": 690,
+      "seat": {
+        "x": 503,
+        "y": 120
+      },
+      "roof": {
+        "x": 340,
+        "y": 31
+      },
+      "decal": {
+        "x": 496,
+        "y": 252
+      },
+      "boost": {
+        "x": 70,
+        "y": 235
+      },
+      "color": "#62C78B",
+      "nodes": [
+        "30:1420",
+        "30:1423",
+        "30:1426",
+        "30:1430",
+        "30:1436"
+      ],
+      "blobs": [
+        "c22fa7967100772d13ad15ff5e5e3dd1ede1cf52",
+        "2891024633b5b13900f68127816f0462fee03d4d",
+        "1fdde171a95f02a8d40d6182b4e18d162a2ad0e4",
+        "3b75603a888152a7949753ff48ba8eeb1456c2a6",
+        "f6a56d180cf629c74d017207df731253e8a543ae"
+      ]
+    },
+    {
+      "id": "speed",
+      "name": "Sport Coupe",
+      "figma": "30:1537",
+      "rearX": 206,
+      "frontX": 690,
+      "seat": {
+        "x": 480,
+        "y": 158
+      },
+      "roof": {
+        "x": 334,
+        "y": 109
+      },
+      "decal": {
+        "x": 452,
+        "y": 262
+      },
+      "boost": {
+        "x": 75,
+        "y": 244
+      },
+      "color": "#FF655C",
+      "nodes": [
+        "30:1538",
+        "30:1541",
+        "30:1544",
+        "30:1548",
+        "30:1554"
+      ],
+      "blobs": [
+        "04774a249207a0953c6532d8a6db5e6feedeab06",
+        "2cda9874baf40c9cc50f33bbbbc1e2f773fc0f4c",
+        "35e96c5870748feb5e1a545cfe20e66886233a02",
+        "39b7efce6dc7e97fb0f89d7bf5e1dc9a052dc7a3",
+        "eb18ea3056feedf980106fd4a7b2f719d9f79038"
+      ]
+    },
+    {
+      "id": "pickup",
+      "name": "Adventure Pickup",
+      "figma": "30:1655",
+      "rearX": 203,
+      "frontX": 700,
+      "seat": {
+        "x": 493,
+        "y": 130
+      },
+      "roof": {
+        "x": 424,
+        "y": 66
+      },
+      "decal": {
+        "x": 506,
+        "y": 254
+      },
+      "boost": {
+        "x": 70,
+        "y": 241
+      },
+      "color": "#F9B84B",
+      "nodes": [
+        "30:1656",
+        "30:1659",
+        "30:1662",
+        "30:1666",
+        "30:1672"
+      ],
+      "blobs": [
+        "54b16ced10f114edb462bebb6132126e78d76430",
+        "87522283d458e7accee7dc7855577a7d5eee5001",
+        "1bd53c0a876e1b8c21d4f0fa1df7a23072e12960",
+        "c10cf4b7c920c4563d023055a195116fed80a21d",
+        "fc45b516ca7e82530e2b9dcc1c0c707efde950ec"
+      ]
+    }
+  ]
+}
