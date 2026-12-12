@@ -5,3 +5,5 @@ Bright Play is the approved original visual identity. The Figma registered expor
 M4.2 native admission passed at 3363405e5516f97c637f46d6df602b43e0df0791 (run 48899237010, 7 tests, motion raster proof). M4.3 owns customization overlays and accessory sprite replacements, not the rig transforms. Use registered original mask and sockets, bounded particles/audio, no child tracking or ads. Preserve M4.1 rest parity.
 
 M4.3 native admission passed at b6579c7091baac441167287e2acdbab72b433b41 (run 48911696567 job 150428428902, 11 tests and gameplay raster). Android FIELD target API 35, minimum API 25 per Unity 6.3 supported platform floor. Keep FIELD signing separate from public release. Require APK signature, ABI, package, launcher, SDK and digest verification before delivery.
+
+M6 benchmark: docs/M6-AMAYA-BENCHMARK.md. Do not claim commercial-quality parity from static inventory or native tests. M7a uses one reusable held-tool renderer, forgiving attachment preview, cancellation without accessory mutation; retain tap alternative and all previous native regression gates. Do not disturb the M5 FIELD baseline while branch qualification is pending.
