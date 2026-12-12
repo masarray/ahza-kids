@@ -90,6 +90,7 @@ jobs:
           versioning: Custom
           version: 0.5.0
           androidVersionCode: 5
+          androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |
           sudo chown -R "$(id -u):$(id -g)" build
@@ -103,3 +104,10 @@ jobs:
             build/Android/FIELD-badging.txt
           if-no-files-found: error
           compression-level: 0
+      - name: Retain failed verification diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FIELD-verification-diagnostics
+          path: build/Android/FIELD-badging.txt
+          if-no-files-found: ignore

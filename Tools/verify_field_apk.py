@@ -21,10 +21,11 @@ subprocess.run([str(bt/"apksigner"),"verify","--verbose",str(apk)],check=True)
 badging=subprocess.check_output([str(bt/"aapt"),"dump","badging",str(apk)],text=True)
 assert "package: name='com.masarray.ahzakids'" in badging, "Incorrect package"
 assert "launchable-activity:" in badging, "No launcher activity"
-assert "sdkVersion:'24'" in badging, "Unexpected minSdk"
+(apk.parent/"FIELD-badging.txt").write_text(badging)
+assert "sdkVersion:'25'" in badging, "Unexpected minSdk; expected API 25 (Unity 6.3 floor)"
+assert "targetSdkVersion:'35'" in badging, "Unexpected target SDK"
 assert "android.permission.RECORD_AUDIO" not in badging, "Unneeded microphone permission"
 assert "android.permission.CAMERA" not in badging, "Unneeded camera permission"
-report={"commit":os.environ["GITHUB_SHA"],"apk":apk.name,"bytes":apk.stat().st_size,"sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),"package":"com.masarray.ahzakids","abi":"arm64-v8a","signed":True,"launch_manifest_verified":True}
+report={"commit":os.environ["GITHUB_SHA"],"apk":apk.name,"bytes":apk.stat().st_size,"sha256":hashlib.sha256(apk.read_bytes()).hexdigest(),"package":"com.masarray.ahzakids","abi":"arm64-v8a","min_sdk":25,"target_sdk":35,"signed":True,"launch_manifest_verified":True}
 (apk.parent/"FIELD-evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-(apk.parent/"FIELD-badging.txt").write_text(badging)
 print(json.dumps(report,indent=2))
