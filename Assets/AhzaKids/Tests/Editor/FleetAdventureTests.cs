@@ -63,4 +63,27 @@ public sealed partial class BrightPlayAdmissionTests
             a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(7),Is.True);Assert.That(a.Fleet.SelectedId,Is.EqualTo("garbage"));Capture("M9Recycling");
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void IndonesianMotionRigAndScenery()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.VisibleStageTitle,Is.EqualTo("stage-select"));
+            string[] names={"Mobil Kota","Mobil Jip","Mobil Balap","Mobil Pikap","Mobil Polisi","Ambulans","Mobil Pemadam","Truk Sampah"};
+            for(int j=0;j<names.Length;j++){Assert.That(a.SelectVehicle(j),Is.True);Assert.That(a.Fleet.SelectedName,Is.EqualTo(names[j]));Assert.That(a.VisibleCarTitle,Is.EqualTo("car-"+a.Fleet.SelectedId));}
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            Capture("M91SelectID");a.Next();Assert.That(a.VisibleStageTitle,Is.EqualTo("stage-garage"));a.Paint(3);a.Advance(.1f);Capture("M91GarageID");
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(8));
+            a.SetPedals(1,0);for(int j=0;j<5;j++)a.Advance(.05f);
+            Assert.That(Mathf.Abs(a.SceneryAngle),Is.GreaterThan(.1f));Assert.That(Mathf.Abs(a.DriverHeadAngle),Is.GreaterThan(.1f));
+            a.Honk();a.Advance(.1f);Assert.That(Mathf.Abs(a.DriverGripAngle),Is.GreaterThan(.1f));Capture("M91MotionPose");
+            bool blink=false;for(int j=0;j<90;j++){a.Advance(.05f);blink|=a.DriverBlink;}Assert.That(blink,Is.True);
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.MovingSceneryCount,Is.Zero);
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(6));
+            a.Advance(.1f);Capture("M91CoastMotion");a.Next();Assert.That(a.VisibleStageTitle,Is.EqualTo("stage-wash"));Capture("M91WashID");
+            Assert.That(a.Fleet.SelectedName,Is.EqualTo("Truk Sampah"));
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
 }

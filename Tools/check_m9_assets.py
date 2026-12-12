@@ -4,21 +4,45 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==16
+assert len(m["assets"])==41 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
     im=Image.open(p).convert("RGBA");assert im.size==(a["width"],a["height"]) and im.getbbox(),p
-    if a["key"].endswith(("-far","-middle")):
+    if a["key"].endswith(("-far","-middle","-base")):
         bad=0
         for y in range(im.height):
             x,z=im.getpixel((0,y)),im.getpixel((im.width-1,y))
             if max(x[3],z[3])>10 and max(abs(x[i]-z[i]) for i in range(4))>20:bad+=1
         assert bad<=8,(a["key"],bad)
+names={"choose-meadow":"Desa","choose-city":"Kota","choose-coast":"Pantai","destination-heading":"Ayo, mau ke mana?","stage-select":"Pilih mobilmu!","stage-garage":"Ayo hias mobil!","stage-wash":"Ayo cuci mobil!"}
+assert all(next(a for a in m["assets"] if a["key"]==k)["text"]==v for k,v in names.items())
+fleet=json.loads(Path("Assets/AhzaKids/FleetV1/Resources/AhzaFleet/catalog.json").read_text())
+assert len(fleet["vehicles"])==8
+for car in fleet["vehicles"]:
+    assert next(a for a in m["assets"] if a["key"]=="car-"+car["id"])["text"]==car["name"]
+catalog=json.loads((root/"motion-catalog.json").read_text())
+assert len(catalog["trees"])==7
+for t in catalog["trees"]:
+    a=next(a for a in m["assets"] if a["key"]==t["key"])
+    assert t=={"key":a["key"],"width":a["width"],"height":a["height"],**a["tree"]}
+    assert 0<t["pivotX"]<t["width"] and 0<t["pivotY"]<t["height"]
+# The original composed PNGs remain available for exact rest-pose comparison.
+for expression in ("happy","blink"):
+    result=Image.new("RGBA",(120,110))
+    for key in ("driver-torso","driver-head-"+expression,"driver-steering","driver-paw"):
+        result=Image.alpha_composite(result,Image.open(root/(key+".png")).convert("RGBA"))
+    original=Image.open(root/("driver-"+expression+".png")).convert("RGBA")
+    # Separate anti-aliased exports may differ on boundary pixels; do not demand bitwise compositing parity.
+    diff=ImageChops.difference(result,original)
+    assert sum(sum(i*v for i,v in enumerate(ch.histogram())) for ch in diff.split())/(120*110*4)<4,expression
 if "--native" in sys.argv:
     out=Path("Qualification/out")
     images=[Image.open(out/(n+".png")).convert("RGB") for n in ("M9Destinations","M9City","M9Coast","M9Recycling")]
     assert all(i.size==(1600,900) for i in images)
     assert all(len(i.getcolors(2000000))>100 for i in images)
+    for n in ("M91SelectID","M91GarageID","M91MotionPose","M91CoastMotion","M91WashID"):
+        im=Image.open(out/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
     assert ImageChops.difference(images[1].crop((0,180,1600,550)),images[2].crop((0,180,1600,550))).getbbox()
 print("M9 exact-source and world asset gates PASS")

@@ -94,28 +94,280 @@
       "node": "42:3251",
       "width": 480,
       "height": 300,
-      "sha": "382a48f650fcc38e463810d041e1e49b99347eb5"
+      "sha": "7c2f75b988189c9cf2744af8eb93e954e859d2a2",
+      "text": "Desa"
     },
     {
       "key": "choose-city",
       "node": "42:3625",
       "width": 480,
       "height": 300,
-      "sha": "59ff1911577a20cf77df8e025c9c09f6c78533f6"
+      "sha": "f027b0374fa302bfc457842f129da05526d5d2c6",
+      "text": "Kota"
     },
     {
       "key": "choose-coast",
       "node": "42:4003",
       "width": 480,
       "height": 300,
-      "sha": "0b1254942b90c7583c18ddb142d3a6602a23eea1"
+      "sha": "a78c5e0c82acd9dba3c68ba693fc8b50544234b9",
+      "text": "Pantai"
     },
     {
       "key": "destination-heading",
       "node": "43:4153",
       "width": 850,
       "height": 90,
-      "sha": "25ed9d7d21f481c7eabecfcb1fa8cb6a3a0e9ef6"
+      "sha": "a35e85794ae8808bf211df379f7cb73f9a829dbf",
+      "text": "Ayo, mau ke mana?"
+    },
+    {
+      "key": "driver-torso",
+      "node": "46:4153",
+      "width": 120,
+      "height": 110,
+      "sha": "cd76e3db60a88fb1065308bf3b8ddf2fea3d72ba"
+    },
+    {
+      "key": "driver-head-happy",
+      "node": "46:4157",
+      "width": 120,
+      "height": 110,
+      "sha": "4472307a622a43d1528d8aab5f92ef8657032cea"
+    },
+    {
+      "key": "driver-head-blink",
+      "node": "46:4171",
+      "width": 120,
+      "height": 110,
+      "sha": "20a68380848bbd54b6a7a566747bbb656084bccd"
+    },
+    {
+      "key": "driver-steering",
+      "node": "46:4185",
+      "width": 120,
+      "height": 110,
+      "sha": "6fc8883334f2da5319efb666bf78e301bf389609"
+    },
+    {
+      "key": "driver-paw",
+      "node": "46:4189",
+      "width": 120,
+      "height": 110,
+      "sha": "d4e5977928c97b8c0625fc0102c1e5ec43b2f562"
+    },
+    {
+      "key": "stage-select",
+      "node": "46:4193",
+      "width": 650,
+      "height": 80,
+      "sha": "cd1750e669d7ec674f28d861d6650c453f7d6dc3",
+      "text": "Pilih mobilmu!"
+    },
+    {
+      "key": "stage-garage",
+      "node": "46:4195",
+      "width": 650,
+      "height": 80,
+      "sha": "4a3725a1351873c07126242645138441b7c1ae5a",
+      "text": "Ayo hias mobil!"
+    },
+    {
+      "key": "stage-wash",
+      "node": "46:4197",
+      "width": 650,
+      "height": 80,
+      "sha": "5c431076b152caa239c6c67adf390964150d5ed0",
+      "text": "Ayo cuci mobil!"
+    },
+    {
+      "key": "car-city",
+      "node": "46:4199",
+      "width": 650,
+      "height": 80,
+      "sha": "d94f35554559a334e9b3b4228004223db28b82fc",
+      "text": "Mobil Kota"
+    },
+    {
+      "key": "car-rally",
+      "node": "46:4201",
+      "width": 650,
+      "height": 80,
+      "sha": "ac7fb1374c3b7a17233afa738663c2541ee63383",
+      "text": "Mobil Jip"
+    },
+    {
+      "key": "car-speed",
+      "node": "46:4203",
+      "width": 650,
+      "height": 80,
+      "sha": "a8a05f1a6b9c5ac687bf0252a89e869a852dcca9",
+      "text": "Mobil Balap"
+    },
+    {
+      "key": "car-pickup",
+      "node": "46:4205",
+      "width": 650,
+      "height": 80,
+      "sha": "09ebb3ae7ca2d79145e644aedf5e20e55426531e",
+      "text": "Mobil Pikap"
+    },
+    {
+      "key": "car-police",
+      "node": "46:4207",
+      "width": 650,
+      "height": 80,
+      "sha": "deba56aa7f1ff60d4edfc9aafb8b6d96cc7e69c4",
+      "text": "Mobil Polisi"
+    },
+    {
+      "key": "car-ambulance",
+      "node": "46:4209",
+      "width": 650,
+      "height": 80,
+      "sha": "311b7bd7cc6d0a02fa9ea2bc7adfe94d9101f7c0",
+      "text": "Ambulans"
+    },
+    {
+      "key": "car-fire",
+      "node": "46:4211",
+      "width": 650,
+      "height": 80,
+      "sha": "ff3e807e7b4a40186d88b84657e42f75be1b45c0",
+      "text": "Mobil Pemadam"
+    },
+    {
+      "key": "car-garbage",
+      "node": "46:4213",
+      "width": 650,
+      "height": 80,
+      "sha": "90640911ff3f974b97a0646f39b5b5874e3a72c1",
+      "text": "Truk Sampah"
+    },
+    {
+      "key": "meadow-base",
+      "node": "47:4249",
+      "width": 1600,
+      "height": 900,
+      "sha": "e7bf47b82e8fa4732749532b7201f190b78e880a"
+    },
+    {
+      "key": "meadow-tree-0",
+      "node": "47:4357",
+      "width": 163,
+      "height": 211,
+      "sha": "b1e22b8bc42365417280de900fa83c2552b537ce",
+      "tree": {
+        "world": 0,
+        "x": 14,
+        "y": 391,
+        "pivotX": 81.5,
+        "pivotY": 209
+      }
+    },
+    {
+      "key": "meadow-tree-1",
+      "node": "47:4367",
+      "width": 113,
+      "height": 146,
+      "sha": "01fc8302de1bb880f85e482def7a63193c950555",
+      "tree": {
+        "world": 0,
+        "x": 419,
+        "y": 435,
+        "pivotX": 56.5,
+        "pivotY": 144
+      }
+    },
+    {
+      "key": "meadow-tree-2",
+      "node": "47:4377",
+      "width": 141,
+      "height": 184,
+      "sha": "8e4b3605ba0f1eb4092d5dd2c8439686e4ba07a3",
+      "tree": {
+        "world": 0,
+        "x": 990,
+        "y": 415,
+        "pivotX": 70.5,
+        "pivotY": 182
+      }
+    },
+    {
+      "key": "meadow-tree-3",
+      "node": "47:4387",
+      "width": 185,
+      "height": 241,
+      "sha": "e16592d8aa8d1ec72e835bbc1cab9df6492df9e8",
+      "tree": {
+        "world": 0,
+        "x": 1358,
+        "y": 363,
+        "pivotX": 92.5,
+        "pivotY": 239
+      }
+    },
+    {
+      "key": "coast-base",
+      "node": "47:4397",
+      "width": 1600,
+      "height": 900,
+      "sha": "4c814117f50316b50f8176e620f635e9826e03fb"
+    },
+    {
+      "key": "coast-tree-0",
+      "node": "47:4413",
+      "width": 246,
+      "height": 263,
+      "sha": "7620cbd151c9b87ed4728bd0df379bca062d39ac",
+      "tree": {
+        "world": 2,
+        "x": 53,
+        "y": 349,
+        "pivotX": 123,
+        "pivotY": 261
+      }
+    },
+    {
+      "key": "coast-tree-1",
+      "node": "47:4418",
+      "width": 246,
+      "height": 263,
+      "sha": "7620cbd151c9b87ed4728bd0df379bca062d39ac",
+      "tree": {
+        "world": 2,
+        "x": 563,
+        "y": 349,
+        "pivotX": 123,
+        "pivotY": 261
+      }
+    },
+    {
+      "key": "coast-tree-2",
+      "node": "47:4423",
+      "width": 246,
+      "height": 263,
+      "sha": "7620cbd151c9b87ed4728bd0df379bca062d39ac",
+      "tree": {
+        "world": 2,
+        "x": 1113,
+        "y": 349,
+        "pivotX": 123,
+        "pivotY": 261
+      }
     }
-  ]
+  ],
+  "locale": "id-ID",
+  "driverRigNode": "46:4215",
+  "motionWorldNode": "47:4248",
+  "driverPivot": {
+    "head": [
+      54,
+      70
+    ],
+    "grip": [
+      93,
+      78
+    ]
+  }
 }

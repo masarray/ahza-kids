@@ -15,7 +15,7 @@
   "vehicles": [
     {
       "id": "city",
-      "name": "City Hatch",
+      "name": "Mobil Kota",
       "figma": "30:1301",
       "rearX": 205,
       "frontX": 690,
@@ -55,7 +55,7 @@
     },
     {
       "id": "rally",
-      "name": "Rally SUV",
+      "name": "Mobil Jip",
       "figma": "30:1419",
       "rearX": 210,
       "frontX": 690,
@@ -95,7 +95,7 @@
     },
     {
       "id": "speed",
-      "name": "Sport Coupe",
+      "name": "Mobil Balap",
       "figma": "30:1537",
       "rearX": 206,
       "frontX": 690,
@@ -135,7 +135,7 @@
     },
     {
       "id": "pickup",
-      "name": "Adventure Pickup",
+      "name": "Mobil Pikap",
       "figma": "30:1655",
       "rearX": 203,
       "frontX": 700,
@@ -175,7 +175,7 @@
     },
     {
       "id": "police",
-      "name": "Police patrol",
+      "name": "Mobil Polisi",
       "figma": "38:2407",
       "rearX": 205,
       "frontX": 690,
@@ -214,7 +214,7 @@
     },
     {
       "id": "ambulance",
-      "name": "Ambulance",
+      "name": "Ambulans",
       "figma": "38:2467",
       "rearX": 205,
       "frontX": 690,
@@ -253,7 +253,7 @@
     },
     {
       "id": "fire",
-      "name": "Fire engine",
+      "name": "Mobil Pemadam",
       "figma": "38:2528",
       "rearX": 203,
       "frontX": 700,
@@ -292,7 +292,7 @@
     },
     {
       "id": "garbage",
-      "name": "Recycling truck",
+      "name": "Truk Sampah",
       "figma": "38:2603",
       "rearX": 203,
       "frontX": 700,

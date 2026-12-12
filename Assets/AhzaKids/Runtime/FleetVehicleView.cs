@@ -18,6 +18,7 @@ namespace AhzaKids
         public int SelectedIndex=>index;
         public string SelectedId=>index<0?"":catalog.vehicles[index].id;
         public string SelectedName=>index<0?"":catalog.vehicles[index].name;
+        public string VehicleIdAt(int i)=>catalog!=null&&i>=0&&i<Count?catalog.vehicles[i].id:"";
         public SpriteRenderer Body=>body;
         public Sprite PaintMask=>index<0?null:assets[index].mask;
         public Sprite DefaultWheel=>wheel;
