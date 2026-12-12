@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
-EXPECTED = {"CommittedPrefabImportsAndRegisters", "NativePrefabRoundTrip", "NativeRasterCapture", "MotionIdleBlinkReaction", "MotionWheelsSteeringAndGrip", "MotionResetAndBoundedAdvance", "MotionPrefabRoundTripAndRaster", "GameplayMaskedBrushAndReset", "GameplayPointerDepartmentsAndAccessories", "GameplayFeedbackIsBounded", "GameplayPrefabRoundTripAndRaster", "PremiumHeldToolSnapAndCancel", "PremiumPaintToolFollowsPointer", "PremiumWashPreservesCustomization", "PremiumWashRaster", "PremiumWholeCoatNoResidualColor", "FleetRegisteredSelectionAndPaintIsolation", "FleetAdventureContinuityAndLoop", "FleetAdventureNativeRaster", "PedalAudioWorldAndServiceFleet", "IndonesianMotionRigAndScenery", "ProgressiveRoadDirtAndGarageCareLoop", "PremiumFleetWashFoamRinseAndFeedback"}
+EXPECTED = {"CommittedPrefabImportsAndRegisters", "NativePrefabRoundTrip", "NativeRasterCapture", "MotionIdleBlinkReaction", "MotionWheelsSteeringAndGrip", "MotionResetAndBoundedAdvance", "MotionPrefabRoundTripAndRaster", "GameplayMaskedBrushAndReset", "GameplayPointerDepartmentsAndAccessories", "GameplayFeedbackIsBounded", "GameplayPrefabRoundTripAndRaster", "PremiumHeldToolSnapAndCancel", "PremiumPaintToolFollowsPointer", "PremiumWashPreservesCustomization", "PremiumWashRaster", "PremiumWholeCoatNoResidualColor", "FleetRegisteredSelectionAndPaintIsolation", "FleetAdventureContinuityAndLoop", "FleetAdventureNativeRaster", "PedalAudioWorldAndServiceFleet", "IndonesianMotionRigAndScenery", "ProgressiveRoadDirtAndGarageCareLoop", "PremiumFleetWashFoamRinseAndFeedback", "DrivingFeelTerrainLightingAndCleanShine"}
 def verify(directory):
     results = {}
     for p in Path(directory).rglob("*.xml"):

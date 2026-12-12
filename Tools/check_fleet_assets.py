@@ -6,7 +6,7 @@ root=Path("Assets/AhzaKids/FleetV1/Resources/AhzaFleet")
 c=json.loads((root/"catalog.json").read_text())
 assert c["schema"]==1 and c["ppu"]==100 and (c["width"],c["height"])==(900,400)
 assert c["groundY"]-c["axleY"]==c["wheelRadius"]==75
-assert len(c["vehicles"])==8 and len({v["id"] for v in c["vehicles"]})==8
+assert len(c["vehicles"])==10 and len({v["id"] for v in c["vehicles"]})==10
 def check(p,sha,size):
     data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==sha,p
@@ -23,4 +23,4 @@ for v in c["vehicles"]:
     for role in ("seat","roof","decal","boost"):
         p=v[role];assert 0<=p["x"]<900 and 0<=p["y"]<400
     print(v["id"],"registered five PNG layers and exact mask")
-print("Fleet M9: 41 exact-source PNG assets, 8 vehicles")
+print("Fleet M9.4: 51 registered PNG assets, 10 vehicles")

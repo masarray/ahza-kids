@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==52 and m["locale"]=="id-ID"
+assert len(m["assets"])==59 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -18,7 +18,7 @@ for a in m["assets"]:
 names={"choose-meadow":"Desa","choose-city":"Kota","choose-coast":"Pantai","destination-heading":"Ayo, mau ke mana?","stage-select":"Pilih mobilmu!","stage-garage":"Ayo hias mobil!","stage-wash":"Ayo cuci mobil!"}
 assert all(next(a for a in m["assets"] if a["key"]==k)["text"]==v for k,v in names.items())
 fleet=json.loads(Path("Assets/AhzaKids/FleetV1/Resources/AhzaFleet/catalog.json").read_text())
-assert len(fleet["vehicles"])==8
+assert len(fleet["vehicles"])==10
 for car in fleet["vehicles"]:
     assert next(a for a in m["assets"] if a["key"]=="car-"+car["id"])["text"]==car["name"]
 catalog=json.loads((root/"motion-catalog.json").read_text())
@@ -56,5 +56,8 @@ if "--native" in sys.argv:
     assert all(im.size==(1600,900) and len(im.getcolors(2000000))>100 for im in wash)
     r,g,b=ImageChops.difference(wash[0].crop((330,180,1270,650)),wash[2].crop((330,180,1270,650))).split()
     assert sum(ImageChops.lighter(ImageChops.lighter(r,g),b).histogram()[16:])>2000,"Premium soap/clean difference missing"
+    ride=[Image.open(out/(n+".png")).convert("RGB") for n in ("M94Day","M94Ramp","M94Night","M94Monster","M94Sports","M94Shine")]
+    assert all(im.size==(1600,900) and len(im.getcolors(2000000))>100 for im in ride)
+    assert ImageChops.difference(ride[0].crop((0,0,1600,500)),ride[2].crop((0,0,1600,500))).getbbox(),"Night visual missing"
     assert ImageChops.difference(images[1].crop((0,180,1600,550)),images[2].crop((0,180,1600,550))).getbbox()
 print("M9 exact-source and world asset gates PASS")
