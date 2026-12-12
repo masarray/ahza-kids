@@ -26,7 +26,7 @@ def main():
         raise SystemExit("Install and activate Unity " + VERSION + " in Hub, or supply --unity.")
     import PIL  # fail before expensive Unity invocation if Pillow missing
     # Clean only generated qualification outputs; never modify artwork or source prefab.
-    for name in ("UnityRest.png", "NativeGenerated.prefab", "MotionPose.png", "MotionGenerated.prefab", "GameplayPose.png", "InteractiveGenerated.prefab", "WashDirty.png", "WashClean.png", "FinishViolet.png", "NativeTests.xml", "UnityEditor.log", "report.json"):
+    for name in ("UnityRest.png", "NativeGenerated.prefab", "MotionPose.png", "MotionGenerated.prefab", "GameplayPose.png", "InteractiveGenerated.prefab", "WashDirty.png", "WashClean.png", "FinishViolet.png", "MeadowRide.png", "MeadowScrolled.png", "FleetWashDirty.png", "FleetWashClean.png", "NativeTests.xml", "UnityEditor.log", "report.json"):
         (OUT / name).unlink(missing_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     cmd = [str(unity.resolve()), "-batchmode", "-projectPath", str(ROOT),
@@ -47,6 +47,8 @@ def main():
     subprocess.run([sys.executable, str(ROOT / "Tools/check_gameplay_raster.py")], cwd=ROOT, check=True)
     subprocess.run([sys.executable, str(ROOT / "Tools/check_wash_raster.py")], cwd=ROOT, check=True)
     subprocess.run([sys.executable, str(ROOT / "Tools/check_finish_raster.py")], cwd=ROOT, check=True)
-    print("Native M4.1–M7c admission PASS")
+    subprocess.run([sys.executable, str(ROOT / "Tools/check_fleet_assets.py")], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, str(ROOT / "Tools/check_world_assets.py"), "--native"], cwd=ROOT, check=True)
+    print("Native M4.1–M8 admission PASS")
 if __name__ == "__main__":
     main()

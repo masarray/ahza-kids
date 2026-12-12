@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "scene": "33:1917",
+  "seam": "33:2209",
+  "tileWorldWidth": 16,
+  "groundY": -2.85,
+  "assets": [
+    {
+      "key": "sky",
+      "node": "33:1721",
+      "width": 800,
+      "height": 450,
+      "sha": "83613238562523c4f367ff5dae62907f40f4a8b2"
+    },
+    {
+      "key": "far",
+      "node": "33:1725",
+      "width": 1600,
+      "height": 900,
+      "sha": "828fe07535c4886ca65258385e76a73e2beea371"
+    },
+    {
+      "key": "middle",
+      "node": "33:1744",
+      "width": 1600,
+      "height": 900,
+      "sha": "21d702e9f6cfb3cc5243ba354f5c87e156973db9"
+    },
+    {
+      "key": "road",
+      "node": "33:1852",
+      "width": 1600,
+      "height": 900,
+      "sha": "aabeeb5e9a1470466bb3c89cb6851c6342d718ef"
+    },
+    {
+      "key": "mud",
+      "node": "33:1905",
+      "width": 360,
+      "height": 100,
+      "sha": "c885cde231e2488139bd2239868d083002c31ea3"
+    },
+    {
+      "key": "ramp",
+      "node": "33:1912",
+      "width": 340,
+      "height": 105,
+      "sha": "6d06337edc7dd62428599fc93f0c0dd251a16a60"
+    },
+    {
+      "key": "go",
+      "node": "35:2284",
+      "width": 128,
+      "height": 128,
+      "sha": "2c43e6b59d194f13e67f7e3972b8ed7bfbf86914"
+    },
+    {
+      "key": "stop",
+      "node": "35:2288",
+      "width": 128,
+      "height": 128,
+      "sha": "acba5371c90694d7759f73fb5bd93f4193aee93c"
+    },
+    {
+      "key": "horn",
+      "node": "35:2292",
+      "width": 128,
+      "height": 128,
+      "sha": "225337e2da002063b4d1afba8c0923b033ed2ee9"
+    },
+    {
+      "key": "driver-happy",
+      "node": "12:754",
+      "width": 110,
+      "height": 126,
+      "sha": "e1727f7e43a510de52f15146d6f55137e90f19f4"
+    },
+    {
+      "key": "driver-blink",
+      "node": "12:782",
+      "width": 110,
+      "height": 126,
+      "sha": "6f7a36790493f7fe876aae964d21f8c66683eec4"
+    }
+  ]
+}

@@ -19,6 +19,23 @@ namespace AhzaKids
         public string SelectedId=>index<0?"":catalog.vehicles[index].id;
         public string SelectedName=>index<0?"":catalog.vehicles[index].name;
         public SpriteRenderer Body=>body;
+        public Sprite PaintMask=>index<0?null:assets[index].mask;
+        public Sprite DefaultWheel=>wheel;
+        public void SetWheelStyle(Sprite sprite)
+        {
+            if(!rear||!front)return;sprite=sprite?sprite:wheel;rear.sprite=front.sprite=sprite;
+            float scale=sprite==wheel?1f:1.5f/Mathf.Max(.01f,sprite.bounds.size.x);
+            rear.transform.localScale=front.transform.localScale=Vector3.one*scale;
+        }
+        public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch)
+        {
+            if(index<0)return;var v=catalog.vehicles[index];
+            rear.transform.localPosition=Point(new Vector2(v.rearX,catalog.axleY))+Vector3.up*rearLift;
+            front.transform.localPosition=Point(new Vector2(v.frontX,catalog.axleY))+Vector3.up*frontLift;
+            var center=Point(new Vector2(catalog.width*.5f,catalog.height*.5f))+Vector3.up*bodyLift;
+            body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
+            var q=Quaternion.Euler(0,0,pitch);body.transform.localRotation=shade.transform.localRotation=glass.transform.localRotation=trim.transform.localRotation=q;
+        }
         public Transform RearWheel=>rear?rear.transform:null;
         public Transform FrontWheel=>front?front.transform:null;
         public Vector3 Seat=>index<0?Vector3.zero:Point(catalog.vehicles[index].seat);
@@ -40,8 +57,8 @@ namespace AhzaKids
             if(c==null||c.schema!=1||c.ppu!=100||c.width!=900||c.height!=400||c.vehicles==null||c.vehicles.Length==0)return false;
             var w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
             catalog=c;wheel=w;assets=new Art[Count];
-            body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",2);trim=Layer("Trim",3);
-            rear=Layer("RearWheel",4);front=Layer("FrontWheel",4);
+            body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",6);
+            rear=Layer("RearWheel",8);front=Layer("FrontWheel",8);
             Vector3 center=Point(new Vector2(c.width*.5f,c.height*.5f));
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             rear.sprite=front.sprite=wheel;return Select(0);
@@ -63,7 +80,7 @@ namespace AhzaKids
             shade.sprite=a.shade;glass.sprite=a.glass;trim.sprite=a.trim;
             rear.transform.localPosition=Point(new Vector2(v.rearX,catalog.axleY));
             front.transform.localPosition=Point(new Vector2(v.frontX,catalog.axleY));
-            SetWheelAngle(0);return true;
+            SetWheelStyle(wheel);SetSuspension(0,0,0,0);SetWheelAngle(0);return true;
         }
         public bool Cycle(int direction)=>Count>0&&Select((index+(direction<0?-1:1)+Count)%Count);
         public void SetPaint(Color32 color)

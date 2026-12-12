@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1]
-    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'ProjectSettings/**']
+    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_world_assets.py', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'ProjectSettings/**']
 concurrency:
   group: ahza-unity-field-main
   cancel-in-progress: false
@@ -58,6 +58,7 @@ jobs:
           python Tools/check_wash_raster.py
           python Tools/check_finish_raster.py
           python Tools/check_fleet_assets.py
+          python Tools/check_world_assets.py --native
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -92,8 +93,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.5.0
-          androidVersionCode: 5
+          version: 0.8.0
+          androidVersionCode: 8
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |

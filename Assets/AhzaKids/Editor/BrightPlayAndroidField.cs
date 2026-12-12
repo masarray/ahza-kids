@@ -21,16 +21,12 @@ namespace AhzaKids.Editor
             if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             BrightPlayAdmission.ValidateCommitted();
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-            var root=BrightPlayGaragePreview.CreateConfigured(scene);
-            var cam=new GameObject("Bright Play Camera").AddComponent<Camera>();
-            cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=4.5f;cam.aspect=16f/9f;
-            cam.transform.position=new Vector3(0,0,-10);cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
-            cam.gameObject.AddComponent<AudioListener>();root.GetComponent<AhzaKids.BrightPlayGarage>().SetCamera(cam);
+            FleetAdventurePreview.CreateConfigured(scene);
             // Persist only serialized configuration; runtime paint, particles and sounds are created in Start.
             if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new BuildFailedException("Cannot save FIELD startup scene");
             PlayerSettings.companyName="Masarray";PlayerSettings.productName="Ahza Kids";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,Package);
-            PlayerSettings.bundleVersion="0.5.0";PlayerSettings.Android.bundleVersionCode=5;
+            PlayerSettings.bundleVersion="0.8.0";PlayerSettings.Android.bundleVersionCode=8;
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait=false;PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;PlayerSettings.allowedAutorotateToLandscapeRight=true;
