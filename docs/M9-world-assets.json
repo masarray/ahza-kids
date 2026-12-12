@@ -491,6 +491,76 @@
       "width": 300,
       "height": 300,
       "sha": "c3b9690e61958992542fe6749d4c413eddbaa869"
+    },
+    {
+      "key": "service-police-red",
+      "node": "63:5988",
+      "width": 900,
+      "height": 400,
+      "sha": "ff1d987701956d5518bf614526e24b28f962e15d"
+    },
+    {
+      "key": "service-police-blue",
+      "node": "63:6055",
+      "width": 900,
+      "height": 400,
+      "sha": "3299be20ece4be7d48655406aec1b4831115bdd8"
+    },
+    {
+      "key": "service-ambulance-red",
+      "node": "63:6123",
+      "width": 900,
+      "height": 400,
+      "sha": "7b9b7b5dc6c91b0d4702ab5e700c75b2f336b904"
+    },
+    {
+      "key": "service-ambulance-blue",
+      "node": "63:6189",
+      "width": 900,
+      "height": 400,
+      "sha": "7d1ae6928fb8db271dec61ab57412e6e78fdef4c"
+    },
+    {
+      "key": "service-fire-red",
+      "node": "63:6256",
+      "width": 900,
+      "height": 400,
+      "sha": "82c509108cdd343412443fd96dddb1a3656d364c"
+    },
+    {
+      "key": "service-fire-blue",
+      "node": "63:6336",
+      "width": 900,
+      "height": 400,
+      "sha": "874d4363315367e174bc8b2e2e8b9cfa1de572d9"
+    },
+    {
+      "key": "mechanical-gas-base",
+      "node": "66:6186",
+      "width": 200,
+      "height": 190,
+      "sha": "795ee5351b0f0f447b2d3709f25bd579d5cde3ba"
+    },
+    {
+      "key": "mechanical-gas-face",
+      "node": "66:6193",
+      "width": 200,
+      "height": 190,
+      "sha": "07faf30cbca44cbfb7358420c568b5be15d7b748"
+    },
+    {
+      "key": "mechanical-brake-base",
+      "node": "66:6261",
+      "width": 200,
+      "height": 190,
+      "sha": "38590ce41c5c51001edd91bfe9282479beef07a5"
+    },
+    {
+      "key": "mechanical-brake-face",
+      "node": "66:6268",
+      "width": 200,
+      "height": 190,
+      "sha": "1e13312905d6daa2213fb76fabb7e6241ec8d11c"
     }
   ],
   "locale": "id-ID",
@@ -508,5 +578,9 @@
   },
   "careReview": "51:4248",
   "washReview": "54:4522",
-  "driveReview": "59:4925"
+  "driveReview": "59:4925",
+  "visualRefinement": {
+    "node": "63:5968",
+    "version": "2432037334595541848"
+  }
 }

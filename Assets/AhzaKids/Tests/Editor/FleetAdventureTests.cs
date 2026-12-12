@@ -196,4 +196,42 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(dark&&dayAgain,Is.True,"Night must return to daylight even while stationary");
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
+    [Test] public void MechanicalPedalsAndCompactServiceLights()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            for(int i=0;i<a.Fleet.Count;i++){
+                Assert.That(a.SelectVehicle(i),Is.True);
+                bool service=a.Fleet.SelectedId=="police"||a.Fleet.SelectedId=="ambulance"||a.Fleet.SelectedId=="fire";
+                Assert.That(a.Fleet.HasServiceLight,Is.EqualTo(service));
+                if(service){
+                    a.Fleet.SetServicePhase(false);Assert.That(a.Fleet.ServiceLightBlue,Is.False);
+                    Capture("M94b-"+a.Fleet.SelectedId+"-red");
+                    a.Fleet.SetServicePhase(true);Assert.That(a.Fleet.ServiceLightBlue,Is.True);
+                    Capture("M94b-"+a.Fleet.SelectedId+"-blue");
+                }
+            }
+            Assert.That(a.SelectVehicle(4),Is.True);a.Next();
+            Assert.That(a.PedalFacesVisible,Is.False);
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.PedalFacesVisible&&a.PedalsVisible&&a.PedalHousingStable,Is.True);
+            Capture("M94bPedalsIdle");
+            a.SetPedals(1,0);for(int i=0;i<12;i++)a.Advance(.02f);
+            Assert.That(a.GasPadTravel,Is.GreaterThan(.20f));Assert.That(a.BrakePadTravel,Is.Zero.Within(.001f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
+            Capture("M94bGasPressed");
+            a.SetPedals(0,1);for(int i=0;i<30;i++)a.Advance(.02f);
+            Assert.That(a.BrakePadTravel,Is.GreaterThan(.20f));Assert.That(a.GasPadTravel,Is.LessThan(.01f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
+            Capture("M94bBrakePressed");
+            a.SetPedals(0,0);for(int i=0;i<30;i++)a.Advance(.02f);
+            Assert.That(a.BrakePadTravel,Is.LessThan(.01f));
+            bool red=false,blue=false;
+            for(int i=0;i<30;i++){a.Advance(.1f);red|=!a.Fleet.ServiceLightBlue;blue|=a.Fleet.ServiceLightBlue;}
+            Assert.That(red&&blue,Is.True);
+            a.Enter(FleetAdventure.Stage.Garage);Assert.That(a.PedalFacesVisible,Is.False);
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
 }

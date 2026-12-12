@@ -26,7 +26,11 @@ namespace AhzaKids
         FleetVehicleView fleet;
         Transform outdoor,garage,map;
         Sprite[][] worlds;
-        SpriteRenderer gasPedal,brakePedal,worldButton,stageHeading,carLabel;
+        SpriteRenderer gasPedal,brakePedal,gasFace,brakeFace,worldButton,stageHeading,carLabel;
+        public float GasPadTravel=>gasFace?1-gasFace.transform.localScale.y:0;
+        public float BrakePadTravel=>brakeFace?1-brakeFace.transform.localScale.y:0;
+        public bool PedalHousingStable=>gasPedal&&brakePedal&&gasPedal.transform.localScale==gasScale&&brakePedal.transform.localScale==brakeScale;
+        public bool PedalFacesVisible=>gasFace&&brakeFace&&gasFace.enabled&&brakeFace.enabled;
         Sprite[] stageTitles,carTitles;
         FleetDriverMotion driver;
         FleetSceneryMotion scenery;
@@ -126,8 +130,8 @@ namespace AhzaKids
         {
             if(attempted)return ready;attempted=true;
             if(!view||!garageBackground||!platform||!home||!next||!Valid(paintIcons,6)||!Valid(wheelStyles,4)||!Valid(decals,2)||!Valid(upgrades,2))return false;
-            var sky=Art("sky");var far=Art("far");var middle=NewArt("meadow-base");var road=Art("road");var mudArt=Art("mud");var rampArt=Art("ramp");var go=NewArt("drive-gas");var stop=NewArt("drive-brake");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=Art("horn");
-            foreach(var s in new[]{sky,far,middle,road,mudArt,rampArt,go,stop,beep,pothole,night})if(!s)return false;
+            var sky=Art("sky");var far=Art("far");var middle=NewArt("meadow-base");var road=Art("road");var mudArt=Art("mud");var rampArt=Art("ramp");var go=NewArt("mechanical-gas-base");var stop=NewArt("mechanical-brake-base");var gasPad=NewArt("mechanical-gas-face");var brakePad=NewArt("mechanical-brake-face");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=Art("horn");
+            foreach(var s in new[]{sky,far,middle,road,mudArt,rampArt,go,stop,gasPad,brakePad,beep,pothole,night})if(!s)return false;
             view.orthographic=true;view.orthographicSize=4.5f;view.aspect=16f/9;view.transform.position=new Vector3(0,0,-10);
             outdoor=Group("Driving World");garage=Group("Fleet Garage");map=Group("Choose destination");
             worlds=new[]{new[]{far,middle,road},new[]{NewArt("city-far"),NewArt("city-middle"),road},new[]{NewArt("coast-far"),NewArt("coast-base"),road}};
@@ -190,6 +194,8 @@ namespace AhzaKids
             brakePedal=Button("Brake pedal",stop,4.12f,-3.13f,2.16f,ride,()=>{});
             gasPedal=Button("Gas pedal",go,6.56f,-3.13f,2.16f,ride,()=>{});
             gasScale=gasPedal.transform.localScale;brakeScale=brakePedal.transform.localScale;
+            gasFace=Layer(gasPedal.transform,"Gas hinged pad",gasPad,311,Vector3.zero,gasPad.bounds.size.x);
+            brakeFace=Layer(brakePedal.transform,"Brake hinged pad",brakePad,311,Vector3.zero,brakePad.bounds.size.x);
             Button("Horn",beep,-6.69f,-3.42f,1.22f,ride,Honk);
             for(int i=0;i<choices.Length;i++){int choice=i;Button("Destination "+i,choices[i],(i-1)*5.1f,0,4.8f,world,()=>ChooseWorld(choice));}
             worldButton=Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
@@ -248,6 +254,7 @@ namespace AhzaKids
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
             fleet.transform.localRotation=Quaternion.identity;fleet.SetSuspension(0,0,0,0);fleet.SetWheelAngle(0);
             FitDriverAndAccessories();foreach(var b in controls)b.sprite.enabled=(b.modes&Bit(stage))!=0;
+            gasFace.enabled=brakeFace.enabled=ride;
             stageHeading.enabled=stage==Stage.Select||stage==Stage.Garage||stage==Stage.Wash;
             if(stageHeading.enabled)stageHeading.sprite=stageTitles[stage==Stage.Select?0:stage==Stage.Garage?1:2];
             carLabel.enabled=stage==Stage.Select;
@@ -276,7 +283,15 @@ namespace AhzaKids
             // Visual spring response is separate from physical pedal intent.
         }
         public void SetRunning(bool value)=>SetPedals(value?1:0,value?0:1);
-        public void ResetPedals(){gasFinger=brakeFinger=-1;mousePedal=0;gasInput=brakeInput=pedalGasVisual=pedalBrakeVisual=0;if(gasPedal)gasPedal.transform.localScale=gasScale;if(brakePedal)brakePedal.transform.localScale=brakeScale;}
+        // Move the grippy face only: bottom hinge at y=-.34, fixed housing/label and hit target.
+        static void PosePedal(SpriteRenderer face,float travel)
+        {
+            if(!face)return;float squeeze=.24f*Mathf.Clamp01(travel);
+            face.transform.localScale=new Vector3(1,1-squeeze,1);
+            face.transform.localPosition=new Vector3(0,-.34f*squeeze,0);
+            face.color=Color.Lerp(new Color(.92f,.92f,.92f,1),Color.white,travel);
+        }
+        public void ResetPedals(){gasFinger=brakeFinger=-1;mousePedal=0;gasInput=brakeInput=pedalGasVisual=pedalBrakeVisual=0;PosePedal(gasFace,0);PosePedal(brakeFace,0);}
         public void Honk(){if(!ready||Mode!=Stage.Ride||hornCooldown>0)return;hornCooldown=.25f;honkMotion=.36f;hornCount++;if(Application.isPlaying){horn.pitch=fleet.SelectedId=="fire"||fleet.SelectedId=="garbage"?.78f:1f;horn.Stop();horn.PlayOneShot(hornClip);}feedback.Emit(driver.Root.position,new Color32(255,228,120,255),1);}
         static float Relative(float at,float now)=>Mathf.Repeat(at-now+Period*.5f,Period)-Period*.5f;
         static bool Crosses(float before,float advance,float at){float d=Mathf.Repeat(at-before,Period);return d>0&&d<=advance;}
@@ -339,6 +354,7 @@ namespace AhzaKids
         {
             if(!ready||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;dt=Mathf.Min(.1f,dt);
             motionClock=Mathf.Repeat(motionClock+dt,120f);blinkClock=Mathf.Repeat(blinkClock+dt,3.7f);
+            fleet.SetServicePhase(Mathf.Repeat(motionClock,1.4f)>=.7f);
             honkMotion=Mathf.Max(0,honkMotion-dt);float reaction=Mathf.Sin(Mathf.PI*honkMotion/.36f);
             driver.Pose(motionClock,Mathf.Clamp01(speed/MaxSpeed),reaction,brakeInput,blinkClock>3.54f);
             feedback.Advance(dt);
@@ -348,8 +364,8 @@ namespace AhzaKids
                 return;
             }
             float response=1-Mathf.Exp(-22*dt);
-            pedalGasVisual=Mathf.Lerp(pedalGasVisual,gasInput,response);pedalBrakeVisual=Mathf.Lerp(pedalBrakeVisual,brakeInput,response);
-            gasPedal.transform.localScale=gasScale*(1-.11f*pedalGasVisual);brakePedal.transform.localScale=brakeScale*(1-.11f*pedalBrakeVisual);
+            pedalGasVisual=Mathf.Lerp(pedalGasVisual,gasInput,gasInput>pedalGasVisual?response:1-Mathf.Exp(-12*dt));pedalBrakeVisual=Mathf.Lerp(pedalBrakeVisual,brakeInput,brakeInput>pedalBrakeVisual?response:1-Mathf.Exp(-12*dt));
+            PosePedal(gasFace,pedalGasVisual);PosePedal(brakeFace,pedalBrakeVisual);
             scenery.Advance(motionClock);
             hornCooldown=Mathf.Max(0,hornCooldown-dt);
             rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);ApplyLighting();
@@ -484,7 +500,7 @@ namespace AhzaKids
                     }
                     if(!gasSeen)gasFinger=-1;if(!brakeSeen)brakeFinger=-1;
                     if(Mode==Stage.Ride)SetPedals(gasFinger>=0?1:0,brakeFinger>=0?1:0);
-                }else if(hadTouch){ResetPedals();if(!Input.GetMouseButton(0))hadTouch=false;}
+                }else if(hadTouch){gasFinger=brakeFinger=-1;mousePedal=0;SetPedals(0,0);if(!Input.GetMouseButton(0))hadTouch=false;}
                 else{
                     if(Input.GetMouseButtonDown(0)){mousePedal=HitPedal(Input.mousePosition);if(mousePedal==0)Press(Input.mousePosition);}
                     if(!Input.GetMouseButton(0))mousePedal=0;

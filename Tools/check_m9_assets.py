@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==59 and m["locale"]=="id-ID"
+assert len(m["assets"])==69 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -15,6 +15,17 @@ for a in m["assets"]:
             x,z=im.getpixel((0,y)),im.getpixel((im.width-1,y))
             if max(x[3],z[3])>10 and max(abs(x[i]-z[i]) for i in range(4))>20:bad+=1
         assert bad<=8,(a["key"],bad)
+# Verify exact transparent layers and same-position lightbar states, preserving old assets.
+for car,limit in (("police",100),("ambulance",50),("fire",45)):
+    a=Image.open(root/("service-"+car+"-red.png")).convert("RGBA")
+    b=Image.open(root/("service-"+car+"-blue.png")).convert("RGBA")
+    assert a.getpixel((0,0))[3]==b.getpixel((0,0))[3]==0,car
+    diff=ImageChops.difference(a.convert("RGB"),b.convert("RGB")).getbbox()
+    assert diff and diff[3]<=limit and diff[2]-diff[0]<=110, (car,diff)
+for kind in ("gas","brake"):
+    for part in ("base","face"):
+        im=Image.open(root/("mechanical-"+kind+"-"+part+".png")).convert("RGBA")
+        assert im.getpixel((0,0))[3]==0,(kind,part)
 names={"choose-meadow":"Desa","choose-city":"Kota","choose-coast":"Pantai","destination-heading":"Ayo, mau ke mana?","stage-select":"Pilih mobilmu!","stage-garage":"Ayo hias mobil!","stage-wash":"Ayo cuci mobil!"}
 assert all(next(a for a in m["assets"] if a["key"]==k)["text"]==v for k,v in names.items())
 fleet=json.loads(Path("Assets/AhzaKids/FleetV1/Resources/AhzaFleet/catalog.json").read_text())
@@ -60,4 +71,15 @@ if "--native" in sys.argv:
     assert all(im.size==(1600,900) and len(im.getcolors(2000000))>100 for im in ride)
     assert ImageChops.difference(ride[0].crop((0,0,1600,500)),ride[2].crop((0,0,1600,500))).getbbox(),"Night visual missing"
     assert ImageChops.difference(images[1].crop((0,180,1600,550)),images[2].crop((0,180,1600,550))).getbbox()
+    for n in ("M94bPedalsIdle","M94bGasPressed","M94bBrakePressed",*(f"M94b-{car}-{phase}" for car in ("police","ambulance","fire") for phase in ("red","blue"))):
+        im=Image.open(out/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
+    for car in ("police","ambulance","fire"):
+        a=Image.open(out/("M94b-"+car+"-red.png")).convert("RGB")
+        b=Image.open(out/("M94b-"+car+"-blue.png")).convert("RGB")
+        assert ImageChops.difference(a,b).getbbox(),car
+    idle=Image.open(out/"M94bPedalsIdle.png").convert("RGB")
+    for n,roi in (("M94bGasPressed",(1350,640,1570,890)),("M94bBrakePressed",(1100,640,1340,890))):
+        pressed=Image.open(out/(n+".png")).convert("RGB")
+        assert ImageChops.difference(idle.crop(roi),pressed.crop(roi)).getbbox(),n
 print("M9 exact-source and world asset gates PASS")

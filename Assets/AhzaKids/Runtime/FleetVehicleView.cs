@@ -9,7 +9,7 @@ namespace AhzaKids
     {
         [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
         [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX,wheelRadius,bodyLift; public float driverWidth; public Vector2 seat,roof,decal,boost; }
-        sealed class Art { public Sprite body,mask,shade,glass,trim,open; public bool painted; public Color32 coat; }
+        sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted; public Color32 coat; }
         const string ResourceRoot="AhzaFleet/";
         Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow;
@@ -26,6 +26,13 @@ namespace AhzaKids
         public float FrontAxleX=>index<0?0:(catalog.vehicles[index].frontX-catalog.width*.5f)/catalog.ppu;
         public Vector3 BodyRestPosition=>catalog==null?Vector3.zero:Point(new Vector2(catalog.width*.5f,catalog.height*.5f))+Vector3.up*BodyLift;
         public Sprite PaintMask=>index<0?null:assets[index].mask;
+        public bool HasServiceLight=>index>=0&&assets[index].serviceRed&&assets[index].serviceBlue;
+        public bool ServiceLightBlue=>HasServiceLight&&trim.sprite==assets[index].serviceBlue;
+        public void SetServicePhase(bool blue)
+        {
+            if(!HasServiceLight)return;var a=assets[index];var target=blue?a.serviceBlue:a.serviceRed;
+            if(trim.sprite!=target)trim.sprite=target;
+        }
         public Sprite DefaultWheel=>SelectedId=="monster"?monsterWheel:wheel;
         public float DriverWidth=>index<0?.7f:catalog.vehicles[index].driverWidth/100f;
         public bool CabinOpen=>index>=0&&(openWindow.enabled||string.IsNullOrEmpty(catalog.vehicles[index].openWindow));
@@ -79,6 +86,11 @@ namespace AhzaKids
             string p=ResourceRoot+catalog.vehicles[i].id+"/";
             var a=new Art{body=Resources.Load<Sprite>(p+"body"),mask=Resources.Load<Sprite>(p+"paint-mask"),shade=Resources.Load<Sprite>(p+"shading"),glass=Resources.Load<Sprite>(p+"glass"),trim=Resources.Load<Sprite>(p+"trim")};
             foreach(var s in new[]{a.body,a.mask,a.shade,a.glass,a.trim})if(!Registered(s,catalog.width,catalog.height,catalog.ppu))return null;
+            var id=catalog.vehicles[i].id;
+            if(id=="police"||id=="ambulance"||id=="fire"){
+                a.serviceRed=Resources.Load<Sprite>("AhzaWorldV2/service-"+id+"-red");a.serviceBlue=Resources.Load<Sprite>("AhzaWorldV2/service-"+id+"-blue");
+                if(!Registered(a.serviceRed,catalog.width,catalog.height,catalog.ppu)||!Registered(a.serviceBlue,catalog.width,catalog.height,catalog.ppu))return null;
+            }
             var window=catalog.vehicles[i].openWindow;
             if(!string.IsNullOrEmpty(window)){a.open=Resources.Load<Sprite>("AhzaWorldV2/"+window);if(!Registered(a.open,catalog.width,catalog.height,catalog.ppu))return null;}
             assets[i]=a;return a;
@@ -89,7 +101,7 @@ namespace AhzaKids
             var a=Load(i);if(a==null)return false; // validate entire new car before replacing current car
             var v=catalog.vehicles[i];index=i;
             body.sprite=a.painted?a.mask:a.body;body.color=a.painted?(Color)a.coat:Color.white;
-            shade.sprite=a.shade;glass.sprite=a.glass;trim.sprite=a.trim;openWindow.sprite=a.open;openWindow.enabled=a.open!=null;
+            shade.sprite=a.shade;glass.sprite=a.glass;trim.sprite=a.serviceRed?a.serviceRed:a.trim;openWindow.sprite=a.open;openWindow.enabled=a.open!=null;
             rear.transform.localPosition=Point(new Vector2(v.rearX,catalog.axleY));
             front.transform.localPosition=Point(new Vector2(v.frontX,catalog.axleY));
             SetWheelStyle(DefaultWheel);SetSuspension(0,0,0,0);SetWheelAngle(0);return true;
