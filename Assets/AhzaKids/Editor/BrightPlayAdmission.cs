@@ -142,14 +142,25 @@ namespace AhzaKids.Editor
             camera.transform.position=new Vector3(0,0,-10);camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=Color.black;
             Selection.activeGameObject=root;
         }
-        public static void CaptureNative() => CaptureScene(false);
-        public static void CaptureMotion() => CaptureScene(true);
-        static void CaptureScene(bool animated)
+        public static void CaptureNative() => CaptureScene(false,false);
+        public static void CaptureMotion() => CaptureScene(true,false);
+        public static void CaptureGameplay() => CaptureScene(false,true);
+        static void CaptureScene(bool animated,bool gameplay)
         {
             ValidateCommitted();
             Require(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,"Native render requires a graphics device");
             var scene=EditorSceneManager.NewPreviewScene();
-            var root=(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab),scene);
+            var root=gameplay?BrightPlayGaragePreview.CreateConfigured(scene):(GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(Prefab),scene);
+            if(gameplay)
+            {
+                var g=root.GetComponent<AhzaKids.BrightPlayGarage>();Require(g.Initialize(),"Gameplay init failed");
+                g.SelectColor(0);g.SelectTool(1);
+                for(int y=55;y<=145;y+=16)for(int x=150;x<690;x+=12)g.PaintStroke(g.PaintPixelWorld(x-8,y),g.PaintPixelWorld(x,y));
+                Require(g.PaintedPixels>1000&&g.PaintMaskIntegrity(),"Gameplay paint proof failed");
+                g.FlushPaint();g.ReplaceWheels(2);g.SetSticker(1);g.ToggleUpgrade(0);g.ToggleUpgrade(1);
+                for(int i=0;i<6;i++)g.AdvanceFeedback(1f/60f);
+                Debug.Log("M4.3 paint pixels "+g.PaintedPixels+", feedback events "+g.FeedbackCount+", particles "+g.ActiveParticles);
+            }
             if(animated)
             {
                 var motion=root.AddComponent<AhzaKids.BrightPlayMotion>();
@@ -170,7 +181,7 @@ namespace AhzaKids.Editor
                 Require(rt.Create(),"Cannot allocate native render target");
                 cam.targetTexture=rt;cam.Render();RenderTexture.active=rt;
                 tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();
-                Directory.CreateDirectory("Qualification/out");File.WriteAllBytes(animated?"Qualification/out/MotionPose.png":"Qualification/out/UnityRest.png",tex.EncodeToPNG());
+                Directory.CreateDirectory("Qualification/out");File.WriteAllBytes(gameplay?"Qualification/out/GameplayPose.png":animated?"Qualification/out/MotionPose.png":"Qualification/out/UnityRest.png",tex.EncodeToPNG());
                 // Fail the Unity test itself for a clear-only/blank capture, while preserving evidence.
                 var pixels=tex.GetPixels32();int visible=0;
                 foreach(var px in pixels) if(px.r>16 || px.g>16 || px.b>16) visible++;

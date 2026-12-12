@@ -26,7 +26,7 @@ def main():
         raise SystemExit("Install and activate Unity " + VERSION + " in Hub, or supply --unity.")
     import PIL  # fail before expensive Unity invocation if Pillow missing
     # Clean only generated qualification outputs; never modify artwork or source prefab.
-    for name in ("UnityRest.png", "NativeGenerated.prefab", "MotionPose.png", "MotionGenerated.prefab", "NativeTests.xml", "UnityEditor.log", "report.json"):
+    for name in ("UnityRest.png", "NativeGenerated.prefab", "MotionPose.png", "MotionGenerated.prefab", "GameplayPose.png", "InteractiveGenerated.prefab", "NativeTests.xml", "UnityEditor.log", "report.json"):
         (OUT / name).unlink(missing_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     cmd = [str(unity.resolve()), "-batchmode", "-projectPath", str(ROOT),
@@ -44,6 +44,7 @@ def main():
     subprocess.run([sys.executable, str(ROOT / "Tools/qualify_assets.py"),
                     "--native", str(OUT / "UnityRest.png")], cwd=ROOT, check=True)
     subprocess.run([sys.executable, str(ROOT / "Tools/check_motion_raster.py")], cwd=ROOT, check=True)
-    print("Native M4.1 and M4.2 admission PASS")
+    subprocess.run([sys.executable, str(ROOT / "Tools/check_gameplay_raster.py")], cwd=ROOT, check=True)
+    print("Native M4.1–M4.3 admission PASS")
 if __name__ == "__main__":
     main()

@@ -1,9 +1,9 @@
-name: M4.1 Native Unity Admission
+name: Ahza Native Admission
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py']
+    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Packages/manifest.json']
 permissions:
   contents: read
   checks: write
@@ -51,6 +51,7 @@ jobs:
           test -s Qualification/out/NativeGenerated.prefab
           python Tools/qualify_assets.py --native Qualification/out/UnityRest.png
           python Tools/check_motion_raster.py
+          python Tools/check_gameplay_raster.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
