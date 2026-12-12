@@ -18,6 +18,7 @@ jobs:
           python-version: '3.12'
       - run: pip install Pillow==11.3.0
       - run: python Tools/qualify_assets.py
+      - run: if test -f docs/FIELD-0.14.4-assets.json; then python Tools/check_m9_assets.py; fi
       - run: if test -f Tools/qualify_audio.py; then python Tools/qualify_audio.py; fi
       - uses: actions/upload-artifact@v4
         if: always()

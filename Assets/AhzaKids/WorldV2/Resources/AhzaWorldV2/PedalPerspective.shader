@@ -34,10 +34,11 @@ Shader "AhzaKids/PedalPerspective"
     float2 uv=IN.texcoord;
     if(uv.y>hinge)
     {
-     // Keep the full silhouette opaque over the housing; compress the interior texture only.
+     // Actual hinged compression. Open mounting art has no dark upper plate to expose.
+     uv.y=hinge+(uv.y-hinge)/(1.0-.18*travel);
      float height=saturate((uv.y-hinge)/(1.0-hinge));
-     uv.y=hinge+(1.0-hinge)*(height+.18*travel*height*(1.0-height));
-     uv.x+=.14*travel*height*(uv.x-.5)*4.0*uv.x*(1.0-uv.x);
+     float width=1.0-.14*travel*height;
+     uv.x=.5+(uv.x-.5)/width;
     }
     if(any(uv<0.0)||any(uv>1.0))return fixed4(0,0,0,0);
     IN.texcoord=uv;

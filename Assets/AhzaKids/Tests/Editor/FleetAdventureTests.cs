@@ -47,7 +47,7 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);Assert.That(a.Fleet.Count,Is.EqualTo(10));Assert.That(a.WorldCount,Is.EqualTo(3));
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.Fleet.Count,Is.EqualTo(10));Assert.That(a.WorldCount,Is.EqualTo(7));Assert.That(a.LayerDepthActive,Is.True);
             foreach(var key in new[]{"music_menu","music_garage","music_drive","music_wash","music_wardrobe","sfx_paint","sfx_wheel","sfx_sticker","sfx_dress","sfx_jump","sfx_landing","sfx_bubble","sfx_wash_sponge","sfx_wash_rinse","sfx_clean","sfx_reward"}){
                 var clip=Resources.Load<AudioClip>("AhzaAudio/"+key);Assert.That(clip,Is.Not.Null,key);Assert.That(clip.length,Is.GreaterThan(0),key);Assert.That(clip.channels,Is.EqualTo(1),key);
             }
@@ -133,14 +133,14 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.WashAudioClips,Is.EqualTo(3));
             for(int y=60;y<220;y+=40)for(int x=180;x<720;x+=35){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
-            a.Advance(.05f);Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.FoamIntegrity&&a.NaturalFoamMaterial,Is.True);
+            a.WashStroke(a.Fleet.RearWheel.position,a.Fleet.RearWheel.position);Assert.That(a.WheelFoamPixels,Is.GreaterThan(0));a.Advance(.05f);Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.FoamIntegrity&&a.NaturalFoamMaterial,Is.True);
             Assert.That(a.WashParticles,Is.InRange(1,36));Assert.That(a.WashAudioEvents,Is.GreaterThan(0));Capture("M93Soap");
             int before=a.FoamPixels;Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.True);
             bool hit=false;for(int y=60;y<220&&!hit;y+=20)for(int x=180;x<720&&!hit;x+=20){var p=a.WashPixel(x,y);hit=a.WashStroke(p,p);}
-            Assert.That(hit,Is.True);a.Advance(.05f);Assert.That(a.WashJetVisible,Is.True);Assert.That(a.FoamPixels,Is.LessThanOrEqualTo(before));Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Assert.That(a.WashSplashCount,Is.GreaterThan(0));Capture("M93Rinse");
+            Assert.That(hit,Is.True);a.Advance(.05f);Assert.That(a.WashJetVisible&&a.RinseStreamActive,Is.True);Assert.That(a.FoamPixels,Is.LessThanOrEqualTo(before));Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Assert.That(a.WashSplashCount,Is.GreaterThan(0));Capture("M93Rinse");
             a.Advance(.1f);Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Capture("M14Runoff");
             for(int y=0;y<400&&(a.Dirty||a.FoamPixels>0);y+=20)for(int x=0;x<900&&(a.Dirty||a.FoamPixels>0);x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
-            Assert.That(a.Dirty,Is.False);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
+            Assert.That(a.Dirty,Is.False);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WheelFoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
             a.Advance(.05f);Capture("M93Clean");Assert.That(a.CleanGlints,Is.GreaterThan(0));
             a.Advance(.30f);Capture("M14CleanShine");Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));
             for(int j=0;j<30;j++)a.Advance(.05f);Assert.That(a.WashParticles,Is.Zero);Assert.That(a.WashJetVisible,Is.False);
@@ -224,7 +224,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.SelectVehicle(4),Is.True);a.Next();
             Assert.That(a.PedalFacesVisible,Is.False);
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.PedalFacesVisible&&a.PedalsVisible&&a.PedalHousingStable,Is.True);
-            Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);Assert.That(a.transform.Find("Gas pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-gas-base"));Assert.That(a.transform.Find("Brake pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-brake-base"));
+            Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);Assert.That(a.transform.Find("Gas pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-gas-open-base"));Assert.That(a.transform.Find("Brake pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-brake-open-base"));
             Assert.That(a.GasShadowAlpha,Is.EqualTo(.28f).Within(.001f));Assert.That(a.BrakeShadowAlpha,Is.EqualTo(.28f).Within(.001f));
             Capture("M94bPedalsIdle");
             a.SetPedals(1,0);for(int i=0;i<12;i++)a.Advance(.02f);
@@ -253,14 +253,14 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);a.Next();a.Paint(4);var coat=(Color32)a.Fleet.Body.color;
-            a.Next();Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.RouteRegionCount,Is.EqualTo(4));
+            a.Next();Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.RouteRegionCount,Is.EqualTo(7));
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             a.SetPedals(1,0);
-            int[] route={1,0,3,2,1};
-            for(int k=0;k<4;k++){
-                Assert.That(a.ActiveRegion,Is.EqualTo(route[k]));
+            int[] route={1,0,3,2,4,5,6,1};
+            for(int k=0;k<route.Length-1;k++){
+                Assert.That(a.ActiveRegion,Is.EqualTo(route[k]));if(route[k]>=4){a.Advance(.05f);Assert.That(a.WeatherParticleCount,Is.EqualTo(route[k]==6?0:32));Capture("M144Climate"+route[k]);}
                 bool mid=false;
                 for(int i=0;i<400&&a.ActiveRegion==route[k];i++){
                     double before=a.Distance;a.Advance(.1f);
@@ -285,9 +285,9 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.WheelOptionCount,Is.EqualTo(11));Assert.That(a.GarageWorkshopVisible,Is.True);
-            Assert.That(a.PaintOptionCount,Is.EqualTo(18));Assert.That(a.transform.Find("Garage option 0 0").GetComponent<SpriteRenderer>().sprite.name,Is.Not.Empty);Assert.That(a.VisibleGarageChoices,Is.EqualTo(18));
-            a.Paint(17);Assert.That(a.SelectGarageCategory(1),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(11));
-            Assert.That(a.SelectGarageCategory(2),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(5));Assert.That(a.SelectSticker(1),Is.False);
+            Assert.That(a.PaintOptionCount,Is.EqualTo(18));Assert.That(a.transform.Find("Garage option 0 0").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("garage-circle"));Assert.That(a.VisibleGarageChoices,Is.EqualTo(18));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageColor");
+            a.Paint(17);Assert.That(a.SelectGarageCategory(1),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(11));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageWheel");
+            Assert.That(a.SelectGarageCategory(2),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(5));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageSticker");Assert.That(a.SelectSticker(1),Is.False);
             Assert.That(a.SelectGarageCategory(1),Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");

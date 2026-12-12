@@ -21,6 +21,7 @@ namespace AhzaKids
         int cursor;float cooldown,visualCooldown,jetLife,jetClock;uint rng=0x815a9b37;
         public int Active { get { int n=0;for(int i=0;i<Capacity;i++)if(life[i]>0)n++;return n; } }
         public bool JetVisible=>jet.enabled;
+        public bool StreamActive=>waterHold>0;
         public int RunoffCount=>CountKind(3);
         public int SplashCount=>CountKind(2);
         int CountKind(int kind){int n=0;for(int i=0;i<Capacity;i++)if(life[i]>0&&kinds[i]==kind)n++;return n;}

@@ -56,7 +56,25 @@ for expression in ("happy","blink"):
     # Separate anti-aliased exports may differ on boundary pixels; do not demand bitwise compositing parity.
     diff=ImageChops.difference(result,original)
     assert sum(sum(i*v for i,v in enumerate(ch.histogram())) for ch in diff.split())/(120*110*4)<4,expression
+# Physical feedback art is additive; the original M9 registration remains immutable.
+field=json.loads(Path("docs/FIELD-0.14.4-assets.json").read_text())
+assert len(field["assets"])==19
+for a in field["assets"]:
+    p=root/(a["key"]+".png");data=p.read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
+    im=Image.open(p).convert("RGBA");assert im.size==(a["width"],a["height"]) and im.getbbox(),p
+    if a["key"].endswith("-open-base"):
+        assert im.crop((0,0,200,130)).getchannel("A").getbbox() is None,p
+    if a["key"].startswith(("snow-","rain-","desert-")):
+        bad=0
+        for y in range(im.height):
+            x,z=im.getpixel((0,y)),im.getpixel((im.width-1,y))
+            if max(x[3],z[3])>10 and max(abs(x[i]-z[i]) for i in range(4))>20:bad+=1
+        assert bad<=8,(a["key"],bad)
 if "--native" in sys.argv:
+    for n in ("M144GarageColor","M144GarageWheel","M144GarageSticker","M144Climate4","M144Climate5","M144Climate6"):
+        im=Image.open(Path("Qualification/out")/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
     out=Path("Qualification/out")
     images=[Image.open(out/(n+".png")).convert("RGB") for n in ("M9Destinations","M9City","M9Coast","M9Recycling")]
     assert all(i.size==(1600,900) for i in images)
