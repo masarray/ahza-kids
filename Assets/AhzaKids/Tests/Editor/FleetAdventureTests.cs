@@ -329,4 +329,29 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.SmokeCount+a.SplashCount,Is.Zero);Assert.That(a.HeadlightAlpha,Is.Zero);Assert.That(a.PlacedStickerCount,Is.EqualTo(2));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void DriverWardrobeCombinationAndContinuity()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);a.Next();a.OpenWardrobe();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));Assert.That(a.WardrobeSlotCount,Is.EqualTo(6));
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            Capture("M13WardrobeDefault");
+            for(int variant=1;variant<=3;variant++){
+                for(int slot=0;slot<6;slot++)Assert.That(a.SetWardrobe(slot,variant),Is.True);
+                Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
+                Capture("M13Wardrobe"+variant);
+            }
+            a.CycleWardrobe(1,1);Assert.That(a.WardrobeChoice(1),Is.Zero);Assert.That(a.DriverAccessoryCount,Is.EqualTo(3));a.CycleWardrobe(1,-1);Assert.That(a.WardrobeChoice(1),Is.EqualTo(3));
+            Assert.That(a.SetWardrobe(-1,1),Is.False);Assert.That(a.SetWardrobe(0,4),Is.False);
+            a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));int index=a.Fleet.SelectedIndex;
+            Assert.That(a.SelectVehicle((index+1)%a.Fleet.Count),Is.True);Assert.That(a.WardrobeChoice(1),Is.Zero);Assert.That(a.DriverAccessoryCount,Is.Zero);
+            Assert.That(a.SelectVehicle(index),Is.True);Assert.That(a.WardrobeChoice(1),Is.EqualTo(3));Assert.That(a.DriverOutfitMatches,Is.True);
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.SetWardrobe(0,0),Is.False);a.SetPedals(1,0);
+            for(int i=0;i<80;i++)a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13WardrobeRide");
+            a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.WardrobeChoice(4),Is.EqualTo(3));
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
 }

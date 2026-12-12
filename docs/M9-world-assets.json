@@ -736,6 +736,20 @@
       "width": 128,
       "height": 128,
       "sha": "409a5fdff82f4d2e2ffacb73536ca44c31087bdb"
+    },
+    {
+      "key": "driver-wardrobe-atlas",
+      "node": "76:6317",
+      "width": 720,
+      "height": 440,
+      "sha": "b4aab2449686206227ef89ad020038e6c00f6db4"
+    },
+    {
+      "key": "driver-wardrobe-entry",
+      "node": "77:6335",
+      "width": 320,
+      "height": 100,
+      "sha": "15f0bdf95fbd264d8e5a8281aa585dbe96867572"
     }
   ],
   "locale": "id-ID",
@@ -773,5 +787,9 @@
   "livingDriveReview": {
     "node": "75:6240",
     "version": "2432052458269828080"
+  },
+  "wardrobeReview": {
+    "node": "76:6314",
+    "version": "2432062181522369138"
   }
 }
