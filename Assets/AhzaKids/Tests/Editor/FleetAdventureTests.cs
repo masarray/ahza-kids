@@ -18,7 +18,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.Jumps,Is.GreaterThan(0));Assert.That(maxJump,Is.GreaterThan(.5f));
             Assert.That(a.RoadOffset,Is.InRange(0f,16f));Assert.That(a.RoadTileSpacing,Is.EqualTo(16).Within(.001f));
             Assert.That(a.Dirty&&a.MudIntegrity,Is.True);Assert.That(f.SelectedId,Is.EqualTo(chosen));
-            Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(1));Assert.That(a.UpgradeChoice,Is.EqualTo(1));Assert.That((Color32)f.Body.color,Is.EqualTo(color));
+            Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(2));Assert.That(a.UpgradeChoice,Is.Zero);Assert.That((Color32)f.Body.color,Is.EqualTo(color));
             a.SetRunning(false);for(int i=0;i<30;i++)a.Advance(.05f);Assert.That(a.Speed,Is.Zero);
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.Dirty,Is.True);
             for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var p=a.WashPixel(x,y);a.Scrub(p,p);}
@@ -113,7 +113,7 @@ public sealed partial class BrightPlayAdmissionTests
             for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var p=a.WashPixel(x,y);a.Scrub(p,p);}
             Assert.That(a.Dirty,Is.False);Assert.That(a.DirtLoad,Is.Zero);Assert.That(a.MudIntegrity,Is.True);
             for(int j=0;j<10;j++)a.Advance(.05f);Capture("M92CleanWash");
-            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(1));Assert.That(a.UpgradeChoice,Is.EqualTo(1));
+            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(2));Assert.That(a.UpgradeChoice,Is.Zero);
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));
             a.SetPedals(1,0);for(int j=0;j<35;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.GreaterThan(0));
             float saved=a.DirtLoad;a.Enter(FleetAdventure.Stage.Select);a.SelectVehicle(0);Assert.That(a.DirtLoad,Is.Zero);a.SelectVehicle(4);Assert.That(a.DirtLoad,Is.EqualTo(saved));
@@ -224,7 +224,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.SelectVehicle(4),Is.True);a.Next();
             Assert.That(a.PedalFacesVisible,Is.False);
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.PedalFacesVisible&&a.PedalsVisible&&a.PedalHousingStable,Is.True);
-            Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);
+            Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);Assert.That(a.transform.Find("Gas pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-gas-base"));Assert.That(a.transform.Find("Brake pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-brake-base"));
             Assert.That(a.GasShadowAlpha,Is.EqualTo(.28f).Within(.001f));Assert.That(a.BrakeShadowAlpha,Is.EqualTo(.28f).Within(.001f));
             Capture("M94bPedalsIdle");
             a.SetPedals(1,0);for(int i=0;i<12;i++)a.Advance(.02f);
@@ -284,7 +284,11 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.WheelOptionCount,Is.EqualTo(11));
+            Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.WheelOptionCount,Is.EqualTo(11));Assert.That(a.GarageWorkshopVisible,Is.True);
+            Assert.That(a.PaintOptionCount,Is.EqualTo(18));Assert.That(a.VisibleGarageChoices,Is.EqualTo(18));
+            a.Paint(17);Assert.That(a.SelectGarageCategory(1),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(11));
+            Assert.That(a.SelectGarageCategory(2),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(5));Assert.That(a.SelectSticker(1),Is.False);
+            Assert.That(a.SelectGarageCategory(1),Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
@@ -381,8 +385,8 @@ public sealed partial class BrightPlayAdmissionTests
                 spot=a.Fleet.Body.transform.TransformPoint(new Vector3((x-450)/100f,(200-y)/100f,0));placed=a.PlaceSticker(spot);
             }
             Assert.That(placed,Is.True);var local=a.StickerLocalPosition(0);var color=(Color32)a.Fleet.Body.color;
-            a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.EqualTo(1));
-            a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.EqualTo(1));
+            a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);
+            a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);
             a.OpenWardrobe();for(int i=0;i<a.WardrobeSlotCount;i++)Assert.That(a.SetWardrobe(i,i%3+1),Is.True);
             a.Next();Assert.That(a.SelectVehicle(0),Is.True);a.Paint(1);
             string snapshot=a.CaptureCustomization();Assert.That(snapshot.Length,Is.GreaterThan(0));
@@ -394,11 +398,11 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That((Color32)b.Fleet.Body.color,Is.EqualTo(color));Assert.That(b.DriverOutfitMatches,Is.True);
             for(int i=0;i<b.WardrobeSlotCount;i++)Assert.That(b.WardrobeChoice(i),Is.EqualTo(i%3+1));
             Assert.That(b.RestoreCustomization(snapshot.Replace("[1,2,3,1,2,3,1,2]","[1,2,3,1,2,3]")),Is.True);Assert.That(b.WardrobeChoice(6)+b.WardrobeChoice(7),Is.Zero);Assert.That(b.RestoreCustomization(snapshot),Is.True);
-            Assert.That(b.UpgradeChoice,Is.EqualTo(1));Assert.That(b.SelectVehicle(4),Is.True);Assert.That(b.WheelChoice+b.PlacedStickerCount+b.DriverAccessoryCount,Is.Zero);
+            Assert.That(b.UpgradeChoice,Is.Zero);Assert.That(b.SelectVehicle(4),Is.True);Assert.That(b.WheelChoice+b.PlacedStickerCount+b.DriverAccessoryCount,Is.Zero);
             Assert.That(b.RestoreCustomization("{\"schema\":99,\"vehicles\":[]}"),Is.False);
             Assert.That(b.RestoreCustomization(snapshot.Replace("\"wheel\":10","\"wheel\":999")),Is.False);
             Assert.That(b.SelectVehicle(3),Is.True);Assert.That(b.WheelChoice,Is.EqualTo(10));
-            Assert.That(b.RestoreCustomization(snapshot.Replace("\"upgrade\":1","\"upgrade\":2")),Is.True);Assert.That(b.UpgradeChoice,Is.Zero);
+            Assert.That(b.RestoreCustomization(snapshot.Replace("\"upgrade\":0","\"upgrade\":2")),Is.True);Assert.That(b.UpgradeChoice,Is.Zero);
         }finally{if(a)Object.DestroyImmediate(a.gameObject);if(b)Object.DestroyImmediate(b.gameObject);}
     }
 }
