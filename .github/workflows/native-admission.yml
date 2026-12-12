@@ -1,9 +1,12 @@
-name: Ahza Native Admission
+name: Ahza Native & Android FIELD
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Packages/manifest.json']
+    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'ProjectSettings/**']
+concurrency:
+  group: ahza-unity-field-main
+  cancel-in-progress: false
 permissions:
   contents: read
   checks: write
@@ -34,7 +37,7 @@ jobs:
           customParameters: -force-glcore -testFilter BrightPlayAdmissionTests
           githubToken: ${{ secrets.GITHUB_TOKEN }}
           artifactsPath: unity-test-results
-          checkName: M4.1 Native Unity
+          checkName: Ahza Native Unity
       - name: Restore runner ownership of generated evidence
         if: always()
         run: |
@@ -59,3 +62,44 @@ jobs:
           path: |
             unity-test-results/
             Qualification/out/
+  android:
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Unity license configuration
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: test -n "$UNITY_LICENSE" && test -n "$UNITY_EMAIL" && test -n "$UNITY_PASSWORD"
+      - name: Build exact-source Android APK
+        uses: game-ci/unity-builder@v4.3.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.3.17f1
+          targetPlatform: Android
+          buildMethod: AhzaKids.Editor.BrightPlayAndroidField.Build
+          buildName: AhzaKids-FIELD
+          buildsPath: build
+          androidExportType: androidPackage
+          versioning: Custom
+          version: 0.5.0
+          androidVersionCode: 5
+      - name: Verify APK manifest, integrity and signing
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build
+          python3 Tools/verify_field_apk.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AhzaKids-Android-FIELD
+          path: |
+            build/Android/AhzaKids-FIELD.apk
+            build/Android/FIELD-evidence.json
+            build/Android/FIELD-badging.txt
+          if-no-files-found: error
+          compression-level: 0

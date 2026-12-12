@@ -20,3 +20,7 @@ The hosted CI requires valid Unity credentials in repository Actions secrets. Al
 ### M4.3 interactive garage
 
 In Unity choose **Ahza Kids > M4.3 > Open interactive garage**, then Play. Touch or mouse: pick a paint color and brush/roller/spray, drag on the vehicle. Next cycles Paint → Wheels → Stickers → Upgrades; choose a tray option and tap or drag onto the car. The spare-wheel icon opens Wheels. Home resets customization. The original body and mask are immutable; runtime paint is a separate masked texture. Wheel variants and two sticker/upgrade options use existing registration. Feedback uses original synthesized mono sounds and a fixed 12-sprite effect pool. This is one garage activity, not a completed driving game. Android device audio/input/performance and APK delivery remain M5.
+
+### M5 Android FIELD
+
+The native CI gate now builds an exact-source, debug-signed ARM64 APK only after native qualification succeeds. Download the `AhzaKids-Android-FIELD` artifact from the successful workflow run. Android 7.0+ and ARM64 required. This is a private field test, not production signing or Play Store release. The first activity is the interactive garage; no driving level yet. Real device touch/audio/performance still need field acceptance.

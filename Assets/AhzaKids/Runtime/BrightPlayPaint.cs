@@ -52,7 +52,7 @@ namespace AhzaKids
                 if(spray){uint hash=unchecked((uint)(x*73856093^y*19349663^(int)p.x*83492791^(int)p.y));hash^=hash>>13;coverage*=((hash&255)<115)?(.35f+.45f*(1-d2/(radius*radius))):0;}
                 float sa=coverage*ma/255f;if(sa<=0)continue;
                 var prev=pixels[idx];float da=prev.a/255f,oa=sa+da*(1-sa);
-                var next=new Color32((byte)Mathf.RoundToInt((c.r*sa+prev.r*da*(1-sa))/oa),(byte)Mathf.RoundToInt((c.g*sa+prev.g*da*(1-sa))/oa),(byte)Mathf.Min(ma,Mathf.RoundToInt(oa*255)));
+                var next=new Color32((byte)Mathf.RoundToInt((c.r*sa+prev.r*da*(1-sa))/oa),(byte)Mathf.RoundToInt((c.g*sa+prev.g*da*(1-sa))/oa),(byte)Mathf.RoundToInt((c.b*sa+prev.b*da*(1-sa))/oa),(byte)Mathf.Min(ma,Mathf.RoundToInt(oa*255)));
                 if(next.Equals(prev))continue;if(prev.a==0&&next.a>0)Count++;pixels[idx]=next;changed=true;
             }return changed;
         }
