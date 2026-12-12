@@ -67,7 +67,7 @@ namespace AhzaKids
             for(int i=0;i<effectCooldown.Length;i++)effectCooldown[i]=Mathf.Max(0,effectCooldown[i]-dt);
             for(int i=0;i<2;i++)
             {
-                var v=musicVoices[i];float goal=i==active?MusicGain:0;
+                var v=musicVoices[i];float goal=i==active?(desired==(int)FleetAdventure.Stage.Ride?.105f:MusicGain):0;
                 v.volume=Mathf.MoveTowards(v.volume,goal,MusicGain*dt/FadeSeconds);
                 if(i!=active&&v.volume==0&&v.isPlaying){v.Stop();v.clip=null;}
             }

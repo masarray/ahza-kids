@@ -57,7 +57,7 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Capture("M9Destinations");Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(1));Capture("M9City");
             a.SetPedals(1,0);float oldAngle=a.Fleet.FrontWheel.localRotation.eulerAngles.z;for(int i=0;i<20;i++)a.Advance(.05f);
-            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
+            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.45f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
             a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
             a.SetPedals(0,0);float coast=a.Speed;a.Advance(.1f);Assert.That(a.Speed,Is.LessThan(coast));Assert.That(a.Speed,Is.GreaterThan(0));
             a.SetPedals(1,1);for(int i=0;i<20;i++)a.Advance(.05f);Assert.That(a.Speed,Is.Zero);a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);
@@ -285,7 +285,7 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.WheelOptionCount,Is.EqualTo(11));Assert.That(a.GarageWorkshopVisible,Is.True);
-            Assert.That(a.PaintOptionCount,Is.EqualTo(18));Assert.That(a.VisibleGarageChoices,Is.EqualTo(18));
+            Assert.That(a.PaintOptionCount,Is.EqualTo(18));Assert.That(a.transform.Find("Garage option 0 0").GetComponent<SpriteRenderer>().sprite.name,Is.Not.Empty);Assert.That(a.VisibleGarageChoices,Is.EqualTo(18));
             a.Paint(17);Assert.That(a.SelectGarageCategory(1),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(11));
             Assert.That(a.SelectGarageCategory(2),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(5));Assert.That(a.SelectSticker(1),Is.False);
             Assert.That(a.SelectGarageCategory(1),Is.True);

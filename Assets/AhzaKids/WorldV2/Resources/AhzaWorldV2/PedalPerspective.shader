@@ -34,10 +34,10 @@ Shader "AhzaKids/PedalPerspective"
     float2 uv=IN.texcoord;
     if(uv.y>hinge)
     {
-     uv.y=hinge+(uv.y-hinge)/(1.0-.18*travel);
+     // Keep the full silhouette opaque over the housing; compress the interior texture only.
      float height=saturate((uv.y-hinge)/(1.0-hinge));
-     float width=1.0-.14*travel*height;
-     uv.x=.5+(uv.x-.5)/width;
+     uv.y=hinge+(1.0-hinge)*(height+.18*travel*height*(1.0-height));
+     uv.x+=.14*travel*height*(uv.x-.5)*4.0*uv.x*(1.0-uv.x);
     }
     if(any(uv<0.0)||any(uv>1.0))return fixed4(0,0,0,0);
     IN.texcoord=uv;

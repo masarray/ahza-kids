@@ -84,8 +84,8 @@ namespace AhzaKids
             catalog=c;wheel=w;assets=new Art[Count];
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
             openWindow=new GameObject("Open front window").AddComponent<SpriteRenderer>();openWindow.transform.SetParent(glass.transform,false);openWindow.sortingOrder=5;
-            rear=Layer("RearWheel",8);front=Layer("FrontWheel",8);
-            rearShine=Layer("Rear wheel fixed reflection",9);frontShine=Layer("Front wheel fixed reflection",9);rearShine.sprite=frontShine.sprite=wheelShine;
+            rear=Layer("RearWheel",-5);front=Layer("FrontWheel",-5);
+            rearShine=Layer("Rear wheel fixed reflection",-4);frontShine=Layer("Front wheel fixed reflection",-4);rearShine.sprite=frontShine.sprite=wheelShine;
             Vector3 center=Point(new Vector2(c.width*.5f,c.height*.5f));
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             rear.sprite=front.sprite=wheel;return Select(0);

@@ -13,6 +13,8 @@ namespace AhzaKids
         readonly Particle[] smoke=new Particle[SmokeCapacity],drops=new Particle[DropCapacity];
         int smokeCursor,dropCursor,sequence;float emitClock;
         public int SmokeEmissions{get;private set;}
+        public int BrakeEvents{get;private set;}
+        public void BrakeSmoke(Vector3 point,float speed,float slip){BrakeEvents++;var p=smoke[smokeCursor];smokeCursor=(smokeCursor+1)%SmokeCapacity;Start(p,point,new Vector3(-.6f-speed*.13f,.47f,0),.55f,.36f+.22f*slip,new Color(.78f,.83f,.86f),.45f*slip);p.sr.transform.localRotation=Quaternion.identity;}
         public int MudEvents{get;private set;}
         public int PotholeEvents{get;private set;}
         public int SmokeCount=>Count(smoke);

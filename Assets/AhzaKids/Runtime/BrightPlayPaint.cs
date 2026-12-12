@@ -27,9 +27,9 @@ namespace AhzaKids
         public int Capacity=>maskCount;
         public Color32 Target=>target;
         public int Count {get;private set;}
-        public BrightPlayPaint(SpriteRenderer body,Sprite source,int sortOffset=1,BrightPlayPaint sharedMask=null,Color32[] foamCells=null)
+        public BrightPlayPaint(SpriteRenderer body,Sprite source,int sortOffset=1,BrightPlayPaint sharedMask=null,Color32[] foamCells=null,bool overlayOnly=false)
         {
-            this.body=body;foamMaterial=foamCells!=null&&foamCells.Length==128*128?foamCells:null;originalBody=body.sprite;originalTint=body.color;coatMask=source;isCoat=sharedMask==null;
+            this.body=body;foamMaterial=foamCells!=null&&foamCells.Length==128*128?foamCells:null;originalBody=body.sprite;originalTint=body.color;coatMask=source;isCoat=sharedMask==null&&!overlayOnly;
             width=(int)body.sprite.rect.width;height=(int)body.sprite.rect.height;
             if(source.rect.size!=body.sprite.rect.size||(source.pivot-body.sprite.pivot).sqrMagnitude>.01f)throw new InvalidOperationException("Mask registration");
             if(sharedMask!=null)mask=sharedMask.mask;
