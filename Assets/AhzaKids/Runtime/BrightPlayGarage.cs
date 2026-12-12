@@ -12,7 +12,7 @@ namespace AhzaKids
         static readonly string[] Colors={"red","orange","yellow","lime","azure","violet"};
         static readonly string[] Tools={"brush","roller","spray","spare-wheel"};
         BrightPlayMotion motion;BrightPlayPaint paint;BrightPlayFeedback feedback;
-        SpriteRenderer body,rear,front,check,sticker,rocket,spoiler,home,next,roof,glass;
+        SpriteRenderer body,rear,front,check,sticker,rocket,spoiler,home,next,roof,glass,paintRack;
         BrightPlayHeldTool held;
         BrightPlayPaint dirt;
         BrightPlaySponge sponge;
@@ -34,6 +34,9 @@ namespace AhzaKids
         public bool RocketAttached=>rocket&&rocket.enabled;
         public bool SpoilerAttached=>spoiler&&spoiler.enabled;
         public int PaintedPixels=>paint?.Count??0;
+        public int PaintCapacity=>paint?.Capacity??0;
+        public bool PaintSettled=>paint!=null&&paint.CoatSettled;
+        public Color32 PaintTarget=>paint!=null?paint.Target:default;
         public int FeedbackCount=>feedback?.EventCount??0;
         public int ActiveParticles=>feedback?.Active??0;
         public int AudioClipCount=>feedback?.ClipCount??0;
@@ -50,12 +53,14 @@ namespace AhzaKids
             if(initialized)return true;if(!mask||!Valid(wheels,4)||!Valid(decals,2)||!Valid(upgrades,2))return false;
             motion=GetComponent<BrightPlayMotion>();vehicle=transform.Find("VehicleRoot");
             body=FindSprite("VehicleRoot/vehicle_body");rear=FindSprite("VehicleRoot/RearWheel/vehicle_wheel-rear");front=FindSprite("VehicleRoot/FrontWheel/vehicle_wheel-front");check=FindSprite("paint_check");
-            roof=FindSprite("VehicleRoot/vehicle_roof");glass=FindSprite("VehicleRoot/vehicle_glass");home=FindSprite("ui_home");next=FindSprite("ui_next");
-            if(!motion||!vehicle||!body||!rear||!front||!check||!roof||!glass||!home||!next||!motion.Initialize())return false;
+            paintRack=FindSprite("environment_paint-rack");roof=FindSprite("VehicleRoot/vehicle_roof");glass=FindSprite("VehicleRoot/vehicle_glass");home=FindSprite("ui_home");next=FindSprite("ui_next");
+            if(!motion||!vehicle||!body||!rear||!front||!check||!paintRack||!roof||!glass||!home||!next||!motion.Initialize())return false;
             for(int i=0;i<6;i++){swatches[i]=FindSprite("paint_"+Colors[i]);if(!swatches[i])return false;}
             for(int i=0;i<4;i++){tray[i]=FindSprite("tool_"+Tools[i]);if(!tray[i])return false;originalTools[i]=tray[i].sprite;toolPositions[i]=tray[i].transform.localPosition;toolScales[i]=tray[i].transform.localScale;toolCenters[i]=transform.InverseTransformPoint(tray[i].bounds.center);}
             originalRear=rear.sprite;originalFront=front.sprite;rearScale=rear.transform.localScale;frontScale=front.transform.localScale;checkOffset=check.transform.localPosition-swatches[4].transform.localPosition;
             paint=new BrightPlayPaint(body,mask);sticker=Attachment("Sticker","door-decal",246);rocket=Attachment("Rocket","rear-boost",219);spoiler=Attachment("Spoiler","roof-spoiler",129);
+            // Move the accessory contact from the sloping rear pillar onto the roof cap, without changing the canonical socket.
+            spoiler.transform.localPosition=new Vector3(.80f,.25f,0);
             feedback=new BrightPlayFeedback(transform,body.sharedMaterial);held=new BrightPlayHeldTool(transform,body.sharedMaterial);initialized=true;SetMode(Department.Paint);return true;
         }
         void Start(){if(!Initialize())Debug.LogError("Bright Play gameplay configuration incomplete",this);}
@@ -73,17 +78,19 @@ namespace AhzaKids
                 if(previous!=Mode&&DirtPixels==0){dirt.SeedDirt();initialDirt=DirtPixels;}
                 dirt.SetVisible(true);
             }else dirt?.SetVisible(false);
+            bool paintMode=Mode==Department.Paint;paintRack.enabled=check.enabled=paintMode;foreach(var sw in swatches)sw.enabled=paintMode;
             for(int i=0;i<4;i++){var sr=tray[i];sr.transform.localPosition=toolPositions[i];sr.transform.localScale=toolScales[i];sr.color=Color.white;
                 if(Mode==Department.Paint){sr.sprite=originalTools[i];sr.enabled=true;continue;}
-                if(Mode==Department.Wash){sr.enabled=i==0;if(i==0){Fit(sr,sponge.Sprite,1.45f,1.05f);sr.transform.position+=transform.TransformPoint(toolCenters[i])-sr.bounds.center;}continue;}
+                if(Mode==Department.Wash){sr.enabled=i==0;if(i==0){Fit(sr,sponge.Sprite,1.45f,1.05f);sr.transform.position+=transform.TransformPoint(new Vector3(0,-3.72f,0))-sr.bounds.center;}continue;}
                 var a=Mode==Department.Wheels?wheels:Mode==Department.Stickers?decals:upgrades;sr.enabled=i<a.Length;if(!sr.enabled)continue;
-                Fit(sr,a[i],1.25f,1.25f);sr.transform.position+=transform.TransformPoint(toolCenters[i])-sr.bounds.center;}
+                Fit(sr,a[i],1.25f,1.25f);float x=a.Length==2?(i==0?-1.5f:1.5f):(i-1.5f)*2.45f;sr.transform.position+=transform.TransformPoint(new Vector3(x,-3.72f,0))-sr.bounds.center;}
             Highlight();
         }
         void Highlight(){for(int i=0;i<4;i++)if(tray[i].enabled)tray[i].color=(Mode==Department.Paint?i==tool:i==option)?Color.white:new Color(1,1,1,.82f);}
         public void SelectColor(int i){if(!initialized||i<0||i>=Palette.Length)return;color=i;SetMode(Department.Paint);check.transform.localPosition=swatches[i].transform.localPosition+checkOffset;}
         public void SelectTool(int i){if(!initialized||i<0||i>2)return;tool=i;SetMode(Department.Paint);}
-        public bool PaintStroke(Vector3 from,Vector3 to){if(!initialized)return false;bool changed=paint.Stroke(from,to,Palette[color],tool);if(changed)feedback.Emit(to,Palette[color],0);return changed;}
+        public bool PaintStroke(Vector3 from,Vector3 to){if(!initialized||Mode!=Department.Paint||!Finite(from)||!Finite(to))return false;bool changed=paint.Stroke(from,to,Palette[color],tool);if(changed)feedback.Emit(to,Palette[color],0);return changed;}
+        public bool ApplySelectedColor(){if(!initialized||Mode!=Department.Paint)return false;bool changed=paint.ApplyCoat(Palette[color],tool);if(changed)feedback.Emit(body.bounds.center,Palette[color],0);return changed;}
         public bool PaintMaskIntegrity()=>initialized&&paint.Integrity();
         public Vector3 PaintPixelWorld(int x,int y)=>paint.WorldPixel(x,y);
         public void FlushPaint(){paint?.Flush();dirt?.Flush();}
@@ -123,7 +130,7 @@ namespace AhzaKids
         {
             if(!initialized||!Finite(p))return;CancelPointer();
             if(Hit(home,p)){ResetGarage();return;}if(Hit(next,p)){SetMode((Department)(((int)Mode+1)%5));return;}
-            for(int i=0;i<6;i++)if(Hit(swatches[i],p)){SelectColor(i);return;}
+            for(int i=0;i<6;i++)if(Hit(swatches[i],p)){SelectColor(i);ApplySelectedColor();return;}
             pressed=true;
             for(int i=0;i<4;i++)if(Hit(tray[i],p)){
                 if(Mode==Department.Paint){if(i==3){SetMode(Department.Wheels);pressed=false;return;}SelectTool(i);}
@@ -155,7 +162,7 @@ namespace AhzaKids
             CancelPointer();FlushPaint();
         }
         public void CancelPointer(){pressed=hasStroke=false;finger=-1;held?.Hide();}
-        public void AdvanceFeedback(float dt){if(!initialized||float.IsNaN(dt)||float.IsInfinity(dt)||dt<=0)return;feedback.Advance(dt);if(spin>0){spin=Mathf.Max(0,spin-Mathf.Min(dt,.1f));if(spin==0)motion.SetWheelSpeed(0);}}
+        public void AdvanceFeedback(float dt){if(!initialized||float.IsNaN(dt)||float.IsInfinity(dt)||dt<=0)return;feedback.Advance(dt);if(paint.AdvanceCoat(dt)){motion.React();feedback.Emit(body.bounds.center,Palette[color],3);}if(spin>0){spin=Mathf.Max(0,spin-Mathf.Min(dt,.1f));if(spin==0)motion.SetWheelSpeed(0);}}
         bool World(Vector2 screen,out Vector3 world){world=default;if(!view||!view.pixelRect.Contains(screen))return false;world=view.ScreenToWorldPoint(new Vector3(screen.x,screen.y,-view.transform.position.z));return true;}
         void Update()
         {

@@ -24,7 +24,7 @@ public sealed partial class BrightPlayAdmissionTests
             int count=g.PaintedPixels;Assert.That(g.PaintStroke(g.PaintPixelWorld(0,0),g.PaintPixelWorld(0,0)),Is.False);
             Assert.That(g.PaintedPixels,Is.EqualTo(count));Assert.That(g.PaintMaskIntegrity(),Is.True);
             foreach(int tool in new[]{1,2}){g.SelectTool(tool);g.SelectColor(tool);for(int x=120;x<740;x+=15)g.PaintStroke(g.PaintPixelWorld(x,100),g.PaintPixelWorld(x+8,100));}
-            g.FlushPaint();Assert.That(g.PaintedPixels,Is.GreaterThan(count));Assert.That(g.PaintMaskIntegrity(),Is.True);
+            for(int i=0;i<40;i++)g.AdvanceFeedback(1f/60);g.FlushPaint();Assert.That(g.PaintedPixels,Is.EqualTo(g.PaintCapacity));Assert.That(g.PaintSettled,Is.True);Assert.That(g.PaintMaskIntegrity(),Is.True);
             g.ResetGarage();Assert.That(g.PaintedPixels,Is.Zero);Assert.That(g.SelectedColor,Is.EqualTo(4));Assert.That(g.PaintMaskIntegrity(),Is.True);
             // Exercise the same public pointer path used by touch/mouse, not only the paint API.
             Vector3 a=g.PaintPixelWorld(350,105),b=g.PaintPixelWorld(500,105);

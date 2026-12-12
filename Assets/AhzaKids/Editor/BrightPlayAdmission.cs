@@ -156,8 +156,8 @@ namespace AhzaKids.Editor
             {
                 var g=root.GetComponent<AhzaKids.BrightPlayGarage>();Require(g.Initialize(),"Gameplay init failed");
                 g.SelectColor(0);g.SelectTool(1);
-                for(int y=55;y<=145;y+=16)for(int x=150;x<690;x+=12)g.PaintStroke(g.PaintPixelWorld(x-8,y),g.PaintPixelWorld(x,y));
-                Require(g.PaintedPixels>1000&&g.PaintMaskIntegrity(),"Gameplay paint proof failed");
+                g.ApplySelectedColor();for(int i=0;i<40;i++)g.AdvanceFeedback(1f/60f);
+                Require(g.PaintedPixels==g.PaintCapacity&&g.PaintCapacity>100000&&g.PaintSettled&&g.PaintMaskIntegrity(),"Whole-body finish proof failed");
                 g.FlushPaint();g.ReplaceWheels(2);g.SetSticker(1);g.ToggleUpgrade(0);g.ToggleUpgrade(1);
                 for(int i=0;i<6;i++)g.AdvanceFeedback(1f/60f);
                 Debug.Log("M4.3 paint pixels "+g.PaintedPixels+", feedback events "+g.FeedbackCount+", particles "+g.ActiveParticles);
