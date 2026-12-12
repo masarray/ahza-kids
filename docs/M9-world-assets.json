@@ -680,6 +680,62 @@
       "width": 256,
       "height": 256,
       "sha": "6df1d77a5648ab1b8f0d04d424f42c410d9dbf36"
+    },
+    {
+      "key": "sticker-studio-star",
+      "node": "75:6279",
+      "width": 192,
+      "height": 192,
+      "sha": "feb52ddcf5c490f25232f6dc2175a978389f2439"
+    },
+    {
+      "key": "sticker-studio-cloud",
+      "node": "75:6286",
+      "width": 192,
+      "height": 192,
+      "sha": "34cef0c90ae8d9a1b59205aa6cc53b5a0fdd873e"
+    },
+    {
+      "key": "sticker-studio-bolt-coral",
+      "node": "75:6294",
+      "width": 192,
+      "height": 192,
+      "sha": "e94d34bfc6a548183b52d9f9dd27391e575fbfd1"
+    },
+    {
+      "key": "sticker-studio-rainbow-pastel",
+      "node": "75:6305",
+      "width": 192,
+      "height": 192,
+      "sha": "914994eca6fe50077e1dd2e05504852933e08dcc"
+    },
+    {
+      "key": "drive-fx-smoke",
+      "node": "75:6244",
+      "width": 128,
+      "height": 128,
+      "sha": "928b911e253efcc3cc76ecd59278bee57a60a520"
+    },
+    {
+      "key": "drive-fx-beam",
+      "node": "75:6249",
+      "width": 320,
+      "height": 128,
+      "sha": "95539d2ad09ecf5c962e7103dd053c0d0e50663a"
+    },
+    {
+      "key": "drive-fx-glow",
+      "node": "75:6253",
+      "width": 128,
+      "height": 128,
+      "sha": "193d8e32573d60f6b25cca7f0dff814659d972cc"
+    },
+    {
+      "key": "drive-fx-droplet",
+      "node": "75:6256",
+      "width": 128,
+      "height": 128,
+      "sha": "409a5fdff82f4d2e2ffacb73536ca44c31087bdb"
     }
   ],
   "locale": "id-ID",
@@ -713,5 +769,9 @@
   "wheelStudioReview": {
     "node": "74:6240",
     "version": "2432054978341442832"
+  },
+  "livingDriveReview": {
+    "node": "75:6240",
+    "version": "2432052458269828080"
   }
 }

@@ -15,7 +15,7 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(f.FrontWheel.localPosition.x-f.RearWheel.localPosition.x,Is.EqualTo(wb[i]).Within(.001f));
                 Assert.That(f.FrontWheel.localPosition.y,Is.EqualTo(i==8?1.12f:.75f).Within(.001f));
                 Assert.That(f.RearWheel.localPosition.y,Is.EqualTo(i==8?1.12f:.75f).Within(.001f));
-                Assert.That(f.Seat.y,Is.GreaterThan(1.9f));Assert.That(go.transform.childCount,Is.EqualTo(6));Assert.That(f.CabinOpen,Is.True);Assert.That(f.DriverWidth,Is.GreaterThan(.5f));
+                Assert.That(f.Seat.y,Is.GreaterThan(1.9f));Assert.That(go.transform.childCount,Is.EqualTo(8));Assert.That(f.WheelShineStationary,Is.True);Assert.That(f.CabinOpen,Is.True);Assert.That(f.DriverWidth,Is.GreaterThan(.5f));
                 Assert.That((Color32)f.Body.color,Is.EqualTo(i==0?tint:new Color32(255,255,255,255)));
             }
             Assert.That(f.Cycle(1),Is.True);Assert.That(f.SelectedId,Is.EqualTo("city"));Assert.That((Color32)f.Body.color,Is.EqualTo(tint));

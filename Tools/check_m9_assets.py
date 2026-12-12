@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==86 and m["locale"]=="id-ID"
+assert len(m["assets"])==94 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -106,4 +106,11 @@ for kind in ("gas","brake"):
 for kind in ("turbo","rally","mesh","trail","aero","royal","shine"):
     im=Image.open(root/("wheel-studio-"+kind+".png")).convert("RGBA")
     assert im.getpixel((0,0))[3]==0,kind
-print("M9/M10/M11 exact-source and world asset gates PASS")
+for key in ("drive-fx-smoke","drive-fx-beam","drive-fx-glow","drive-fx-droplet","sticker-studio-star","sticker-studio-cloud","sticker-studio-bolt-coral","sticker-studio-rainbow-pastel"):
+    im=Image.open(root/(key+".png")).convert("RGBA")
+    assert im.getpixel((0,0))[3]==0,key
+if len(sys.argv)>1:
+    for n in ("M12StickerStudio","M12IdleSmoke","M12ThrottleSmoke","M12MudSplash","M12PotholeSplash","M12NightLamps"):
+        im=Image.open(out/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
+print("M9–M12 exact-source and world asset gates PASS")

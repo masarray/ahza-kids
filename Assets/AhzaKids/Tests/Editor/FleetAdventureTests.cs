@@ -299,4 +299,34 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.SelectWheel(0),Is.False);Capture("M11Ride");
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void LivingDriveEffectsAndStickerPlacement()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.StickerOptionCount,Is.EqualTo(6));
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            Vector3 FindPoint(){for(int y=90;y<300;y+=30)for(int x=200;x<700;x+=30){var p=a.Fleet.Body.transform.TransformPoint(new Vector3((x-450)/100f,(200-y)/100f,0));if(a.PlaceSticker(p))return p;}throw new System.Exception("No sticker surface");}
+            Assert.That(a.SelectSticker(3),Is.True);var p=FindPoint();
+            Assert.That(a.SelectSticker(4),Is.True);Assert.That(a.PlaceSticker(p),Is.True);
+            Assert.That(a.PlacedStickerCount,Is.EqualTo(2));Assert.That(a.MoveSticker(1,p),Is.True);Assert.That(a.UndoSticker(),Is.True);
+            Assert.That(a.PlaceSticker(p),Is.True);var local=a.StickerLocalPosition(0);Capture("M12StickerStudio");
+            int index=a.Fleet.SelectedIndex;Assert.That(a.SelectVehicle((index+1)%a.Fleet.Count),Is.True);Assert.That(a.PlacedStickerCount,Is.Zero);
+            Assert.That(a.SelectVehicle(index),Is.True);Assert.That(a.PlacedStickerCount,Is.EqualTo(2));Assert.That(a.StickerLocalPosition(0),Is.EqualTo(local));
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);for(int i=0;i<15;i++)a.Advance(.1f);Assert.That(a.SmokeCount,Is.GreaterThan(0));Assert.That(a.HeadlightAlpha,Is.Zero);int idle=a.SmokeEmissions;Capture("M12IdleSmoke");
+            a.SetPedals(1,0);for(int i=0;i<15;i++)a.Advance(.1f);Assert.That(a.SmokeEmissions-idle,Is.GreaterThan(idle));Capture("M12ThrottleSmoke");
+            bool mud=false,hole=false,night=false;
+            for(int i=0;i<600;i++){
+                a.Advance(.1f);
+                Assert.That(a.SmokeCount,Is.LessThanOrEqualTo(12));Assert.That(a.SplashCount,Is.LessThanOrEqualTo(24));
+                if(!mud&&a.MudSplashEvents>0&&a.SplashCount>0){mud=true;Capture("M12MudSplash");}
+                if(!hole&&a.PotholeSplashEvents>0&&a.SplashCount>0){hole=true;Capture("M12PotholeSplash");}
+                if(!night&&a.HeadlightAlpha>.6f){night=true;Capture("M12NightLamps");}
+            }
+            Assert.That(mud&&hole&&night,Is.True);Assert.That(a.PlacedStickerCount,Is.EqualTo(2));Assert.That(a.StickerLocalPosition(0),Is.EqualTo(local));
+            a.Next();Assert.That(a.SmokeCount+a.SplashCount,Is.Zero);Assert.That(a.HeadlightAlpha,Is.Zero);Assert.That(a.PlacedStickerCount,Is.EqualTo(2));
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
 }
