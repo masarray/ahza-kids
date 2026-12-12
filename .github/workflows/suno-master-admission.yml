@@ -1,0 +1,46 @@
+name: SUNO Master Admission (one-shot)
+on:
+  push:
+    branches: [bright-play-audio]
+    paths: ['Tools/master_suno_batch.py', '.github/workflows/suno-master-admission.yml']
+permissions:
+  contents: read
+jobs:
+  master:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          command -v ffmpeg && command -v ffprobe
+          python -m pip install --disable-pip-version-check numpy==2.3.5 scipy==1.17.0
+      - name: Produce and verify eight exact-source masters
+        run: |
+          python Tools/master_suno_batch.py
+          python Tools/qualify_audio.py
+      - name: Preserve evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: AhzaKids-SUNO-master-admission
+          path: |
+            Assets/AhzaKids/WorldV2/Resources/AhzaAudio/*.wav
+            docs/bright-play-audio-manifest.json
+          if-no-files-found: error
+      - name: Commit only verified masters to integration branch
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/bright-play-audio | cut -f1)" = "$GITHUB_SHA"
+          git add -- Assets/AhzaKids/WorldV2/Resources/AhzaAudio/music_menu.wav Assets/AhzaKids/WorldV2/Resources/AhzaAudio/music_garage.wav Assets/AhzaKids/WorldV2/Resources/AhzaAudio/music_wash.wav Assets/AhzaKids/WorldV2/Resources/AhzaAudio/music_drive.wav Assets/AhzaKids/WorldV2/Resources/AhzaAudio/music_wardrobe.wav Assets/AhzaKids/WorldV2/Resources/AhzaAudio/sfx_clean.wav Assets/AhzaKids/WorldV2/Resources/AhzaAudio/sfx_bubble.wav Assets/AhzaKids/WorldV2/Resources/AhzaAudio/sfx_landing.wav docs/bright-play-audio-manifest.json
+          test "$(git diff --cached --name-only | wc -l)" -eq 9
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Admit eight verified SUNO masters from user MP3 exports"
+          git push origin HEAD:refs/heads/bright-play-audio
+          git rev-parse HEAD
