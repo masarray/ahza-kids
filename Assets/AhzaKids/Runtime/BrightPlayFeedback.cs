@@ -27,10 +27,10 @@ namespace AhzaKids
             for(int i=0;i<n;i++){float t=i/(float)rate,u=i/(float)(n-1),f=kind==0?390:kind==1?490:kind==2?580:450;float phase=2*Mathf.PI*(f*t+(kind==0?340:620)*t*t);data[i]=.19f*Mathf.Min(1,u*18)*Mathf.Pow(1-u,2)*(.8f*Mathf.Sin(phase)+.2f*Mathf.Sin(phase*1.5f));}
             var c=AudioClip.Create("Ahza feedback "+kind,n,1,rate,false);c.SetData(data,0);return c;
         }
-        public void Emit(Vector3 world,Color color,int kind)
+        public void Emit(Vector3 world,Color color,int kind,bool audible=true)
         {
             if(kind==0&&cooldown>0)return;cooldown=kind==0?.11f:.18f;EventCount++;
-            if(Application.isPlaying){source.Stop();source.clip=clips[Mathf.Clamp(kind,0,3)];source.Play();}
+            if(audible&&Application.isPlaying){source.Stop();source.clip=clips[Mathf.Clamp(kind,0,3)];source.Play();}
             int count=kind==0?3:8;
             for(int j=0;j<count;j++){int i=sequence;sequence=(sequence+1)%Capacity;float angle=j/(float)count*Mathf.PI*2+sequence*.37f;var sr=particles[i];sr.transform.position=world;sr.transform.localScale=Vector3.one;sr.color=Color.Lerp(color,Color.white,.32f);sr.enabled=true;life[i]=.38f;velocity[i]=new Vector3(Mathf.Cos(angle)*.65f,Mathf.Sin(angle)*.65f+.55f,0);}
         }

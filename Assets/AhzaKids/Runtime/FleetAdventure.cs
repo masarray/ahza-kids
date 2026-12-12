@@ -19,7 +19,7 @@ namespace AhzaKids
         sealed class Strip { public SpriteRenderer a,b; public float offset,ratio; }
         sealed class Control { public SpriteRenderer sprite; public int modes; public Action action; }
         sealed class State { public int wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance; }
-        readonly List<Control> controls=new List<Control>(24);
+        readonly List<Control> controls=new List<Control>(28);
         readonly Strip[] strips=new Strip[3];
         State[] states;
         FleetVehicleView fleet;
@@ -329,7 +329,7 @@ namespace AhzaKids
         void CelebrateWash(Vector3 point)
         {
             washCompletions++;washWorked=false;bodyPulse=.42f;
-            feedback.Emit(fleet.Body.bounds.center,new Color32(235,255,250,255),3);
+            feedback.Emit(fleet.Body.bounds.center,new Color32(235,255,250,255),3,false);
             washEffects.Complete(point);
         }
         // Direct scrub remains an accessible alternative and preserves the existing native contract.
@@ -371,7 +371,7 @@ namespace AhzaKids
         void Move(Vector2 screen){if(!washing||!WorldPoint(screen,out var p))return;PositionWashTool(p);WashStroke(lastWash,p);lastWash=p;}
         void Release(){washing=false;if(spongeHeld)spongeHeld.enabled=false;washEffects?.StopStream();}
         int HitPedal(Vector2 screen){if(!WorldPoint(screen,out var p))return 0;return gasPedal.bounds.Contains(p)?1:brakePedal.bounds.Contains(p)?2:0;}
-        void OnApplicationFocus(bool focus){if(!focus){ResetPedals();speed=0;finger=-1;Release();if(motor&&motor.isPlaying)motor.Stop();}}
+        void OnApplicationFocus(bool focus){if(!focus){ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();if(motor&&motor.isPlaying)motor.Stop();}}
         void OnApplicationPause(bool paused){if(paused)OnApplicationFocus(false);}
         void Update()
         {
