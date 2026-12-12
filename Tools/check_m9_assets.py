@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==41 and m["locale"]=="id-ID"
+assert len(m["assets"])==45 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -42,6 +42,9 @@ if "--native" in sys.argv:
     assert all(i.size==(1600,900) for i in images)
     assert all(len(i.getcolors(2000000))>100 for i in images)
     for n in ("M91SelectID","M91GarageID","M91MotionPose","M91CoastMotion","M91WashID"):
+        im=Image.open(out/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
+    for n in ("M92CleanRide","M92DirtyRide","M92DirtyWash","M92CleanWash"):
         im=Image.open(out/(n+".png")).convert("RGB")
         assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
     assert ImageChops.difference(images[1].crop((0,180,1600,550)),images[2].crop((0,180,1600,550))).getbbox()

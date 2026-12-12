@@ -86,4 +86,34 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.Fleet.SelectedName,Is.EqualTo("Truk Sampah"));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void ProgressiveRoadDirtAndGarageCareLoop()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.SelectVehicle(4),Is.True);
+            a.Next();a.Paint(4);a.CycleWheel();a.CycleSticker();a.CycleUpgrade();var coat=(Color32)a.Fleet.Body.color;
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            Capture("M92CleanRide");for(int j=0;j<20;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero);
+            a.SetPedals(1,0);for(int j=0;j<30;j++)a.Advance(.05f);
+            Assert.That(a.MudHits,Is.Zero);float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0));
+            for(int j=0;j<45;j++)a.Advance(.05f);
+            Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));float dirty=a.DirtLoad;
+            Assert.That(a.MudIntegrity,Is.True);Capture("M92DirtyRide");
+            a.ReturnToGarage();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DirtLoad,Is.EqualTo(dirty));
+            Assert.That(a.Speed+a.GasInput+a.BrakeInput,Is.Zero);Capture("M92DirtyWash");
+            a.OpenWorkshop();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));Assert.That(a.DirtLoad,Is.EqualTo(dirty));
+            a.Paint(5);coat=(Color32)a.Fleet.Body.color;a.OpenWash();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));
+            for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var p=a.WashPixel(x,y);a.Scrub(p,p);}
+            Assert.That(a.Dirty,Is.False);Assert.That(a.DirtLoad,Is.Zero);Assert.That(a.MudIntegrity,Is.True);
+            for(int j=0;j<10;j++)a.Advance(.05f);Capture("M92CleanWash");
+            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(1));Assert.That(a.UpgradeChoice,Is.EqualTo(1));
+            a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));
+            a.SetPedals(1,0);for(int j=0;j<35;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.GreaterThan(0));
+            float saved=a.DirtLoad;a.Enter(FleetAdventure.Stage.Select);a.SelectVehicle(0);Assert.That(a.DirtLoad,Is.Zero);a.SelectVehicle(4);Assert.That(a.DirtLoad,Is.EqualTo(saved));
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
 }

@@ -11,7 +11,8 @@ namespace AhzaKids
         readonly SpriteRenderer renderer;
         readonly Color32[] mask,pixels;
         Color32[] dirtSeed;
-        int dirtSeedCount;
+        int dirtSeedCount,dirtSeedAlpha,dirtAlpha;
+        public float DirtLoad=>isCoat||maskCount==0?0:dirtAlpha/(255f*maskCount);
         readonly int width,height;
         readonly Sprite originalBody,coatMask;
         readonly Color originalTint;
@@ -77,7 +78,7 @@ namespace AhzaKids
         }
         public void SetVisible(bool value){if(renderer)renderer.enabled=value;}
         // Prepare once at the station transition, not at the first moving-frame mud contact.
-        public void PrepareDirt(float maxYFraction=1f)
+        public void PrepareDirt(float maxYFraction=1f,bool roadWear=false)
         {
             if(isCoat||dirtSeed!=null)return;
             dirtSeed=new Color32[width*height];dirtSeedCount=0;
@@ -94,15 +95,32 @@ namespace AhzaKids
                     float edge=1-r+.13f*Mathf.Sin(dx*6+dy*5)+.09f*Mathf.Cos(dy*9-dx*3);
                     p=Mathf.Max(p,Mathf.Clamp01(edge*4));
                 }
-                byte alpha=(byte)Mathf.Min(ma,Mathf.RoundToInt(p*226));if(alpha==0)continue;
+                // Fleet road wear: a dusty veil over the body, stronger irregular splashes near the wheels.
+                float dust=roadWear?(.25f+.055f*Mathf.Sin(u*18+v*11)+.035f*Mathf.Cos(u*49-v*31))*255:0;
+                byte alpha=(byte)Mathf.Min(ma,Mathf.RoundToInt(Mathf.Max(dust,p*226)));if(alpha==0)continue;
                 float shade=.5f+.5f*Mathf.Sin(u*28+v*19);
-                dirtSeed[i]=new Color32((byte)(140+24*shade),(byte)(85+18*shade),(byte)(48+10*shade),alpha);dirtSeedCount++;
+                dirtSeed[i]=new Color32((byte)(140+24*shade),(byte)(85+18*shade),(byte)(48+10*shade),alpha);dirtSeedCount++;dirtSeedAlpha+=alpha;
             }
         }
         public void SeedDirt()
         {
             if(isCoat)return;
-            PrepareDirt();Array.Copy(dirtSeed,pixels,pixels.Length);Count=dirtSeedCount;dirty=true;Flush();
+            PrepareDirt();Array.Copy(dirtSeed,pixels,pixels.Length);Count=dirtSeedCount;dirtAlpha=dirtSeedAlpha;dirty=true;Flush();
+        }
+        // Accumulate only at distance events, not every frame. A partly washed area can get dirty again.
+        // The immutable seed caps opacity; no generated textures, allocations or GPU readback while moving.
+        public bool AccumulateRoadDirt(bool splash)
+        {
+            if(isCoat||dirtSeed==null||dirtAlpha>=dirtSeedAlpha)return false;
+            bool changed=false;
+            for(int i=0;i<pixels.Length;i++){
+                var seed=dirtSeed[i];var old=pixels[i];if(old.a>=seed.a)continue;
+                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.38f)):Mathf.Max(1,Mathf.RoundToInt(Mathf.Min(seed.a,90)*.16f));
+                byte alpha=(byte)Mathf.Min(seed.a,old.a+increment);
+                if(old.a==0)Count++;
+                dirtAlpha+=alpha-old.a;seed.a=alpha;pixels[i]=seed;changed=true;
+            }
+            dirty|=changed;return changed;
         }
         public bool Scrub(Vector3 from,Vector3 to)
         {
@@ -120,14 +138,14 @@ namespace AhzaKids
                     int idx=y*width+x;var c=pixels[idx];if(c.a==0)continue;
                     float dx=x+.5f-p.x,dy=y+.5f-p.y,d2=dx*dx+dy*dy;if(d2>=radius*radius)continue;
                     byte alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
-                    if(alpha==c.a)continue;if(alpha==0)Count--;c.a=alpha;pixels[idx]=c;changed=true;
+                    if(alpha==c.a)continue;if(alpha==0)Count--;dirtAlpha-=c.a-alpha;c.a=alpha;pixels[idx]=c;changed=true;
                 }
             }
             dirty|=changed;return changed;
         }
         public bool Integrity(){if(isCoat)return Count==0?body.sprite==originalBody:Count==maskCount&&body.sprite==coatMask;for(int i=0;i<pixels.Length;i++)if(pixels[i].a>mask[i].a||(mask[i].a<128&&pixels[i].a!=0))return false;return true;}
         public void Flush(){if(!dirty)return;texture.SetPixels32(pixels);texture.Apply(false,false);dirty=false;}
-        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);Count=0;dirty=true;Flush();}
+        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);Count=0;dirtAlpha=0;dirty=true;Flush();}
         public void Dispose(){Release(overlay);Release(sprite);Release(texture);}
         internal static void Release(UnityEngine.Object o){if(!o)return;if(Application.isPlaying)UnityEngine.Object.Destroy(o);else UnityEngine.Object.DestroyImmediate(o);}
     }

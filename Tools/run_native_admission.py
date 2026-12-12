@@ -26,7 +26,7 @@ def main():
         raise SystemExit("Install and activate Unity " + VERSION + " in Hub, or supply --unity.")
     import PIL  # fail before expensive Unity invocation if Pillow missing
     # Clean only generated qualification outputs; never modify artwork or source prefab.
-    for name in ("UnityRest.png", "NativeGenerated.prefab", "MotionPose.png", "MotionGenerated.prefab", "GameplayPose.png", "InteractiveGenerated.prefab", "WashDirty.png", "WashClean.png", "FinishViolet.png", "MeadowRide.png", "MeadowScrolled.png", "FleetWashDirty.png", "FleetWashClean.png", "M9Destinations.png", "M9City.png", "M9Coast.png", "M9Recycling.png", "M91SelectID.png", "M91GarageID.png", "M91MotionPose.png", "M91CoastMotion.png", "M91WashID.png", "NativeTests.xml", "UnityEditor.log", "report.json"):
+    for name in ("UnityRest.png", "NativeGenerated.prefab", "MotionPose.png", "MotionGenerated.prefab", "GameplayPose.png", "InteractiveGenerated.prefab", "WashDirty.png", "WashClean.png", "FinishViolet.png", "MeadowRide.png", "MeadowScrolled.png", "FleetWashDirty.png", "FleetWashClean.png", "M9Destinations.png", "M9City.png", "M9Coast.png", "M9Recycling.png", "M91SelectID.png", "M91GarageID.png", "M91MotionPose.png", "M91CoastMotion.png", "M91WashID.png", "M92CleanRide.png", "M92DirtyRide.png", "M92DirtyWash.png", "M92CleanWash.png", "NativeTests.xml", "UnityEditor.log", "report.json"):
         (OUT / name).unlink(missing_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     cmd = [str(unity.resolve()), "-batchmode", "-projectPath", str(ROOT),

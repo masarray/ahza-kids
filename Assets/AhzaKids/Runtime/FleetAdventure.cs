@@ -17,8 +17,8 @@ namespace AhzaKids
         const float Tile=16,Period=48,CarX=-2.15f,Ground=-2.85f,MudAt=10,RampAt=22,RideScale=.70f;
         sealed class Strip { public SpriteRenderer a,b; public float offset,ratio; }
         sealed class Control { public SpriteRenderer sprite; public int modes; public Action action; }
-        sealed class State { public int wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; }
-        readonly List<Control> controls=new List<Control>(16);
+        sealed class State { public int wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance; }
+        readonly List<Control> controls=new List<Control>(24);
         readonly Strip[] strips=new Strip[3];
         State[] states;
         FleetVehicleView fleet;
@@ -65,6 +65,7 @@ namespace AhzaKids
         public int Laps=>laps;
         public int MudHits=>mudHits;
         public int Jumps=>jumps;
+        public float DirtLoad=>ready?states[fleet.SelectedIndex].dirt?.DirtLoad??0:0;
         public int DirtPixels=>ready?states[fleet.SelectedIndex].dirt?.Count??0:0;
         public bool Dirty=>DirtPixels>0;
         public bool MudIntegrity=>!ready||states[fleet.SelectedIndex].dirt==null||states[fleet.SelectedIndex].dirt.Integrity();
@@ -135,7 +136,13 @@ namespace AhzaKids
             motorClip=MakeSound(false);hornClip=MakeSound(true);motor.clip=motorClip;
             int select=Bit(Stage.Select),work=Bit(Stage.Garage),ride=Bit(Stage.Ride),wash=Bit(Stage.Wash),world=Bit(Stage.WorldSelect);
             Button("Home",home,-7.05f,3.56f,1.02f,work|ride|wash|world,()=>Enter(Mode==Stage.WorldSelect?Stage.Garage:Stage.Select));
-            Button("Next",next,7.05f,3.56f,1.02f,select|work|ride|wash,Next);
+            Button("Next",next,7.05f,3.56f,1.02f,select,Next);
+            var careGarage=NewArt("care-garage");var careWash=NewArt("care-wash");var careHias=NewArt("care-customize");var careDrive=NewArt("care-drive");
+            foreach(var s in new[]{careGarage,careWash,careHias,careDrive})if(!s)return false;
+            Button("Garasi",careGarage,6.52f,3.56f,2.40f,ride,ReturnToGarage);
+            Button("Cuci",careWash,-4.90f,3.56f,2.40f,work,OpenWash);
+            Button("Hias",careHias,-4.90f,3.56f,2.40f,wash,OpenWorkshop);
+            Button("Jalan lagi",careDrive,6.52f,3.56f,2.40f,work|wash,Next);
             Button("Previous car",next,-6.1f,.3f,1.15f,select,()=>SelectVehicle((fleet.SelectedIndex+fleet.Count-1)%fleet.Count),true);
             Button("Next car",next,6.1f,.3f,1.15f,select,()=>SelectVehicle((fleet.SelectedIndex+1)%fleet.Count));
             for(int i=0;i<6;i++){int c=i;Button("Coat "+i,paintIcons[i],(i-2.5f)*1.53f,-3.48f,.94f,work,()=>Paint(c));}
@@ -181,6 +188,9 @@ namespace AhzaKids
         public void CycleWheel(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.wheel=(s.wheel+1)%5;FitDriverAndAccessories();bodyPulse=.35f;}
         public void CycleSticker(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.sticker=(s.sticker+1)%3;FitDriverAndAccessories();bodyPulse=.35f;}
         public void CycleUpgrade(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.upgrade=(s.upgrade+1)%3;FitDriverAndAccessories();bodyPulse=.35f;}
+        public void ReturnToGarage(){if(ready&&Mode==Stage.Ride)Enter(Dirty?Stage.Wash:Stage.Garage);}
+        public void OpenWash(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wash);}
+        public void OpenWorkshop(){if(ready&&Mode==Stage.Wash)Enter(Stage.Garage);}
         public void Next(){if(!ready)return;if(Mode==Stage.WorldSelect){ChooseWorld(selectedWorld);return;}Enter(Mode==Stage.Select?Stage.Garage:Mode==Stage.Garage?Stage.WorldSelect:Mode==Stage.Ride?Stage.Wash:Stage.Ride);}
         public bool ChooseWorld(int i)
         {
@@ -207,11 +217,11 @@ namespace AhzaKids
         {
             var s=states[fleet.SelectedIndex];if(s.dirt!=null)return;
             s.mask=new BrightPlayPaint(fleet.Body,fleet.PaintMask);
-            s.dirt=new BrightPlayPaint(fleet.Body,fleet.PaintMask,2,s.mask);s.dirt.PrepareDirt(.53f);
+            s.dirt=new BrightPlayPaint(fleet.Body,fleet.PaintMask,2,s.mask);s.dirt.PrepareDirt(1f,true);
         }
         void MudContact()
         {
-            EnsureDirt();var s=states[fleet.SelectedIndex];if(s.dirt.Count==0){s.dirt.SeedDirt();s.seeded=s.dirt.Count;}
+            EnsureDirt();var s=states[fleet.SelectedIndex];s.dirt.AccumulateRoadDirt(true);s.seeded=Mathf.Max(s.seeded,s.dirt.Count);
             mudHits++;feedback.Emit(fleet.FrontWheel.position,new Color32(182,133,79,255),2);
         }
         public void SetPedals(float gas,float brake)
@@ -256,7 +266,15 @@ namespace AhzaKids
             speed=Mathf.Clamp(speed+acceleration*dt,0,6.2f);
             float step=(priorSpeed+speed)*.5f*dt,old=phase;distance+=step;phase+=step;
             if(phase>=Period){phase-=Period;laps++;}
+            var care=states[fleet.SelectedIndex];
+            care.dustDistance+=step;
+            if(care.dustDistance>=2.5f){
+                care.dustDistance-=2.5f;
+                care.dirt.AccumulateRoadDirt(false);
+                care.seeded=Mathf.Max(care.seeded,care.dirt.Count);
+            }
             if(Crosses(old,step,MudAt-1.5f))MudContact();
+            care.dirt.Flush();
             if(Crosses(old,step,RampAt-1.5f)){jump=0;jumps++;feedback.Emit(fleet.FrontWheel.position,new Color32(255,233,161,255),3);}
             foreach(var strip in strips)strip.offset=Mathf.Repeat(strip.offset+step*strip.ratio,Tile);
             angle=Mathf.Repeat(angle-step/(.75f*RideScale)*Mathf.Rad2Deg,360);fleet.SetWheelAngle(angle);
@@ -276,8 +294,8 @@ namespace AhzaKids
         public bool Scrub(Vector3 from,Vector3 to)
         {
             if(!ready||Mode!=Stage.Wash||!Dirty)return false;
-            var s=states[fleet.SelectedIndex];if(!s.dirt.Contains(to)||!s.dirt.Scrub(from,to))return false;
-            if(s.dirt.Count<=Mathf.Max(1,s.seeded/50)){s.dirt.Clear();feedback.Emit(to,new Color32(235,255,250,255),3);}
+            var s=states[fleet.SelectedIndex];if(!s.dirt.Scrub(from,to))return false;
+            if(s.dirt.Count<=Mathf.Max(1,s.seeded/50)){s.dirt.Clear();s.seeded=0;s.dustDistance=0;bodyPulse=.42f;feedback.Emit(to,new Color32(235,255,250,255),3);}
             else feedback.Emit(to,new Color32(180,239,255,255),0);return true;
         }
         public Vector3 WashPixel(int x,int y)=>states[fleet.SelectedIndex].dirt.WorldPixel(x,y);

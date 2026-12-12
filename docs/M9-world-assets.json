@@ -355,6 +355,38 @@
         "pivotX": 123,
         "pivotY": 261
       }
+    },
+    {
+      "key": "care-garage",
+      "node": "51:4249",
+      "width": 240,
+      "height": 110,
+      "sha": "606e45d01dccebb440f228bcb986a8422a8378e3",
+      "text": "Garasi"
+    },
+    {
+      "key": "care-wash",
+      "node": "51:4258",
+      "width": 240,
+      "height": 110,
+      "sha": "ecd3bbe256e0255f61722c3e0238a08fc6310aae",
+      "text": "Cuci"
+    },
+    {
+      "key": "care-customize",
+      "node": "51:4270",
+      "width": 240,
+      "height": 110,
+      "sha": "0e454063aec3445e460d1073ce467f9b9f23c496",
+      "text": "Hias"
+    },
+    {
+      "key": "care-drive",
+      "node": "51:4278",
+      "width": 240,
+      "height": 110,
+      "sha": "0a45c3ac0084c18f2a525cbcc487b4fc2a8f514e",
+      "text": "Jalan lagi"
     }
   ],
   "locale": "id-ID",
@@ -369,5 +401,6 @@
       93,
       78
     ]
-  }
+  },
+  "careReview": "51:4248"
 }
