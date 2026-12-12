@@ -356,4 +356,35 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.WardrobeChoice(4),Is.EqualTo(3));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void FinalGarageCustomizationRoundTrip()
+    {
+        FleetAdventure a=null,b=null;
+        try{
+            a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.SelectVehicle(3),Is.True);a.Next();a.Paint(5);
+            Assert.That(a.SelectWheel(10),Is.True);Assert.That(a.SelectSticker(6),Is.True);
+            Vector3 spot=Vector3.zero;bool placed=false;
+            for(int y=90;y<300&&!placed;y+=30)for(int x=200;x<700&&!placed;x+=30){
+                spot=a.Fleet.Body.transform.TransformPoint(new Vector3((x-450)/100f,(200-y)/100f,0));placed=a.PlaceSticker(spot);
+            }
+            Assert.That(placed,Is.True);var local=a.StickerLocalPosition(0);var color=(Color32)a.Fleet.Body.color;
+            a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.EqualTo(1));
+            a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.EqualTo(1));
+            a.OpenWardrobe();for(int i=0;i<6;i++)Assert.That(a.SetWardrobe(i,i%3+1),Is.True);
+            a.Next();Assert.That(a.SelectVehicle(0),Is.True);a.Paint(1);
+            string snapshot=a.CaptureCustomization();Assert.That(snapshot.Length,Is.GreaterThan(0));
+            b=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());Assert.That(b.Initialize(),Is.True);
+            Assert.That(b.RestoreCustomization(snapshot),Is.True);Assert.That(b.WheelChoice,Is.Zero);
+            Assert.That((Color32)b.Fleet.Body.color,Is.EqualTo((Color32)a.Fleet.Body.color));
+            Assert.That(b.SelectVehicle(3),Is.True);Assert.That(b.WheelChoice,Is.EqualTo(10));Assert.That(b.StickerChoice,Is.EqualTo(6));
+            Assert.That(b.PlacedStickerCount,Is.EqualTo(1));Assert.That(Vector3.Distance(b.StickerLocalPosition(0),local),Is.LessThan(.0001f));
+            Assert.That((Color32)b.Fleet.Body.color,Is.EqualTo(color));Assert.That(b.DriverOutfitMatches,Is.True);
+            for(int i=0;i<6;i++)Assert.That(b.WardrobeChoice(i),Is.EqualTo(i%3+1));
+            Assert.That(b.UpgradeChoice,Is.EqualTo(1));Assert.That(b.SelectVehicle(4),Is.True);Assert.That(b.WheelChoice+b.PlacedStickerCount+b.DriverAccessoryCount,Is.Zero);
+            Assert.That(b.RestoreCustomization("{\"schema\":99,\"vehicles\":[]}"),Is.False);
+            Assert.That(b.RestoreCustomization(snapshot.Replace("\"wheel\":10","\"wheel\":999")),Is.False);
+            Assert.That(b.SelectVehicle(3),Is.True);Assert.That(b.WheelChoice,Is.EqualTo(10));
+            Assert.That(b.RestoreCustomization(snapshot.Replace("\"upgrade\":1","\"upgrade\":2")),Is.True);Assert.That(b.UpgradeChoice,Is.Zero);
+        }finally{if(a)Object.DestroyImmediate(a.gameObject);if(b)Object.DestroyImmediate(b.gameObject);}
+    }
 }

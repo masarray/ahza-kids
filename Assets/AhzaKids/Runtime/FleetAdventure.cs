@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AhzaKids
 {
-    // One vehicle view and one in-memory vehicle state across all activities.
+    // One vehicle view and one per-vehicle customization state across activities and app sessions.
     // The outdoor tile transforms and feedback pool are allocated once.
     [DisallowMultipleComponent]
     public sealed class FleetAdventure : MonoBehaviour
@@ -21,7 +21,7 @@ namespace AhzaKids
         sealed class Control { public SpriteRenderer sprite; public int modes; public Action action; }
         sealed class Sticker { public int art; public Vector3 position; }
         const int StickerCapacity=24;
-        sealed class State { public int wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance; public readonly List<Sticker> stickers=new List<Sticker>(StickerCapacity); public readonly int[] outfit=new int[6]; }
+        sealed class State { public int paint=-1,wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance; public readonly List<Sticker> stickers=new List<Sticker>(StickerCapacity); public readonly int[] outfit=new int[6]; }
         readonly SpriteRenderer[] stickerLayers=new SpriteRenderer[StickerCapacity];
         SpriteRenderer stickerButton;
         int stickerDrag=-1;
@@ -36,7 +36,63 @@ namespace AhzaKids
         public int StickerOptionCount=>decals?.Length??0;
         public int PlacedStickerCount=>ready?states[fleet.SelectedIndex].stickers.Count:0;
         public Vector3 StickerLocalPosition(int i)=>states[fleet.SelectedIndex].stickers[i].position;
-        readonly List<Control> controls=new List<Control>(28);
+        readonly List<Control> controls=new List<Control>(64);
+        const string SaveKey="AhzaKids.Fleet.Customization.v1";
+        const int SaveLimit=65536;
+        bool saveDirty;
+        float saveDelay;
+        [Serializable] sealed class SavedSticker { public int art; public float x,y; }
+        [Serializable] sealed class SavedVehicle {
+            public string id;public int paint=-1,wheel,sticker,upgrade;
+            public int[] outfit;public SavedSticker[] stickers;
+        }
+        [Serializable] sealed class SavedGarage { public int schema;public SavedVehicle[] vehicles; }
+        public string CaptureCustomization()
+        {
+            if(!ready)return "";
+            var data=new SavedGarage{schema=1,vehicles=new SavedVehicle[states.Length]};
+            for(int i=0;i<states.Length;i++){
+                var st=states[i];var v=new SavedVehicle{id=fleet.VehicleIdAt(i),paint=st.paint,wheel=st.wheel,sticker=st.sticker,upgrade=st.upgrade,outfit=(int[])st.outfit.Clone(),stickers=new SavedSticker[st.stickers.Count]};
+                for(int k=0;k<v.stickers.Length;k++){var t=st.stickers[k];v.stickers[k]=new SavedSticker{art=t.art,x=t.position.x,y=t.position.y};}
+                data.vehicles[i]=v;
+            }
+            return JsonUtility.ToJson(data);
+        }
+        static bool Finite(float x)=>!float.IsNaN(x)&&!float.IsInfinity(x);
+        // Validate the entire bounded snapshot before applying any data. Unknown/corrupt versions
+        // leave the current garage usable. Vehicle IDs, not mutable array order, own each outfit.
+        public bool RestoreCustomization(string json)
+        {
+            if(!ready||Mode!=Stage.Select||string.IsNullOrEmpty(json)||json.Length>SaveLimit)return false;
+            SavedGarage data;
+            try{data=JsonUtility.FromJson<SavedGarage>(json);}catch(ArgumentException){return false;}
+            if(data==null||data.schema!=1||data.vehicles==null||data.vehicles.Length>states.Length)return false;
+            var indices=new int[data.vehicles.Length];var seen=new bool[states.Length];
+            for(int i=0;i<data.vehicles.Length;i++){
+                var v=data.vehicles[i];if(v==null||string.IsNullOrEmpty(v.id))return false;
+                int index=-1;for(int k=0;k<states.Length;k++)if(fleet.VehicleIdAt(k)==v.id){index=k;break;}
+                if(index<0||seen[index]||v.paint< -1||v.paint>=Palette.Length||v.wheel<0||v.wheel>=WheelOptionCount||v.sticker<0||v.sticker>StickerOptionCount||v.upgrade<0||v.upgrade>2||v.outfit==null||v.outfit.Length!=WardrobeSlotCount||v.stickers==null||v.stickers.Length>StickerCapacity)return false;
+                foreach(int n in v.outfit)if(n<0||n>FleetWardrobeArt.Variants)return false;
+                foreach(var t in v.stickers)if(t==null||t.art<1||t.art>StickerOptionCount||!Finite(t.x)||!Finite(t.y)||Mathf.Abs(t.x)>5.5f||Mathf.Abs(t.y)>3f)return false;
+                indices[i]=index;seen[index]=true;
+            }
+            for(int i=0;i<data.vehicles.Length;i++){
+                var v=data.vehicles[i];var st=states[indices[i]];
+                st.paint=v.paint;st.wheel=v.wheel;st.sticker=v.sticker;
+                st.upgrade=v.upgrade==1?1:0; // retired aerodynamic accessory migrates to none
+                Array.Copy(v.outfit,st.outfit,WardrobeSlotCount);st.stickers.Clear();
+                foreach(var t in v.stickers)st.stickers.Add(new Sticker{art=t.art,position=new Vector3(t.x,t.y,0)});
+            }
+            ApplySavedPaint();FitDriverAndAccessories();return true;
+        }
+        void ApplySavedPaint(){int paint=states[fleet.SelectedIndex].paint;if(paint<0)fleet.ClearPaint();else fleet.SetPaint(Palette[paint]);}
+        void MarkCustomizationChanged(){if(Application.isPlaying){saveDirty=true;saveDelay=.75f;}}
+        void SaveCustomization()
+        {
+            if(!Application.isPlaying||!ready||!saveDirty)return;
+            try{PlayerPrefs.SetString(SaveKey,CaptureCustomization());PlayerPrefs.Save();saveDirty=false;}
+            catch(Exception e){saveDelay=5f;Debug.LogWarning("Local garage save deferred: "+e.GetType().Name,this);}
+        }
         readonly Strip[] strips=new Strip[3];
         readonly Strip[] incomingStrips=new Strip[2];
         FleetSceneryMotion incomingScenery;
@@ -281,7 +337,7 @@ namespace AhzaKids
             Button("Horn",beep,-6.69f,-3.42f,1.22f,ride,Honk);
             for(int i=0;i<choices.Length;i++){int choice=i;Button("Destination "+i,choices[i],(i-1)*5.1f,0,4.8f,world,()=>ChooseWorld(choice));}
             worldButton=Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
-            ready=true;Enter(Stage.Select);return true;
+            ready=true;if(Application.isPlaying&&PlayerPrefs.HasKey(SaveKey))RestoreCustomization(PlayerPrefs.GetString(SaveKey));Enter(Stage.Select);return true;
         }
         void Start(){if(!Initialize())Debug.LogError("Fleet adventure registration failed",this);}
         static AudioClip MakeSound(bool isHorn)
@@ -300,25 +356,24 @@ namespace AhzaKids
             var selectedWheel=s.wheel==0?fleet.DefaultWheel:wheelStyles[s.wheel-1];fleet.SetWheelStyle(selectedWheel);
             if(wheelButton){wheelButton.sprite=selectedWheel;Fit(wheelButton,.98f);}
             RefreshStickers();
-            upgrade.enabled=s.upgrade>0;
-            if(upgrade.enabled){upgrade.sprite=upgrades[s.upgrade-1];Fit(upgrade,.96f);
-                Vector3 point=s.upgrade==1?fleet.BoostSocket:fleet.RoofSocket;
-                upgrade.transform.localPosition=point-fleet.BodyRestPosition+(s.upgrade==1?new Vector3(-.30f,0,0):Vector3.up*upgrade.sprite.bounds.size.y*upgrade.transform.localScale.y*.40f);}
+            upgrade.enabled=s.upgrade==1;
+            if(upgrade.enabled){upgrade.sprite=upgrades[0];Fit(upgrade,.96f);
+                upgrade.transform.localPosition=fleet.BoostSocket-fleet.BodyRestPosition+new Vector3(-.30f,0,0);}
             foreach(var st in states)st.dirt?.SetVisible(st==s);
         }
         public bool SelectVehicle(int i)
         {
             if(!ready||(Mode!=Stage.Select&&Mode!=Stage.Garage)||!fleet.Select(i))return false;
-            FitDriverAndAccessories();bodyPulse=.42f;return true;
+            ApplySavedPaint();FitDriverAndAccessories();bodyPulse=.42f;return true;
         }
-        public void Paint(int color){if(ready&&Mode==Stage.Garage&&color>=0&&color<Palette.Length){fleet.SetPaint(Palette[color]);bodyPulse=.42f;feedback.Emit(fleet.Body.bounds.center,Palette[color],0);}}
+        public void Paint(int color){if(ready&&Mode==Stage.Garage&&color>=0&&color<Palette.Length){states[fleet.SelectedIndex].paint=color;fleet.SetPaint(Palette[color]);MarkCustomizationChanged();bodyPulse=.42f;feedback.Emit(fleet.Body.bounds.center,Palette[color],0);}}
         public void CycleWheel()=>SelectWheel((WheelChoice+1)%Mathf.Max(1,WheelOptionCount));
-        public bool SelectWheel(int choice){if(!ready||Mode!=Stage.Garage||choice<0||choice>=WheelOptionCount)return false;var s=states[fleet.SelectedIndex];s.wheel=choice;FitDriverAndAccessories();bodyPulse=.35f;return true;}
+        public bool SelectWheel(int choice){if(!ready||Mode!=Stage.Garage||choice<0||choice>=WheelOptionCount)return false;var s=states[fleet.SelectedIndex];s.wheel=choice;MarkCustomizationChanged();FitDriverAndAccessories();bodyPulse=.35f;return true;}
         public void CycleSticker()=>SelectSticker(StickerChoice%StickerOptionCount+1);
         public bool SelectSticker(int choice)
         {
             if(!ready||Mode!=Stage.Garage||choice<1||choice>StickerOptionCount)return false;
-            states[fleet.SelectedIndex].sticker=choice;RefreshStickers();return true;
+            states[fleet.SelectedIndex].sticker=choice;MarkCustomizationChanged();RefreshStickers();return true;
         }
         void RefreshStickers()
         {
@@ -331,7 +386,7 @@ namespace AhzaKids
         }
         bool StickerSurface(Vector3 world)
         {
-            EnsureDirt();var mask=states[fleet.SelectedIndex].mask;
+            EnsureMask();var mask=states[fleet.SelectedIndex].mask;
             if(mask.Contains(world))return true;
             // Allow the centre just beyond the painted edge; the sticker itself is never clipped.
             for(int i=0;i<8;i++){float angle=i*Mathf.PI/4;if(mask.Contains(world+new Vector3(Mathf.Cos(angle),Mathf.Sin(angle),0)*.28f))return true;}
@@ -343,25 +398,25 @@ namespace AhzaKids
             var s=states[fleet.SelectedIndex];if(s.stickers.Count>=StickerCapacity)return false;
             if(s.sticker==0)s.sticker=1;
             Vector3 pos=fleet.Body.transform.InverseTransformPoint(world);pos.z=0;
-            s.stickers.Add(new Sticker{art=s.sticker,position=pos});RefreshStickers();return true;
+            s.stickers.Add(new Sticker{art=s.sticker,position=pos});MarkCustomizationChanged();RefreshStickers();return true;
         }
         public bool MoveSticker(int i,Vector3 world)
         {
             if(!ready||Mode!=Stage.Garage||i<0||i>=PlacedStickerCount||!StickerSurface(world))return false;
-            var pos=fleet.Body.transform.InverseTransformPoint(world);pos.z=0;states[fleet.SelectedIndex].stickers[i].position=pos;RefreshStickers();return true;
+            var pos=fleet.Body.transform.InverseTransformPoint(world);pos.z=0;var st=states[fleet.SelectedIndex].stickers[i];if((st.position-pos).sqrMagnitude<.000001f)return true;st.position=pos;MarkCustomizationChanged();RefreshStickers();return true;
         }
         public bool RemoveSticker(int i)
         {
             if(!ready||Mode!=Stage.Garage||i<0||i>=PlacedStickerCount)return false;
-            states[fleet.SelectedIndex].stickers.RemoveAt(i);RefreshStickers();return true;
+            states[fleet.SelectedIndex].stickers.RemoveAt(i);MarkCustomizationChanged();RefreshStickers();return true;
         }
         public bool UndoSticker()=>RemoveSticker(PlacedStickerCount-1);
-        public void CycleUpgrade(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.upgrade=(s.upgrade+1)%3;FitDriverAndAccessories();bodyPulse=.35f;}
+        public void CycleUpgrade(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.upgrade=s.upgrade==1?0:1;MarkCustomizationChanged();FitDriverAndAccessories();bodyPulse=.35f;}
         public void OpenWardrobe(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wardrobe);}
         public bool SetWardrobe(int slot,int choice)
         {
             if(!ready||Mode!=Stage.Wardrobe||slot<0||slot>=WardrobeSlotCount||choice<0||choice>FleetWardrobeArt.Variants)return false;
-            states[fleet.SelectedIndex].outfit[slot]=choice;RefreshWardrobe();return true;
+            states[fleet.SelectedIndex].outfit[slot]=choice;MarkCustomizationChanged();RefreshWardrobe();return true;
         }
         public void CycleWardrobe(int slot,int direction){if(slot>=0&&slot<WardrobeSlotCount)SetWardrobe(slot,(WardrobeChoice(slot)+(direction<0?3:1))%4);}
         void RefreshWardrobe()
@@ -402,11 +457,14 @@ namespace AhzaKids
                 bodyTravel=(rearTravel+frontTravel)*.5f;pitch=Mathf.Atan2(frontTravel-rearTravel,(fleet.FrontAxleX-fleet.RearAxleX)*RideScale)*Mathf.Rad2Deg;
                 fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);}
         }
+        void EnsureMask()
+        {
+            var s=states[fleet.SelectedIndex];if(s.mask==null)s.mask=new BrightPlayPaint(fleet.Body,fleet.PaintMask);
+        }
         void EnsureDirt()
         {
             var s=states[fleet.SelectedIndex];if(s.dirt!=null)return;
-            s.mask=new BrightPlayPaint(fleet.Body,fleet.PaintMask);
-            s.dirt=new BrightPlayPaint(fleet.Body,fleet.PaintMask,2,s.mask);s.dirt.PrepareDirt(1f,true);
+            EnsureMask();s.dirt=new BrightPlayPaint(fleet.Body,fleet.PaintMask,2,s.mask);s.dirt.PrepareDirt(1f,true);
         }
         void MudContact()
         {
@@ -523,6 +581,7 @@ namespace AhzaKids
         public void Advance(float dt)
         {
             if(!ready||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;dt=Mathf.Min(.1f,dt);
+            if(saveDirty){saveDelay-=dt;if(saveDelay<=0)SaveCustomization();}
             motionClock=Mathf.Repeat(motionClock+dt,120f);blinkClock=Mathf.Repeat(blinkClock+dt,3.7f);
             fleet.SetServicePhase(Mathf.Repeat(motionClock,1.4f)>=.7f);
             honkMotion=Mathf.Max(0,honkMotion-dt);float reaction=Mathf.Sin(Mathf.PI*honkMotion/.36f);
@@ -657,7 +716,7 @@ namespace AhzaKids
         }
         void Move(Vector2 screen)
         {
-            if(!WorldPoint(screen,out var p))return;
+            if(!WorldPoint(screen,out var p)){if(washing){washing=false;spongeHeld.enabled=false;washEffects.StopStream();}return;}
             if(Mode==Stage.Garage){
                 if(paletteDrag&&stickerDrag<0&&PlaceSticker(p))stickerDrag=PlacedStickerCount-1;
                 else if(stickerDrag>=0)MoveSticker(stickerDrag,p);
@@ -675,7 +734,15 @@ namespace AhzaKids
             Release();
         }
         int HitPedal(Vector2 screen){if(!WorldPoint(screen,out var p))return 0;return gasPedal.bounds.Contains(p)?1:brakePedal.bounds.Contains(p)?2:0;}
-        void OnApplicationFocus(bool focus){if(!focus){ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();if(motor&&motor.isPlaying)motor.Stop();}}
+        void SuspendInteraction()
+        {
+            if(!ready)return;ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();
+            if(motor&&motor.isPlaying)motor.Stop();if(horn&&horn.isPlaying)horn.Stop();
+            SaveCustomization();
+        }
+        void OnApplicationFocus(bool focus){if(!focus)SuspendInteraction();}
+        void OnApplicationPause(bool paused){if(paused)SuspendInteraction();}
+        void OnApplicationQuit(){SaveCustomization();}
         void OnApplicationPause(bool paused){if(paused)OnApplicationFocus(false);}
         void Update()
         {
@@ -719,7 +786,7 @@ namespace AhzaKids
         }
         void OnDestroy()
         {
-            shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();BrightPlayPaint.Release(pedalMaterial);
+            SaveCustomization();shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();BrightPlayPaint.Release(pedalMaterial);
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
             foam?.Dispose();washEffects?.Dispose();feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }
