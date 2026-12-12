@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==45 and m["locale"]=="id-ID"
+assert len(m["assets"])==52 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -52,5 +52,9 @@ if "--native" in sys.argv:
     clean=Image.open(out/"M92CleanWash.png").convert("RGB")
     r,g,b=ImageChops.difference(dirty.crop((330,180,1270,650)),clean.crop((330,180,1270,650))).split()
     assert sum(ImageChops.lighter(ImageChops.lighter(r,g),b).histogram()[16:])>2000,"Car-care wash is not visibly effective"
+    wash=[Image.open(out/(n+".png")).convert("RGB") for n in ("M93Soap","M93Rinse","M93Clean")]
+    assert all(im.size==(1600,900) and len(im.getcolors(2000000))>100 for im in wash)
+    r,g,b=ImageChops.difference(wash[0].crop((330,180,1270,650)),wash[2].crop((330,180,1270,650))).split()
+    assert sum(ImageChops.lighter(ImageChops.lighter(r,g),b).histogram()[16:])>2000,"Premium soap/clean difference missing"
     assert ImageChops.difference(images[1].crop((0,180,1600,550)),images[2].crop((0,180,1600,550))).getbbox()
 print("M9 exact-source and world asset gates PASS")

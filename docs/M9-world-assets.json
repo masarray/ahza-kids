@@ -387,6 +387,57 @@
       "height": 110,
       "sha": "0a45c3ac0084c18f2a525cbcc487b4fc2a8f514e",
       "text": "Jalan lagi"
+    },
+    {
+      "key": "wash-soap",
+      "node": "54:4524",
+      "width": 240,
+      "height": 110,
+      "sha": "afa58fdb09a61d29ac5bbfd46d40d4c4a15fffd7",
+      "text": "Spons"
+    },
+    {
+      "key": "wash-rinse",
+      "node": "54:4535",
+      "width": 240,
+      "height": 110,
+      "sha": "e07160fe517b6208e8ccd5cb7802c416fc36d856",
+      "text": "Bilas"
+    },
+    {
+      "key": "wash-nozzle",
+      "node": "54:4552",
+      "width": 200,
+      "height": 140,
+      "sha": "fe81efe30b00974bd82dcb1c83bfb8c72b9471c6"
+    },
+    {
+      "key": "wash-sponge",
+      "node": "54:4566",
+      "width": 128,
+      "height": 84,
+      "sha": "1609b5b18e475e3b61e85cbbf6a3dfdcc3acdd8f"
+    },
+    {
+      "key": "wash-bubble",
+      "node": "54:4574",
+      "width": 80,
+      "height": 80,
+      "sha": "39a5c3e28c7178c47ce792c16580a91d51705fd6"
+    },
+    {
+      "key": "wash-foam",
+      "node": "54:4577",
+      "width": 110,
+      "height": 84,
+      "sha": "58b0f169f7b935c1f2a0e0c7f91d1a9334433a54"
+    },
+    {
+      "key": "wash-water",
+      "node": "54:4583",
+      "width": 150,
+      "height": 60,
+      "sha": "cd17ba2eb2f44acc1c6da2671c53e930b563b5d2"
     }
   ],
   "locale": "id-ID",
@@ -402,5 +453,6 @@
       78
     ]
   },
-  "careReview": "51:4248"
+  "careReview": "51:4248",
+  "washReview": "54:4522"
 }

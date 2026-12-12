@@ -122,12 +122,15 @@ namespace AhzaKids
             }
             dirty|=changed;return changed;
         }
-        public bool Scrub(Vector3 from,Vector3 to)
+        public bool FoamStroke(Vector3 from,Vector3 to)=>Brush(from,to,48,true);
+        public bool Scrub(Vector3 from,Vector3 to)=>Brush(from,to,48,false);
+        public bool Rinse(Vector3 from,Vector3 to)=>Brush(from,to,64,false);
+        bool Brush(Vector3 from,Vector3 to,int radius,bool foam)
         {
+            if(isCoat)return false;
             var a=Pixel(from);var b=Pixel(to);
             a.x=Mathf.Clamp(a.x,-60,width+60);a.y=Mathf.Clamp(a.y,-60,height+60);
             b.x=Mathf.Clamp(b.x,-60,width+60);b.y=Mathf.Clamp(b.y,-60,height+60);
-            const int radius=48;
             int steps=Mathf.Clamp(Mathf.CeilToInt(Vector2.Distance(a,b)/18),1,128);
             bool changed=false;
             for(int j=0;j<=steps;j++){
@@ -135,10 +138,17 @@ namespace AhzaKids
                 int x0=Mathf.Max(0,Mathf.FloorToInt(p.x-radius)),x1=Mathf.Min(width-1,Mathf.CeilToInt(p.x+radius));
                 int y0=Mathf.Max(0,Mathf.FloorToInt(p.y-radius)),y1=Mathf.Min(height-1,Mathf.CeilToInt(p.y+radius));
                 for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++){
-                    int idx=y*width+x;var c=pixels[idx];if(c.a==0)continue;
+                    int idx=y*width+x;var c=pixels[idx];if(foam?mask[idx].a<128:c.a==0)continue;
                     float dx=x+.5f-p.x,dy=y+.5f-p.y,d2=dx*dx+dy*dy;if(d2>=radius*radius)continue;
-                    byte alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
-                    if(alpha==c.a)continue;if(alpha==0)Count--;dirtAlpha-=c.a-alpha;c.a=alpha;pixels[idx]=c;changed=true;
+                    byte alpha;
+                    if(foam){
+                        float edge=Mathf.Clamp01((radius-Mathf.Sqrt(d2))/8);
+                        float variation=.78f+.13f*Mathf.Sin(x*.19f+y*.13f)+.07f*Mathf.Cos(x*.31f-y*.22f);
+                        alpha=(byte)Mathf.Max(c.a,Mathf.Min(mask[idx].a,Mathf.RoundToInt(230*variation*edge)));
+                    }else alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
+                    if(alpha==c.a)continue;if(c.a==0)Count++;if(alpha==0)Count--;dirtAlpha+=alpha-c.a;
+                    if(foam)c=new Color32(239,253,255,alpha);else c.a=alpha;
+                    pixels[idx]=c;changed=true;
                 }
             }
             dirty|=changed;return changed;

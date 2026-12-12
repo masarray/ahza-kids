@@ -116,4 +116,30 @@ public sealed partial class BrightPlayAdmissionTests
             float saved=a.DirtLoad;a.Enter(FleetAdventure.Stage.Select);a.SelectVehicle(0);Assert.That(a.DirtLoad,Is.Zero);a.SelectVehicle(4);Assert.That(a.DirtLoad,Is.EqualTo(saved));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void PremiumFleetWashFoamRinseAndFeedback()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.SelectVehicle(4),Is.True);
+            a.Next();a.Paint(5);a.CycleWheel();var coat=(Color32)a.Fleet.Body.color;
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
+            for(int j=0;j<75;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.Dirty,Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.WashAudioClips,Is.EqualTo(3));
+            for(int y=60;y<220;y+=40)for(int x=180;x<720;x+=35){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
+            a.Advance(.05f);Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.FoamIntegrity,Is.True);
+            Assert.That(a.WashParticles,Is.InRange(1,36));Assert.That(a.WashAudioEvents,Is.GreaterThan(0));Capture("M93Soap");
+            int before=a.FoamPixels;Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.True);
+            bool hit=false;for(int y=60;y<220&&!hit;y+=20)for(int x=180;x<720&&!hit;x+=20){var p=a.WashPixel(x,y);hit=a.WashStroke(p,p);}
+            Assert.That(hit,Is.True);a.Advance(.05f);Assert.That(a.WashJetVisible,Is.True);Assert.That(a.FoamPixels,Is.LessThanOrEqualTo(before));Capture("M93Rinse");
+            for(int y=0;y<400&&(a.Dirty||a.FoamPixels>0);y+=20)for(int x=0;x<900&&(a.Dirty||a.FoamPixels>0);x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
+            Assert.That(a.Dirty,Is.False);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
+            a.Advance(.05f);Capture("M93Clean");Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));
+            for(int j=0;j<30;j++)a.Advance(.05f);Assert.That(a.WashParticles,Is.Zero);Assert.That(a.WashJetVisible,Is.False);
+            a.OpenWorkshop();Assert.That(a.FoamPixels+a.WashParticles,Is.Zero);a.OpenWash();Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.FoamPixels,Is.Zero);
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
 }
