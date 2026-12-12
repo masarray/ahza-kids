@@ -561,6 +561,34 @@
       "width": 200,
       "height": 190,
       "sha": "1e13312905d6daa2213fb76fabb7e6241ec8d11c"
+    },
+    {
+      "key": "alloy-brake-base",
+      "node": "68:6153",
+      "width": 200,
+      "height": 190,
+      "sha": "6defa7b1a03583ef74cd5db6cafbb77b8ebf9292"
+    },
+    {
+      "key": "alloy-brake-face",
+      "node": "68:6161",
+      "width": 200,
+      "height": 190,
+      "sha": "807b5bdcd7777c4454f9035659c22a236b7a2f1a"
+    },
+    {
+      "key": "alloy-gas-base",
+      "node": "68:6462",
+      "width": 200,
+      "height": 190,
+      "sha": "4fc9095bb8c91c06fecd612a7aacdbb4884a272b"
+    },
+    {
+      "key": "alloy-gas-face",
+      "node": "68:6470",
+      "width": 200,
+      "height": 190,
+      "sha": "796c40d9c622fd515c5570a48ee95b649c115e80"
     }
   ],
   "locale": "id-ID",
@@ -582,5 +610,9 @@
   "visualRefinement": {
     "node": "63:5968",
     "version": "2432037334595541848"
+  },
+  "alloyPedalReview": {
+    "node": "68:6148",
+    "version": "2432041488901219293"
   }
 }

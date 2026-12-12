@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==69 and m["locale"]=="id-ID"
+assert len(m["assets"])==73 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -26,6 +26,15 @@ for kind in ("gas","brake"):
     for part in ("base","face"):
         im=Image.open(root/("mechanical-"+kind+"-"+part+".png")).convert("RGBA")
         assert im.getpixel((0,0))[3]==0,(kind,part)
+# Hardware silhouette registration: narrow tall gas, broad short brake; transparent margins.
+for kind in ("gas","brake"):
+    for part in ("base","face"):
+        im=Image.open(root/("alloy-"+kind+"-"+part+".png")).convert("RGBA")
+        assert im.getpixel((0,0))[3]==0,(kind,part)
+        if part=="face":
+            x0,y0,x1,y1=im.getchannel("A").getbbox()
+            w,h=x1-x0,y1-y0
+            assert (h>w if kind=="gas" else w>h),(kind,w,h)
 names={"choose-meadow":"Desa","choose-city":"Kota","choose-coast":"Pantai","destination-heading":"Ayo, mau ke mana?","stage-select":"Pilih mobilmu!","stage-garage":"Ayo hias mobil!","stage-wash":"Ayo cuci mobil!"}
 assert all(next(a for a in m["assets"] if a["key"]==k)["text"]==v for k,v in names.items())
 fleet=json.loads(Path("Assets/AhzaKids/FleetV1/Resources/AhzaFleet/catalog.json").read_text())

@@ -219,15 +219,20 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.SelectVehicle(4),Is.True);a.Next();
             Assert.That(a.PedalFacesVisible,Is.False);
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.PedalFacesVisible&&a.PedalsVisible&&a.PedalHousingStable,Is.True);
+            Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);
             Capture("M94bPedalsIdle");
             a.SetPedals(1,0);for(int i=0;i<12;i++)a.Advance(.02f);
             Assert.That(a.GasPadTravel,Is.GreaterThan(.20f));Assert.That(a.BrakePadTravel,Is.Zero.Within(.001f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
+            Assert.That(a.PedalHingesStable,Is.True);
             Capture("M94bGasPressed");
             a.SetPedals(0,1);for(int i=0;i<30;i++)a.Advance(.02f);
             Assert.That(a.BrakePadTravel,Is.GreaterThan(.20f));Assert.That(a.GasPadTravel,Is.LessThan(.01f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
+            Assert.That(a.PedalHingesStable,Is.True);
             Capture("M94bBrakePressed");
-            a.SetPedals(0,0);for(int i=0;i<30;i++)a.Advance(.02f);
-            Assert.That(a.BrakePadTravel,Is.LessThan(.01f));
+            float pressedTravel=a.BrakePadTravel;a.SetPedals(0,0);a.Advance(.02f);
+            Assert.That(a.BrakePadTravel,Is.GreaterThan(0).And.LessThan(pressedTravel));
+            for(int i=0;i<29;i++)a.Advance(.02f);
+            Assert.That(a.BrakePadTravel,Is.LessThan(.01f));Assert.That(a.PedalHingesStable,Is.True);
             bool red=false,blue=false;
             for(int i=0;i<30;i++){a.Advance(.1f);red|=!a.Fleet.ServiceLightBlue;blue|=a.Fleet.ServiceLightBlue;}
             Assert.That(red&&blue,Is.True);

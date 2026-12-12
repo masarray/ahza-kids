@@ -31,6 +31,9 @@ namespace AhzaKids
         public float BrakePadTravel=>brakeFace?1-brakeFace.transform.localScale.y:0;
         public bool PedalHousingStable=>gasPedal&&brakePedal&&gasPedal.transform.localScale==gasScale&&brakePedal.transform.localScale==brakeScale;
         public bool PedalFacesVisible=>gasFace&&brakeFace&&gasFace.enabled&&brakeFace.enabled;
+        public bool AlloyPedalArt=>gasPedal&&brakePedal&&gasFace&&brakeFace&&gasPedal.sprite.name=="alloy-gas-base"&&brakePedal.sprite.name=="alloy-brake-base"&&gasFace.sprite.name=="alloy-gas-face"&&brakeFace.sprite.name=="alloy-brake-face";
+        public bool PedalHingesStable=>HingeStable(gasFace)&&HingeStable(brakeFace);
+        static bool HingeStable(SpriteRenderer face)=>face&&Mathf.Abs(face.transform.localPosition.y-.52f*face.transform.localScale.y+.52f)<.001f;
         Sprite[] stageTitles,carTitles;
         FleetDriverMotion driver;
         FleetSceneryMotion scenery;
@@ -130,7 +133,7 @@ namespace AhzaKids
         {
             if(attempted)return ready;attempted=true;
             if(!view||!garageBackground||!platform||!home||!next||!Valid(paintIcons,6)||!Valid(wheelStyles,4)||!Valid(decals,2)||!Valid(upgrades,2))return false;
-            var sky=Art("sky");var far=Art("far");var middle=NewArt("meadow-base");var road=Art("road");var mudArt=Art("mud");var rampArt=Art("ramp");var go=NewArt("mechanical-gas-base");var stop=NewArt("mechanical-brake-base");var gasPad=NewArt("mechanical-gas-face");var brakePad=NewArt("mechanical-brake-face");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=Art("horn");
+            var sky=Art("sky");var far=Art("far");var middle=NewArt("meadow-base");var road=Art("road");var mudArt=Art("mud");var rampArt=Art("ramp");var go=NewArt("alloy-gas-base");var stop=NewArt("alloy-brake-base");var gasPad=NewArt("alloy-gas-face");var brakePad=NewArt("alloy-brake-face");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=Art("horn");
             foreach(var s in new[]{sky,far,middle,road,mudArt,rampArt,go,stop,gasPad,brakePad,beep,pothole,night})if(!s)return false;
             view.orthographic=true;view.orthographicSize=4.5f;view.aspect=16f/9;view.transform.position=new Vector3(0,0,-10);
             outdoor=Group("Driving World");garage=Group("Fleet Garage");map=Group("Choose destination");
@@ -283,13 +286,14 @@ namespace AhzaKids
             // Visual spring response is separate from physical pedal intent.
         }
         public void SetRunning(bool value)=>SetPedals(value?1:0,value?0:1);
-        // Move the grippy face only: bottom hinge at y=-.34, fixed housing/label and hit target.
+        // Lower hinge at registered artwork y=147 px (centered 190 px / 100 PPU => -.52).
+        // Vertical foreshortening and subtle lateral perspective affect only the pad, not touch geometry.
         static void PosePedal(SpriteRenderer face,float travel)
         {
             if(!face)return;float squeeze=.24f*Mathf.Clamp01(travel);
-            face.transform.localScale=new Vector3(1,1-squeeze,1);
-            face.transform.localPosition=new Vector3(0,-.34f*squeeze,0);
-            face.color=Color.Lerp(new Color(.92f,.92f,.92f,1),Color.white,travel);
+            face.transform.localScale=new Vector3(1-.08f*squeeze,1-squeeze,1);
+            face.transform.localPosition=new Vector3(0,-.52f*squeeze,0);
+            face.color=Color.Lerp(Color.white,new Color(.88f,.91f,.95f,1),Mathf.Clamp01(travel));
         }
         public void ResetPedals(){gasFinger=brakeFinger=-1;mousePedal=0;gasInput=brakeInput=pedalGasVisual=pedalBrakeVisual=0;PosePedal(gasFace,0);PosePedal(brakeFace,0);}
         public void Honk(){if(!ready||Mode!=Stage.Ride||hornCooldown>0)return;hornCooldown=.25f;honkMotion=.36f;hornCount++;if(Application.isPlaying){horn.pitch=fleet.SelectedId=="fire"||fleet.SelectedId=="garbage"?.78f:1f;horn.Stop();horn.PlayOneShot(hornClip);}feedback.Emit(driver.Root.position,new Color32(255,228,120,255),1);}
@@ -363,7 +367,7 @@ namespace AhzaKids
                 if(bodyPulse>0){bodyPulse=Mathf.Max(0,bodyPulse-dt);float lift=.07f*Mathf.Sin(Mathf.PI*bodyPulse/.42f);fleet.SetSuspension(0,0,lift,0);}
                 return;
             }
-            float response=1-Mathf.Exp(-22*dt);
+            float response=1-Mathf.Exp(-32*dt);
             pedalGasVisual=Mathf.Lerp(pedalGasVisual,gasInput,gasInput>pedalGasVisual?response:1-Mathf.Exp(-12*dt));pedalBrakeVisual=Mathf.Lerp(pedalBrakeVisual,brakeInput,brakeInput>pedalBrakeVisual?response:1-Mathf.Exp(-12*dt));
             PosePedal(gasFace,pedalGasVisual);PosePedal(brakeFace,pedalBrakeVisual);
             scenery.Advance(motionClock);
