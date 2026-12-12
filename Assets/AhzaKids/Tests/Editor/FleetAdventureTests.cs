@@ -336,16 +336,17 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);a.Next();a.OpenWardrobe();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));Assert.That(a.WardrobeSlotCount,Is.EqualTo(6));
+            Assert.That(a.Initialize(),Is.True);a.Next();a.OpenWardrobe();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));Assert.That(a.WardrobeSlotCount,Is.EqualTo(8));Assert.That(a.StandingWardrobeVisible,Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Capture("M13WardrobeDefault");
             for(int variant=1;variant<=3;variant++){
-                for(int slot=0;slot<6;slot++)Assert.That(a.SetWardrobe(slot,variant),Is.True);
+                for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.TryDressWardrobe(slot,variant,a.WardrobeTarget(slot)),Is.True);
                 Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
                 Capture("M13Wardrobe"+variant);
             }
+            Assert.That(a.TryDressWardrobe(7,1,a.WardrobeTarget(1)),Is.False);Assert.That(a.WardrobeChoice(7),Is.EqualTo(3));
             a.CycleWardrobe(1,1);Assert.That(a.WardrobeChoice(1),Is.Zero);Assert.That(a.DriverAccessoryCount,Is.EqualTo(3));a.CycleWardrobe(1,-1);Assert.That(a.WardrobeChoice(1),Is.EqualTo(3));
             Assert.That(a.SetWardrobe(-1,1),Is.False);Assert.That(a.SetWardrobe(0,4),Is.False);
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));int index=a.Fleet.SelectedIndex;
@@ -370,7 +371,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(placed,Is.True);var local=a.StickerLocalPosition(0);var color=(Color32)a.Fleet.Body.color;
             a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.EqualTo(1));
             a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.EqualTo(1));
-            a.OpenWardrobe();for(int i=0;i<6;i++)Assert.That(a.SetWardrobe(i,i%3+1),Is.True);
+            a.OpenWardrobe();for(int i=0;i<a.WardrobeSlotCount;i++)Assert.That(a.SetWardrobe(i,i%3+1),Is.True);
             a.Next();Assert.That(a.SelectVehicle(0),Is.True);a.Paint(1);
             string snapshot=a.CaptureCustomization();Assert.That(snapshot.Length,Is.GreaterThan(0));
             b=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());Assert.That(b.Initialize(),Is.True);
@@ -379,7 +380,8 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(b.SelectVehicle(3),Is.True);Assert.That(b.WheelChoice,Is.EqualTo(10));Assert.That(b.StickerChoice,Is.EqualTo(6));
             Assert.That(b.PlacedStickerCount,Is.EqualTo(1));Assert.That(Vector3.Distance(b.StickerLocalPosition(0),local),Is.LessThan(.0001f));
             Assert.That((Color32)b.Fleet.Body.color,Is.EqualTo(color));Assert.That(b.DriverOutfitMatches,Is.True);
-            for(int i=0;i<6;i++)Assert.That(b.WardrobeChoice(i),Is.EqualTo(i%3+1));
+            for(int i=0;i<b.WardrobeSlotCount;i++)Assert.That(b.WardrobeChoice(i),Is.EqualTo(i%3+1));
+            Assert.That(b.RestoreCustomization(snapshot.Replace("[1,2,3,1,2,3,1,2]","[1,2,3,1,2,3]")),Is.True);Assert.That(b.WardrobeChoice(6)+b.WardrobeChoice(7),Is.Zero);Assert.That(b.RestoreCustomization(snapshot),Is.True);
             Assert.That(b.UpgradeChoice,Is.EqualTo(1));Assert.That(b.SelectVehicle(4),Is.True);Assert.That(b.WheelChoice+b.PlacedStickerCount+b.DriverAccessoryCount,Is.Zero);
             Assert.That(b.RestoreCustomization("{\"schema\":99,\"vehicles\":[]}"),Is.False);
             Assert.That(b.RestoreCustomization(snapshot.Replace("\"wheel\":10","\"wheel\":999")),Is.False);

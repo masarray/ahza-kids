@@ -21,7 +21,7 @@ namespace AhzaKids
         sealed class Control { public SpriteRenderer sprite; public int modes; public Action action; }
         sealed class Sticker { public int art; public Vector3 position; }
         const int StickerCapacity=24;
-        sealed class State { public int paint=-1,wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance; public readonly List<Sticker> stickers=new List<Sticker>(StickerCapacity); public readonly int[] outfit=new int[6]; }
+        sealed class State { public int paint=-1,wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance; public readonly List<Sticker> stickers=new List<Sticker>(StickerCapacity); public readonly int[] outfit=new int[FleetWardrobeArt.Slots]; }
         readonly SpriteRenderer[] stickerLayers=new SpriteRenderer[StickerCapacity];
         SpriteRenderer stickerButton;
         int stickerDrag=-1;
@@ -71,7 +71,7 @@ namespace AhzaKids
             for(int i=0;i<data.vehicles.Length;i++){
                 var v=data.vehicles[i];if(v==null||string.IsNullOrEmpty(v.id))return false;
                 int index=-1;for(int k=0;k<states.Length;k++)if(fleet.VehicleIdAt(k)==v.id){index=k;break;}
-                if(index<0||seen[index]||v.paint< -1||v.paint>=Palette.Length||v.wheel<0||v.wheel>=WheelOptionCount||v.sticker<0||v.sticker>StickerOptionCount||v.upgrade<0||v.upgrade>2||v.outfit==null||v.outfit.Length!=WardrobeSlotCount||v.stickers==null||v.stickers.Length>StickerCapacity)return false;
+                if(index<0||seen[index]||v.paint< -1||v.paint>=Palette.Length||v.wheel<0||v.wheel>=WheelOptionCount||v.sticker<0||v.sticker>StickerOptionCount||v.upgrade<0||v.upgrade>2||v.outfit==null||(v.outfit.Length!=6&&v.outfit.Length!=WardrobeSlotCount)||v.stickers==null||v.stickers.Length>StickerCapacity)return false;
                 foreach(int n in v.outfit)if(n<0||n>FleetWardrobeArt.Variants)return false;
                 foreach(var t in v.stickers)if(t==null||t.art<1||t.art>StickerOptionCount||!Finite(t.x)||!Finite(t.y)||Mathf.Abs(t.x)>5.5f||Mathf.Abs(t.y)>3f)return false;
                 indices[i]=index;seen[index]=true;
@@ -80,7 +80,7 @@ namespace AhzaKids
                 var v=data.vehicles[i];var st=states[indices[i]];
                 st.paint=v.paint;st.wheel=v.wheel;st.sticker=v.sticker;
                 st.upgrade=v.upgrade==1?1:0; // retired aerodynamic accessory migrates to none
-                Array.Copy(v.outfit,st.outfit,WardrobeSlotCount);st.stickers.Clear();
+                Array.Clear(st.outfit,0,st.outfit.Length);Array.Copy(v.outfit,st.outfit,v.outfit.Length);st.stickers.Clear();
                 foreach(var t in v.stickers)st.stickers.Add(new Sticker{art=t.art,position=new Vector3(t.x,t.y,0)});
             }
             ApplySavedPaint();FitDriverAndAccessories();return true;
@@ -123,10 +123,17 @@ namespace AhzaKids
         public bool PedalHingesStable=>HingeStable(gasFace)&&HingeStable(brakeFace);
         static bool HingeStable(SpriteRenderer face)=>face&&face.transform.localPosition==Vector3.zero&&face.transform.localScale==Vector3.one;
         Sprite[] stageTitles,carTitles;
-        FleetDriverMotion driver,wardrobePreview;
+        FleetDriverMotion driver;
+        FleetStandingWardrobe wardrobePreview;
+        SpriteRenderer wardrobeRoom,wardrobeGhost;
+        int wardrobeDrag=-1,wardrobeDragChoice;
+        Vector3 wardrobeDragStart;
+        bool wardrobeMoved;
+        public bool StandingWardrobeVisible=>ready&&Mode==Stage.Wardrobe&&wardrobePreview.Root.gameObject.activeInHierarchy;
+        public Vector3 WardrobeTarget(int slot)=>wardrobePreview.Target(slot);
         FleetWardrobeArt wardrobeArt;
         Sprite wardrobeEntry;
-        readonly SpriteRenderer[] wardrobeChoices=new SpriteRenderer[6];
+        readonly SpriteRenderer[] wardrobeChoices=new SpriteRenderer[FleetWardrobeArt.Slots];
         public int WardrobeSlotCount=>FleetWardrobeArt.Slots;
         public int WardrobeChoice(int slot)=>ready&&slot>=0&&slot<WardrobeSlotCount?states[fleet.SelectedIndex].outfit[slot]:0;
         public bool DriverOutfitMatches=>ready&&driver.OutfitMatches(states[fleet.SelectedIndex].outfit)&&wardrobePreview.OutfitMatches(states[fleet.SelectedIndex].outfit);
@@ -272,8 +279,11 @@ namespace AhzaKids
             if(!fleet.Initialize())return false;
             states=new State[fleet.Count];for(int i=0;i<states.Length;i++)states[i]=new State();
             wardrobeArt=FleetWardrobeArt.Load();wardrobeEntry=NewArt("driver-wardrobe-entry");if(wardrobeArt==null||!wardrobeEntry)return false;
-            driver=FleetDriverMotion.Create(fleet.Body.transform,wardrobeArt);wardrobePreview=FleetDriverMotion.Create(transform,wardrobeArt);if(driver==null||wardrobePreview==null)return false;
-            wardrobePreview.Fit(new Vector3(0,.55f,0),4.5f);wardrobePreview.Root.gameObject.SetActive(false);
+            driver=FleetDriverMotion.Create(fleet.Body.transform,wardrobeArt);wardrobePreview=FleetStandingWardrobe.Create(transform,wardrobeArt);if(driver==null||wardrobePreview==null)return false;
+            wardrobePreview.Root.gameObject.SetActive(false);
+            var room=NewArt("standing-wardrobe-room");if(!room)return false;
+            wardrobeRoom=Layer(transform,"Standing wardrobe room",room,-100,Vector3.zero,16);wardrobeRoom.enabled=false;
+            wardrobeGhost=Layer(transform,"Held clothing",null,330,Vector3.zero,1);wardrobeGhost.enabled=false;
             stageTitles=new[]{NewArt("stage-select"),NewArt("stage-garage"),NewArt("stage-wash")};if(!Valid(stageTitles,3))return false;
             carTitles=new Sprite[fleet.Count];for(int i=0;i<carTitles.Length;i++){carTitles[i]=NewArt("car-"+fleet.VehicleIdAt(i));if(!carTitles[i])return false;}
             stageHeading=Layer(transform,"Judul kegiatan",stageTitles[0],300,new Vector3(0,3.48f,0),6.5f);
@@ -319,11 +329,11 @@ namespace AhzaKids
             Button("Hias sopir",wardrobeEntry,5.70f,-2.23f,2.45f,work,OpenWardrobe);
             Button("Selesai",careGarage,6.52f,3.56f,2.40f,wardrobe,()=>Enter(Stage.Garage));
             for(int i=0;i<FleetWardrobeArt.Slots;i++){
-                int slot=i;float x=(i-2.5f)*2.45f;
-                wardrobeChoices[i]=Button("Wardrobe option "+i,wardrobeArt.Get(i,1),x,-1.85f,1.65f,wardrobe,()=>CycleWardrobe(slot,1));
-                Button("Previous wardrobe "+i,next,x-.92f,-2.12f,.45f,wardrobe,()=>CycleWardrobe(slot,-1),true);
-                Button("Next wardrobe "+i,next,x+.92f,-2.12f,.45f,wardrobe,()=>CycleWardrobe(slot,1));
-                Button("Wardrobe label "+i,wardrobeArt.Label(i),x,-2.90f,2.12f,wardrobe,()=>CycleWardrobe(slot,1));
+                int slot=i;float x=1.86f+(i%2)*3.28f,y=2.25f-(i/2)*1.54f;
+                wardrobeChoices[i]=Button("Wardrobe option "+i,wardrobeArt.Icon(i,1),x,y+.16f,1.18f,wardrobe,()=>CycleWardrobe(slot,1));
+                Button("Previous wardrobe "+i,next,x-1.14f,y+.13f,.50f,wardrobe,()=>CycleWardrobe(slot,-1),true);
+                Button("Next wardrobe "+i,next,x+1.14f,y+.13f,.50f,wardrobe,()=>CycleWardrobe(slot,1));
+                Button("Wardrobe label "+i,wardrobeArt.Label(i),x,y-.43f,1.64f,wardrobe,()=>CycleWardrobe(slot,1));
             }
             brakePedal=Button("Brake pedal",stop,4.12f,-3.13f,2.16f,ride,()=>{});
             gasPedal=Button("Gas pedal",go,6.56f,-3.13f,2.16f,ride,()=>{});
@@ -422,8 +432,19 @@ namespace AhzaKids
         void RefreshWardrobe()
         {
             var outfit=states[fleet.SelectedIndex].outfit;driver.SetOutfit(outfit);wardrobePreview.SetOutfit(outfit);
-            for(int i=0;i<wardrobeChoices.Length;i++){var sr=wardrobeChoices[i];if(!sr)continue;sr.sprite=wardrobeArt.Get(i,Mathf.Max(1,outfit[i]));sr.color=new Color(1,1,1,outfit[i]==0?.40f:1);Fit(sr,1.65f);}
+            for(int i=0;i<wardrobeChoices.Length;i++){var sr=wardrobeChoices[i];if(!sr)continue;sr.sprite=wardrobeArt.Icon(i,Mathf.Max(1,outfit[i]));sr.color=new Color(1,1,1,outfit[i]==0?.55f:1);FitWardrobeIcon(sr,1.18f,.77f);}
         }
+        static void FitWardrobeIcon(SpriteRenderer sr,float w,float h)
+        {
+            var size=sr.sprite.bounds.size;sr.transform.localScale=Vector3.one*Mathf.Min(w/Mathf.Max(.01f,size.x),h/Mathf.Max(.01f,size.y));
+        }
+        public bool TryDressWardrobe(int slot,int choice,Vector3 point)
+        {
+            if(!ready||Mode!=Stage.Wardrobe||slot<0||slot>=WardrobeSlotCount||!wardrobePreview.Accepts(slot,point))return false;
+            if(!SetWardrobe(slot,choice))return false;
+            feedback.Emit(wardrobePreview.Target(slot),new Color32(255,222,120,255),0);return true;
+        }
+        void CancelWardrobeDrag(){wardrobeDrag=-1;wardrobeMoved=false;if(wardrobeGhost)wardrobeGhost.enabled=false;}
         public void ReturnToGarage(){if(ready&&Mode==Stage.Ride)Enter(Dirty?Stage.Wash:Stage.Garage);}
         public void OpenWash(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wash);}
         public void OpenWorkshop(){if(ready&&Mode==Stage.Wash)Enter(Stage.Garage);}
@@ -439,9 +460,9 @@ namespace AhzaKids
         {
             if(!ready||(int)stage<0||(int)stage>5)return;
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}
-            washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;washWorked=false;
+            washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;CancelWardrobeDrag();washWorked=false;
             Mode=stage;ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=bodyVelocity=pitch=pitchVelocity=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();
-            bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld);map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld&&stage!=Stage.Wardrobe);wardrobePreview.Root.gameObject.SetActive(stage==Stage.Wardrobe);
+            bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld&&stage!=Stage.Wardrobe);wardrobeRoom.enabled=stage==Stage.Wardrobe;map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld&&stage!=Stage.Wardrobe);wardrobePreview.Root.gameObject.SetActive(stage==Stage.Wardrobe);
             fleet.transform.localPosition=ride?new Vector3(CarX,Ground,0):new Vector3(0,-.78f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
             fleet.transform.localRotation=Quaternion.identity;fleet.SetSuspension(0,0,0,0);fleet.SetWheelAngle(0);
@@ -586,7 +607,7 @@ namespace AhzaKids
             fleet.SetServicePhase(Mathf.Repeat(motionClock,1.4f)>=.7f);
             honkMotion=Mathf.Max(0,honkMotion-dt);float reaction=Mathf.Sin(Mathf.PI*honkMotion/.36f);
             driver.Pose(motionClock,Mathf.Clamp01(speed/MaxSpeed),reaction,brakeInput,blinkClock>3.54f);
-            if(Mode==Stage.Wardrobe)wardrobePreview.Pose(motionClock,.3f,0,0,blinkClock>3.54f);
+            if(Mode==Stage.Wardrobe)wardrobePreview.Pose(motionClock,blinkClock>3.54f);
             feedback.Advance(dt);
             if(Mode==Stage.Wash){states[fleet.SelectedIndex].dirt?.Flush();foam?.Flush();washEffects.Advance(dt);shine.Advance(dt);}
             if(Mode!=Stage.Ride){
@@ -705,6 +726,7 @@ namespace AhzaKids
         bool Press(Vector2 screen)
         {
             if(!WorldPoint(screen,out var p))return false;
+            if(Mode==Stage.Wardrobe){for(int i=0;i<wardrobeChoices.Length;i++){var pos=wardrobeChoices[i].transform.position;if(Mathf.Abs(p.x-pos.x)<=.73f&&Mathf.Abs(p.y-pos.y)<=.48f){wardrobeDrag=i;wardrobeDragChoice=Mathf.Max(1,WardrobeChoice(i));wardrobeDragStart=p;wardrobeMoved=false;return true;}}}
             if(Mode==Stage.Garage&&stickerButton.bounds.Contains(p)){paletteDrag=true;stickerDrag=-1;return true;}
             foreach(var b in controls)if(b.sprite!=gasPedal&&b.sprite!=brakePedal&&b.sprite.enabled&&b.sprite.bounds.Contains(p)){b.action();return true;}
             if(Mode==Stage.Wash){washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);WashStroke(p,p);return true;}
@@ -716,7 +738,8 @@ namespace AhzaKids
         }
         void Move(Vector2 screen)
         {
-            if(!WorldPoint(screen,out var p)){if(washing){washing=false;spongeHeld.enabled=false;washEffects.StopStream();}return;}
+            if(!WorldPoint(screen,out var p)){if(washing){washing=false;spongeHeld.enabled=false;washEffects.StopStream();}if(wardrobeGhost)wardrobeGhost.enabled=false;return;}
+            if(Mode==Stage.Wardrobe&&wardrobeDrag>=0){if((p-wardrobeDragStart).sqrMagnitude>.04f)wardrobeMoved=true;if(wardrobeMoved){wardrobeGhost.sprite=wardrobeArt.Icon(wardrobeDrag,wardrobeDragChoice);FitWardrobeIcon(wardrobeGhost,1.65f,1.45f);wardrobeGhost.transform.position=p;wardrobeGhost.color=new Color(1,1,1,.85f);wardrobeGhost.enabled=true;}return;}
             if(Mode==Stage.Garage){
                 if(paletteDrag&&stickerDrag<0&&PlaceSticker(p))stickerDrag=PlacedStickerCount-1;
                 else if(stickerDrag>=0)MoveSticker(stickerDrag,p);
@@ -724,9 +747,13 @@ namespace AhzaKids
             }
             if(washing){PositionWashTool(p);WashStroke(lastWash,p);lastWash=p;}
         }
-        void Release(){washing=false;stickerDrag=-1;paletteDrag=false;if(spongeHeld)spongeHeld.enabled=false;washEffects?.StopStream();}
+        void Release(){washing=false;stickerDrag=-1;paletteDrag=false;CancelWardrobeDrag();if(spongeHeld)spongeHeld.enabled=false;washEffects?.StopStream();}
         void ReleasePointer(Vector2 screen)
         {
+            if(Mode==Stage.Wardrobe&&wardrobeDrag>=0){
+                if(WorldPoint(screen,out var point)){if(wardrobeMoved||(point-wardrobeDragStart).sqrMagnitude>.04f)TryDressWardrobe(wardrobeDrag,wardrobeDragChoice,point);else CycleWardrobe(wardrobeDrag,1);}
+                Release();return;
+            }
             if(Mode==Stage.Garage){
                 if(paletteDrag&&stickerDrag<0){if(WorldPoint(screen,out var p)&&stickerButton.bounds.Contains(p))CycleSticker();}
                 else if(stickerDrag>=0&&WorldPoint(screen,out var p)&&!StickerSurface(p)&&!paletteDrag)RemoveSticker(stickerDrag);
@@ -743,7 +770,6 @@ namespace AhzaKids
         void OnApplicationFocus(bool focus){if(!focus)SuspendInteraction();}
         void OnApplicationPause(bool paused){if(paused)SuspendInteraction();}
         void OnApplicationQuit(){SaveCustomization();}
-        void OnApplicationPause(bool paused){if(paused)OnApplicationFocus(false);}
         void Update()
         {
             if(!ready)return;

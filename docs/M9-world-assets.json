@@ -785,6 +785,20 @@
       "width": 128,
       "height": 128,
       "sha": "ef146f822e09ddf032e8b6a69d1b11640fb79194"
+    },
+    {
+      "key": "standing-wardrobe-atlas",
+      "node": "81:6429",
+      "width": 960,
+      "height": 960,
+      "sha": "39f7a0252b637c48ff655987edcc596675af63be"
+    },
+    {
+      "key": "standing-wardrobe-room",
+      "node": "82:6374",
+      "width": 800,
+      "height": 450,
+      "sha": "2a074d90d7e708f3d37dfa2dbe4761dec8c2ad17"
     }
   ],
   "locale": "id-ID",
@@ -830,5 +844,9 @@
   "washV2Review": {
     "node": "79:6348",
     "version": "2432062464465280293"
+  },
+  "standingWardrobeReview": {
+    "node": "81:6548",
+    "version": "2432069907642056064"
   }
 }
