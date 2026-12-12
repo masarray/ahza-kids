@@ -20,6 +20,7 @@ namespace AhzaKids
         public int SmokeCount=>Count(smoke);
         public int SplashCount=>Count(drops);
         public float HeadlightAlpha=>beam.color.a;
+        public float BrakeLightAlpha=>tail.enabled?tail.color.a:0;
         static int Count(Particle[] pool){int n=0;foreach(var p in pool)if(p.sr.enabled)n++;return n;}
         static SpriteRenderer Layer(Transform parent,string name,Sprite sprite,int order)
         {
@@ -53,14 +54,23 @@ namespace AhzaKids
                 p.sr.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(-vx,vy)*Mathf.Rad2Deg);
             }
         }
-        public void Advance(float dt,float throttle,float speed,float night,string car,float bodyTravel)
+        public void Advance(float dt,float throttle,float speed,float night,string car,float brake)
         {
             // These anchors match the common 900x400 registration; raised body follows its actual transform.
             float lampY=(car=="speed"||car=="sports")?-.46f:-.30f;
             Vector3 lamp=new Vector3(3.40f,lampY,0);
-            beam.transform.localPosition=lamp+new Vector3(2.38f,-.12f,0);head.transform.localPosition=lamp;tail.transform.localPosition=new Vector3(-3.70f,-.16f,0);
-            beam.color=new Color(1f,.96f,.77f,night*.76f);head.color=new Color(1f,.96f,.72f,night*.95f);tail.color=new Color(1f,.22f,.14f,night*.72f);
-            beam.enabled=head.enabled=tail.enabled=night>.005f;
+            beam.transform.localPosition=lamp+new Vector3(2.38f,-.12f,0);head.transform.localPosition=lamp;
+            // Figma trim rear-lamp centres, in the same 900x400 body image coordinates.
+            Vector2 tailPx=car=="city"?new Vector2(86.5f,210):car=="rally"?new Vector2(78.5f,183):
+                car=="speed"||car=="sports"?new Vector2(90,221):
+                car=="pickup"||car=="monster"?new Vector2(78.5f,209):new Vector2(79,226);
+            tail.transform.localPosition=new Vector3((tailPx.x-450)/100,(200-tailPx.y)/100,0);
+            float brakeLevel=Mathf.Clamp01(brake);
+            float target=Mathf.Max(night*.48f,brakeLevel*.96f);
+            float alpha=Mathf.MoveTowards(tail.color.a,target,dt*(target>tail.color.a?16f:8f));
+            Size(tail,Mathf.Lerp(.56f,.98f,brakeLevel));
+            beam.color=new Color(1f,.96f,.77f,night*.76f);head.color=new Color(1f,.96f,.72f,night*.95f);tail.color=new Color(1f,.12f,.09f,alpha);
+            beam.enabled=head.enabled=night>.005f;tail.enabled=alpha>.005f;
             emitClock+=dt;float interval=Mathf.Lerp(.60f,.15f,Mathf.Clamp01(throttle));
             if(emitClock>=interval){
                 emitClock-=interval;var p=smoke[smokeCursor];smokeCursor=(smokeCursor+1)%SmokeCapacity;SmokeEmissions++;
@@ -79,7 +89,7 @@ namespace AhzaKids
                 p.sr.color=new Color(p.color.r,p.color.g,p.color.b,p.alpha*Mathf.Clamp01((1-t)*2));
             }
         }
-        public void Clear(){emitClock=0;foreach(var p in smoke)p.sr.enabled=false;foreach(var p in drops)p.sr.enabled=false;beam.enabled=head.enabled=tail.enabled=false;beam.color=new Color(1,1,1,0);}
+        public void Clear(){emitClock=0;foreach(var p in smoke)p.sr.enabled=false;foreach(var p in drops)p.sr.enabled=false;beam.enabled=head.enabled=tail.enabled=false;beam.color=tail.color=new Color(1,1,1,0);}
         public void Dispose(){BrightPlayPaint.Release(root);BrightPlayPaint.Release(beam.gameObject);BrightPlayPaint.Release(head.gameObject);BrightPlayPaint.Release(tail.gameObject);}
     }
 }

@@ -54,13 +54,35 @@ namespace AhzaKids
         }
         public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch)
         {
-            if(index<0)return;var v=catalog.vehicles[index];
-            rear.transform.localPosition=new Vector3(RearAxleX,WheelRadius+rearLift,0);
-            front.transform.localPosition=new Vector3(FrontAxleX,WheelRadius+frontLift,0);
+            if(index<0)return;
+            // The axle pair owns the wheelbase. Pitch about the axle midpoint, never the image centre.
+            float span=FrontAxleX-RearAxleX,midX=(FrontAxleX+RearAxleX)*.5f;
+            float mean=(rearLift+frontLift)*.5f;
+            float delta=Mathf.Clamp(frontLift-rearLift,-span*.95f,span*.95f);
+            float axlePitch=Mathf.Asin(delta/span)*Mathf.Rad2Deg;
+            float halfX=.5f*Mathf.Sqrt(Mathf.Max(0,span*span-delta*delta));
+            var restPivot=new Vector3(midX,WheelRadius,0);
+            var axlePivot=restPivot+Vector3.up*mean;
+            rear.transform.localPosition=axlePivot+new Vector3(-halfX,-delta*.5f,0);
+            front.transform.localPosition=axlePivot+new Vector3(halfX,delta*.5f,0);
             rearShine.transform.localPosition=rear.transform.localPosition;frontShine.transform.localPosition=front.transform.localPosition;
-            var center=BodyRestPosition+Vector3.up*bodyLift;
+            // Allow limited spring heave and pitch relative to the axle chord; preserve tire/fender clearance.
+            float relativePitch=Mathf.Clamp(pitch-axlePitch,-2f,2f);
+            float heave=Mathf.Clamp(bodyLift-mean,-.12f,.12f);
+            var q=Quaternion.Euler(0,0,axlePitch+relativePitch);
+            var center=axlePivot+Vector3.up*heave+q*(BodyRestPosition-restPivot);
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
-            var q=Quaternion.Euler(0,0,pitch);body.transform.localRotation=shade.transform.localRotation=glass.transform.localRotation=trim.transform.localRotation=q;
+            body.transform.localRotation=shade.transform.localRotation=glass.transform.localRotation=trim.transform.localRotation=q;
+        }
+        // Maximum wheel-centre displacement from the registered rest fender socket in body coordinates.
+        public float SuspensionRegistrationError {
+            get {
+                if(index<0)return 0;
+                var inv=Quaternion.Inverse(body.transform.localRotation);
+                var rearSocket=new Vector3(RearAxleX,WheelRadius,0)-BodyRestPosition;
+                var frontSocket=new Vector3(FrontAxleX,WheelRadius,0)-BodyRestPosition;
+                return Mathf.Max((inv*(rear.transform.localPosition-body.transform.localPosition)-rearSocket).magnitude,(inv*(front.transform.localPosition-body.transform.localPosition)-frontSocket).magnitude);
+            }
         }
         public Transform RearWheel=>rear?rear.transform:null;
         public Transform FrontWheel=>front?front.transform:null;

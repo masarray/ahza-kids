@@ -51,6 +51,8 @@ namespace AhzaKids
         public int MudSplashEvents=>driveEffects?.MudEvents??0;
         public int PotholeSplashEvents=>driveEffects?.PotholeEvents??0;
         public float HeadlightAlpha=>driveEffects?.HeadlightAlpha??0;
+        public float BrakeLightAlpha=>driveEffects?.BrakeLightAlpha??0;
+        public float MusicTargetGain=>FleetAudio.StageGain(Mode);
         public int StickerOptionCount=>decals?.Length??0;
         public int PlacedStickerCount=>ready?states[fleet.SelectedIndex].stickers.Count:0;
         public Vector3 StickerLocalPosition(int i)=>states[fleet.SelectedIndex].stickers[i].position;
@@ -222,7 +224,7 @@ namespace AhzaKids
         AudioSource motor,horn,roadImpact,skid;
         AudioClip impactClip,skidClip;
         float revEnvelope,previousGas,brakeSmokeClock,impactCooldown,shiftTime;
-        int gear=1;
+        int gear=0;
         public int EngineGear=>gear;
         public float EngineVolume=>motor?motor.volume:0;
         public int BrakeSmokeEvents=>driveEffects?.BrakeEvents??0;
@@ -773,10 +775,11 @@ namespace AhzaKids
             // A damped sprung chassis follows the two unsprung wheel contacts. Landing compresses then rebounds.
             bodyVelocity+=(169f*(mean-bodyTravel)-18f*bodyVelocity)*dt;bodyTravel+=bodyVelocity*dt;
             if(bodyTravel<mean-.19f){bodyTravel=mean-.19f;bodyVelocity=Mathf.Max(0,bodyVelocity);}
-            float desiredPitch=Mathf.Atan2(frontTravel-rearTravel,frontOffset-rearOffset)*Mathf.Rad2Deg;
+            float axlePitch=Mathf.Asin(Mathf.Clamp((frontTravel-rearTravel)/(frontOffset-rearOffset),-.95f,.95f))*Mathf.Rad2Deg;
+            float desiredPitch=axlePitch;
             desiredPitch+=Mathf.Clamp((speed-priorSpeed)/dt,-16f,15f)*.48f;
-            float pitchTarget=Mathf.Clamp(desiredPitch,-24f,24f);
-            pitchVelocity+=(196f*(pitchTarget-pitch)-20f*pitchVelocity)*dt;pitch=Mathf.Clamp(pitch+pitchVelocity*dt,-28f,28f);
+            float pitchTarget=Mathf.Clamp(desiredPitch,axlePitch-2f,axlePitch+2f);
+            pitchVelocity+=(196f*(pitchTarget-pitch)-20f*pitchVelocity)*dt;pitch=Mathf.Clamp(pitch+pitchVelocity*dt,axlePitch-2f,axlePitch+2f);
             // Conservative chassis support across the axle span: do not sink into the ramp on cresting.
             float slope=Mathf.Tan(pitch*Mathf.Deg2Rad),clearance=(.50f+fleet.BodyLift)*RideScale;
             for(int i=0;i<=8;i++){
@@ -784,6 +787,7 @@ namespace AhzaKids
                 float x=Relative(phase+offset,RampAt);
                 if(x>=-RampWidth*.5f&&x<=RampWidth*.5f)bodyTravel=Mathf.Max(bodyTravel,RampSurface(x)-clearance-offset*slope);
             }
+            bodyTravel=Mathf.Clamp(bodyTravel,mean-.12f*RideScale,mean+.12f*RideScale);
             fleet.transform.localPosition=new Vector3(CarX,Ground,0);
             fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);
             // Trigger at actual axle contact after gravity and suspension are resolved.
@@ -797,23 +801,26 @@ namespace AhzaKids
             brakeSmokeClock-=dt;if(slip>.16f&&brakeSmokeClock<=0){brakeSmokeClock=.075f;if(!rearAirborne)driveEffects.BrakeSmoke(fleet.RearWheel.position-Vector3.up*radius,speed,slip);if(!frontAirborne)driveEffects.BrakeSmoke(fleet.FrontWheel.position-Vector3.up*radius,speed,slip*.80f);}
             if(Application.isPlaying){skid.volume=Mathf.MoveTowards(skid.volume,.43f*slip,dt*3.5f);skid.pitch=.85f+.35f*effort;if(slip>.12f&&!skid.isPlaying)skid.Play();else if(skid.volume<=.005f&&skid.isPlaying)skid.Stop();}
             care.dirt.Flush();
-            driveEffects.Advance(dt,brakeInput>0?0:gasInput,speed,nightAmount,fleet.SelectedId,bodyTravel);
+            driveEffects.Advance(dt,brakeInput>0?0:gasInput,speed,nightAmount,fleet.SelectedId,brakeInput);
             UpdateWorld();UpdateWeather(dt);
             float load=brakeInput>0?0:gasInput;
             if(load>.6f&&previousGas<=.6f)revEnvelope=1f;previousGas=load;revEnvelope=Mathf.Max(0,revEnvelope-dt*1.45f);
             // Acoustic automatic transmission; independent of physics torque.
             int nextGear=gear;
-            if(gear==1&&effort>.32f)nextGear=2;else if(gear==2&&effort>.62f)nextGear=3;else if(gear==3&&effort>.86f)nextGear=4;
+            // Zero denotes stopped/idle acoustic state, not a physical neutral transmission.
+            if(speed<=.035f&&load<.05f)nextGear=0;
+            else if(gear==0)nextGear=1;
+            else if(gear==1&&effort>.32f)nextGear=2;else if(gear==2&&effort>.62f)nextGear=3;else if(gear==3&&effort>.86f)nextGear=4;
             else if(gear==4&&effort<.72f)nextGear=3;else if(gear==3&&effort<.49f)nextGear=2;else if(gear==2&&effort<.20f)nextGear=1;
-            if(nextGear!=gear){gear=nextGear;shiftTime=.18f;}shiftTime=Mathf.Max(0,shiftTime-dt);
+            if(nextGear!=gear){gear=nextGear;shiftTime=gear==0?0:.18f;}if(gear==0)revEnvelope=0;shiftTime=Mathf.Max(0,shiftTime-dt);
             float lower=gear==1?0:gear==2?.26f:gear==3?.56f:.80f,upper=gear==1?.34f:gear==2?.64f:gear==3?.88f:1.10f;
             float rpm=Mathf.InverseLerp(lower,upper,effort);
             float accelerating=Mathf.Clamp01((speed-priorSpeed)/Mathf.Max(.001f,dt)/7f)*load;
             float steadyLoad=load*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(.83f,.99f,effort)));
             float audibleLoad=Mathf.Max(accelerating,steadyLoad*.72f),cut=shiftTime>0?.52f:1f;
-            float desiredEnginePitch=(.78f+.67f*rpm+.22f*audibleLoad+.38f*revEnvelope)*(shiftTime>0?.86f:1f);
+            float desiredEnginePitch=gear==0?.68f:(.78f+.67f*rpm+.22f*audibleLoad+.38f*revEnvelope)*(shiftTime>0?.86f:1f);
             enginePitch=Mathf.Lerp(enginePitch,desiredEnginePitch,1-Mathf.Exp(-14*dt));
-            motor.pitch=enginePitch;motor.volume=Mathf.MoveTowards(motor.volume,Mathf.Clamp01((.20f+.43f*audibleLoad+.20f*revEnvelope)*cut),dt*4.5f);
+            motor.pitch=enginePitch;motor.volume=Mathf.MoveTowards(motor.volume,Mathf.Clamp01(gear==0?.12f:(.17f+.38f*audibleLoad+.18f*revEnvelope)*cut),dt*4.5f);
             if(Application.isPlaying&&!motor.isPlaying)motor.Play();
         }
         void PotholeContact(Vector3 point){driveEffects.Splash(point,speed,false);if(speed<.35f)return;RoadImpactEvents++;if(Application.isPlaying&&impactCooldown<=0){roadImpact.pitch=.90f+.18f*Mathf.Clamp01(speed/MaxSpeed);roadImpact.volume=.28f+.34f*Mathf.Clamp01(speed/MaxSpeed);roadImpact.Play();impactCooldown=.075f;}}
@@ -865,7 +872,7 @@ namespace AhzaKids
         }
         static void ClearTinyFoam(BrightPlayPaint layer){if(layer!=null&&layer.Count<=Mathf.Max(1,layer.Capacity/200))layer.Clear();}
         void DisposeWheelFoam(){rearFoam?.Dispose();frontFoam?.Dispose();rearFoam=frontFoam=null;}
-        void StopRoadAudio(){if(roadImpact)roadImpact.Stop();if(skid){skid.Stop();skid.volume=0;}revEnvelope=previousGas=brakeSmokeClock=impactCooldown=shiftTime=0;gear=1;}
+        void StopRoadAudio(){if(roadImpact)roadImpact.Stop();if(skid){skid.Stop();skid.volume=0;}revEnvelope=previousGas=brakeSmokeClock=impactCooldown=shiftTime=0;gear=0;}
         void PositionWashTool(Vector3 point)
         {
             spongeHeld.transform.position=point+(washTool==WashTool.Rinse?FleetWashEffects.NozzleOffset:Vector3.up*.25f);

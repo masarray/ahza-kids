@@ -1,0 +1,3 @@
+# FIELD 0.14.6 driving coherence
+
+Axle chord is rigid in rendered vehicle coordinates. Body rest registration is rotated about the axle midpoint with bounded relative heave and pitch. Ground sampling still uses nominal axle offsets, so this is an arcade visual suspension model, not a rigid-body contact solver. Figma trim vectors measured for all ten vehicles (monster shares pickup, sports shares speed); existing 128px glow reused and follows body, no postprocessing, extra light, or new image. Music 0.30 to 0.78 (+8.3 dB), drive 0.105 to 0.68 (+16.2 dB); gain targets, not device loudness. Gear 0 denotes stopped engine idle and not a real neutral gearbox. Downshift hysteresis retained. Existing 31 tests extended; physical verification still needed.

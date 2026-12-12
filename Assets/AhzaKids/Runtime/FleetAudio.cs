@@ -7,7 +7,8 @@ namespace AhzaKids
     // Imported resources are owned by Unity, not destroyed by gameplay instances.
     internal sealed class FleetAudio : IDisposable
     {
-        const float MusicGain = .30f, FadeSeconds = .55f;
+        const float MusicGain = .78f, DriveMusicGain=.68f, FadeSeconds = .55f;
+        public static float StageGain(FleetAdventure.Stage stage)=>stage==FleetAdventure.Stage.Ride?DriveMusicGain:MusicGain;
         static readonly string[] Tracks = { "menu", "garage", "drive", "wash", "menu", "wardrobe" };
         readonly AudioClip[] music = new AudioClip[Tracks.Length];
         readonly AudioClip[] effects = new AudioClip[5];
@@ -67,7 +68,7 @@ namespace AhzaKids
             for(int i=0;i<effectCooldown.Length;i++)effectCooldown[i]=Mathf.Max(0,effectCooldown[i]-dt);
             for(int i=0;i<2;i++)
             {
-                var v=musicVoices[i];float goal=i==active?(desired==(int)FleetAdventure.Stage.Ride?.105f:MusicGain):0;
+                var v=musicVoices[i];float goal=i==active?StageGain((FleetAdventure.Stage)desired):0;
                 v.volume=Mathf.MoveTowards(v.volume,goal,MusicGain*dt/FadeSeconds);
                 if(i!=active&&v.volume==0&&v.isPlaying){v.Stop();v.clip=null;}
             }

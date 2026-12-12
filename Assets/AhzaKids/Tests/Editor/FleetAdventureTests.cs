@@ -60,7 +60,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.25f));Assert.That(a.EngineGear,Is.GreaterThanOrEqualTo(2));Assert.That(a.RoadObstacleVariants,Is.EqualTo(8));Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
             float launchVolume=a.EngineVolume;for(int i=0;i<80;i++)a.Advance(.05f);Assert.That(a.EngineGear,Is.EqualTo(4));Assert.That(a.EngineVolume,Is.LessThan(launchVolume));a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
             a.SetPedals(0,0);float coast=a.Speed;a.Advance(.1f);Assert.That(a.Speed,Is.LessThan(coast));Assert.That(a.Speed,Is.GreaterThan(0));
-            a.SetPedals(1,1);for(int i=0;i<30;i++)a.Advance(.05f);Assert.That(a.Speed,Is.Zero);Assert.That(a.BrakeSmokeEvents,Is.GreaterThan(0));a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);
+            a.SetPedals(1,1);int minGear=a.EngineGear;bool downshift=false;for(int i=0;i<30;i++){a.Advance(.05f);downshift|=a.EngineGear>0&&a.EngineGear<minGear;minGear=Mathf.Min(minGear,a.EngineGear);}Assert.That(downshift,Is.True);Assert.That(a.Speed,Is.Zero);Assert.That(a.EngineGear,Is.Zero);Assert.That(a.BrakeLightAlpha,Is.GreaterThan(.85f));Capture("FIELD146Brake");Assert.That(a.MusicTargetGain,Is.EqualTo(.68f));Assert.That(a.BrakeSmokeEvents,Is.GreaterThan(0));a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);for(int i=0;i<5;i++)a.Advance(.05f);Assert.That(a.BrakeLightAlpha,Is.LessThan(.01f));
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(2));Capture("M9Coast");
             Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));
             a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(7),Is.True);Assert.That(a.Fleet.SelectedId,Is.EqualTo("garbage"));Capture("M9Recycling");
@@ -153,7 +153,7 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);Assert.That(a.SelectVehicle(8),Is.True);
+            Assert.That(a.Initialize(),Is.True);for(int i=0;i<a.Fleet.Count;i++){Assert.That(a.SelectVehicle(i),Is.True);foreach(float d in new[]{-1.6f,-.7f,0,.7f,1.6f}){a.Fleet.SetSuspension(0,d,d*.5f+.3f,-28);Assert.That(a.Fleet.SuspensionRegistrationError,Is.LessThan(.22f),a.Fleet.SelectedId);a.Fleet.SetSuspension(d,0,d*.5f-.3f,28);Assert.That(a.Fleet.SuspensionRegistrationError,Is.LessThan(.22f),a.Fleet.SelectedId);}a.Fleet.SetSuspension(0,0,0,0);}Assert.That(a.SelectVehicle(8),Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
@@ -165,7 +165,7 @@ public sealed partial class BrightPlayAdmissionTests
             float coast=a.Speed;a.SetPedals(0,0);for(int j=0;j<20;j++)a.Advance(.05f);
             Assert.That(a.Speed,Is.GreaterThan(coast*.85f));Assert.That(a.Speed,Is.LessThan(coast));
             a.SetPedals(1,0);bool dip=false,climb=false,lag=false,captured=false;
-            for(int j=0;j<150;j++){a.Advance(.04f);dip|=a.FrontTravel<-.04f||a.RearTravel<-.04f;
+            for(int j=0;j<150;j++){a.Advance(.04f);Assert.That(a.Fleet.SuspensionRegistrationError,Is.LessThan(.22f));dip|=a.FrontTravel<-.04f||a.RearTravel<-.04f;
                 climb|=a.FrontTravel>.3f&&a.Jumps==0;lag|=Mathf.Abs(a.BodyTravel-(a.FrontTravel+a.RearTravel)*.5f)>.025f;
                 if(!captured&&a.JumpHeight>.55f){Capture("M94Ramp");captured=true;}}
             Assert.That(dip&&climb&&lag&&captured,Is.True);Assert.That(a.Jumps,Is.GreaterThan(0));
