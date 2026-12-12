@@ -104,9 +104,9 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));float dirty=a.DirtLoad;
             Assert.That(a.MudIntegrity,Is.True);Capture("M92DirtyRide");
             a.ReturnToGarage();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DirtLoad,Is.EqualTo(dirty));
-            Assert.That(a.Speed+a.GasInput+a.BrakeInput,Is.Zero);Capture("M92DirtyWash");
+            Assert.That(a.Speed+a.GasInput+a.BrakeInput,Is.Zero);
             a.OpenWorkshop();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));Assert.That(a.DirtLoad,Is.EqualTo(dirty));
-            a.Paint(5);coat=(Color32)a.Fleet.Body.color;a.OpenWash();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));
+            a.Paint(5);coat=(Color32)a.Fleet.Body.color;a.OpenWash();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Capture("M92DirtyWash");
             for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var p=a.WashPixel(x,y);a.Scrub(p,p);}
             Assert.That(a.Dirty,Is.False);Assert.That(a.DirtLoad,Is.Zero);Assert.That(a.MudIntegrity,Is.True);
             for(int j=0;j<10;j++)a.Advance(.05f);Capture("M92CleanWash");

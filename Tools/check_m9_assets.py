@@ -47,5 +47,10 @@ if "--native" in sys.argv:
     for n in ("M92CleanRide","M92DirtyRide","M92DirtyWash","M92CleanWash"):
         im=Image.open(out/(n+".png")).convert("RGB")
         assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
+    # Same vehicle, coat, station and camera in dirty and clean captures.
+    dirty=Image.open(out/"M92DirtyWash.png").convert("RGB")
+    clean=Image.open(out/"M92CleanWash.png").convert("RGB")
+    r,g,b=ImageChops.difference(dirty.crop((330,180,1270,650)),clean.crop((330,180,1270,650))).split()
+    assert sum(ImageChops.lighter(ImageChops.lighter(r,g),b).histogram()[16:])>2000,"Car-care wash is not visibly effective"
     assert ImageChops.difference(images[1].crop((0,180,1600,550)),images[2].crop((0,180,1600,550))).getbbox()
 print("M9 exact-source and world asset gates PASS")
