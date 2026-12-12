@@ -31,5 +31,6 @@ public sealed partial class BrightPlayAdmissionTests
             g.ResetGarage();Assert.That(body.sprite,Is.EqualTo(original));Assert.That(body.color,Is.EqualTo(tint));Assert.That(g.PaintedPixels,Is.Zero);
             Assert.That(root.transform.Find("environment_paint-rack").GetComponent<SpriteRenderer>().enabled,Is.True);
         });
+        AhzaKids.Editor.BrightPlayAdmission.CaptureFinish();
     }
 }
