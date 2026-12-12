@@ -20,8 +20,8 @@
       "rearX": 205,
       "frontX": 690,
       "seat": {
-        "x": 500,
-        "y": 144
+        "x": 435,
+        "y": 139
       },
       "roof": {
         "x": 337,
@@ -49,7 +49,9 @@
         "39e0c0bc1062248427549fa2343b3fdc26e2e776",
         "2f32a9850baaea69e688a54cd6951cfb8ee19555",
         "74e65c45ff97af0bc08049203f2b21ccd3595733"
-      ]
+      ],
+      "driverWidth": 82,
+      "openWindow": "open-city"
     },
     {
       "id": "rally",
@@ -58,8 +60,8 @@
       "rearX": 210,
       "frontX": 690,
       "seat": {
-        "x": 503,
-        "y": 120
+        "x": 450,
+        "y": 108
       },
       "roof": {
         "x": 340,
@@ -87,7 +89,9 @@
         "1fdde171a95f02a8d40d6182b4e18d162a2ad0e4",
         "3b75603a888152a7949753ff48ba8eeb1456c2a6",
         "f6a56d180cf629c74d017207df731253e8a543ae"
-      ]
+      ],
+      "driverWidth": 90,
+      "openWindow": "open-rally"
     },
     {
       "id": "speed",
@@ -96,8 +100,8 @@
       "rearX": 206,
       "frontX": 690,
       "seat": {
-        "x": 480,
-        "y": 158
+        "x": 405,
+        "y": 156
       },
       "roof": {
         "x": 334,
@@ -125,7 +129,9 @@
         "35e96c5870748feb5e1a545cfe20e66886233a02",
         "39b7efce6dc7e97fb0f89d7bf5e1dc9a052dc7a3",
         "eb18ea3056feedf980106fd4a7b2f719d9f79038"
-      ]
+      ],
+      "driverWidth": 66,
+      "openWindow": "open-speed"
     },
     {
       "id": "pickup",
@@ -134,8 +140,8 @@
       "rearX": 203,
       "frontX": 700,
       "seat": {
-        "x": 493,
-        "y": 130
+        "x": 455,
+        "y": 127
       },
       "roof": {
         "x": 424,
@@ -163,7 +169,166 @@
         "1bd53c0a876e1b8c21d4f0fa1df7a23072e12960",
         "c10cf4b7c920c4563d023055a195116fed80a21d",
         "fc45b516ca7e82530e2b9dcc1c0c707efde950ec"
+      ],
+      "driverWidth": 82,
+      "openWindow": "open-pickup"
+    },
+    {
+      "id": "police",
+      "name": "Police patrol",
+      "figma": "38:2407",
+      "rearX": 205,
+      "frontX": 690,
+      "seat": {
+        "x": 436,
+        "y": 149
+      },
+      "driverWidth": 94,
+      "roof": {
+        "x": 405,
+        "y": 54
+      },
+      "decal": {
+        "x": 451,
+        "y": 267
+      },
+      "boost": {
+        "x": 78,
+        "y": 251
+      },
+      "color": "#397FD9",
+      "nodes": [
+        "38:2408",
+        "38:2411",
+        "38:2414",
+        "38:2417",
+        "38:2421"
+      ],
+      "blobs": [
+        "366769378cd93d82afcfe6f636df3c2f6fdc8a68",
+        "f81cc31bb511203bb6a5620852a499bf1d17d53b",
+        "267e7e301e31adbeef8871c58d68380bcd7917b0",
+        "96ed42705ed8a0b4c7ac42c8651d0e019d868a0d",
+        "30bea96a7b5d6b585d245e01e258232c894c4c94"
+      ]
+    },
+    {
+      "id": "ambulance",
+      "name": "Ambulance",
+      "figma": "38:2467",
+      "rearX": 205,
+      "frontX": 690,
+      "seat": {
+        "x": 512,
+        "y": 120
+      },
+      "driverWidth": 94,
+      "roof": {
+        "x": 360,
+        "y": 12
+      },
+      "decal": {
+        "x": 420,
+        "y": 259
+      },
+      "boost": {
+        "x": 80,
+        "y": 235
+      },
+      "color": "#F5F2E6",
+      "nodes": [
+        "38:2468",
+        "38:2471",
+        "38:2474",
+        "38:2477",
+        "38:2481"
+      ],
+      "blobs": [
+        "e09e7c6e4742694136e0738289cc41c457ac050c",
+        "11910958a59574fe65f65d5120a3de94949e27cc",
+        "22e0607ce5bd86bfad6e1048196c71cfac8a5cf0",
+        "9e4d51a04062a84107ac0fb35ac1a97a2fbdcda2",
+        "41955d629f0a2f12380a1b8c77219c5e0cb80a8f"
+      ]
+    },
+    {
+      "id": "fire",
+      "name": "Fire engine",
+      "figma": "38:2528",
+      "rearX": 203,
+      "frontX": 700,
+      "seat": {
+        "x": 548,
+        "y": 108
+      },
+      "driverWidth": 104,
+      "roof": {
+        "x": 590,
+        "y": 8
+      },
+      "decal": {
+        "x": 465,
+        "y": 264
+      },
+      "boost": {
+        "x": 75,
+        "y": 246
+      },
+      "color": "#EF514C",
+      "nodes": [
+        "38:2529",
+        "38:2532",
+        "38:2535",
+        "38:2538",
+        "38:2542"
+      ],
+      "blobs": [
+        "9d70ab94b66200b8919541ddd82a036beabf9a12",
+        "8ae3d1edee5e4ba9b278bf343f770fb14ca37480",
+        "385eabe791aa81e1c53ee6688fb0397fe80a384d",
+        "e1fa44417be0cf1251dc200108da8f41c2056e14",
+        "73339c8784154896c2eeff9ac08738f0384f855e"
+      ]
+    },
+    {
+      "id": "garbage",
+      "name": "Recycling truck",
+      "figma": "38:2603",
+      "rearX": 203,
+      "frontX": 700,
+      "seat": {
+        "x": 550,
+        "y": 123
+      },
+      "driverWidth": 104,
+      "roof": {
+        "x": 586,
+        "y": 56
+      },
+      "decal": {
+        "x": 460,
+        "y": 261
+      },
+      "boost": {
+        "x": 75,
+        "y": 250
+      },
+      "color": "#59B779",
+      "nodes": [
+        "38:2604",
+        "38:2607",
+        "38:2610",
+        "38:2613",
+        "38:2617"
+      ],
+      "blobs": [
+        "ca675ec228a4f9848e0c3ee99e5d2de4e9c40467",
+        "a7271450b89b2703ed1701be04816cf73b2d6fec",
+        "bfa7cb2eeddd1e21f9e82768d8d117a16b4ed1d0",
+        "355a47189ac33f8f40e3eca85d10f9fe79cf93e8",
+        "d0b99aa119e6222ead3e0dda8583f5dec813b022"
       ]
     }
-  ]
+  ],
+  "serviceReviewNode": "38:2853"
 }

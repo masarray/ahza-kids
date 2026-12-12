@@ -8,11 +8,11 @@ namespace AhzaKids
     public sealed class FleetVehicleView : MonoBehaviour
     {
         [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
-        [Serializable] sealed class Vehicle { public string id,name; public int rearX,frontX; public Vector2 seat,roof,decal,boost; }
-        sealed class Art { public Sprite body,mask,shade,glass,trim; public bool painted; public Color32 coat; }
+        [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX; public float driverWidth; public Vector2 seat,roof,decal,boost; }
+        sealed class Art { public Sprite body,mask,shade,glass,trim,open; public bool painted; public Color32 coat; }
         const string ResourceRoot="AhzaFleet/";
         Catalog catalog; Art[] assets; Sprite wheel;
-        SpriteRenderer body,shade,glass,trim,rear,front;
+        SpriteRenderer body,shade,glass,trim,rear,front,openWindow;
         int index=-1;
         public int Count=>catalog?.vehicles?.Length??0;
         public int SelectedIndex=>index;
@@ -21,6 +21,8 @@ namespace AhzaKids
         public SpriteRenderer Body=>body;
         public Sprite PaintMask=>index<0?null:assets[index].mask;
         public Sprite DefaultWheel=>wheel;
+        public float DriverWidth=>index<0?.7f:catalog.vehicles[index].driverWidth/100f;
+        public bool CabinOpen=>index>=0&&(openWindow.enabled||string.IsNullOrEmpty(catalog.vehicles[index].openWindow));
         public void SetWheelStyle(Sprite sprite)
         {
             if(!rear||!front)return;sprite=sprite?sprite:wheel;rear.sprite=front.sprite=sprite;
@@ -57,7 +59,8 @@ namespace AhzaKids
             if(c==null||c.schema!=1||c.ppu!=100||c.width!=900||c.height!=400||c.vehicles==null||c.vehicles.Length==0)return false;
             var w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
             catalog=c;wheel=w;assets=new Art[Count];
-            body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",6);
+            body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
+            openWindow=new GameObject("Open front window").AddComponent<SpriteRenderer>();openWindow.transform.SetParent(glass.transform,false);openWindow.sortingOrder=5;
             rear=Layer("RearWheel",8);front=Layer("FrontWheel",8);
             Vector3 center=Point(new Vector2(c.width*.5f,c.height*.5f));
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
@@ -69,6 +72,8 @@ namespace AhzaKids
             string p=ResourceRoot+catalog.vehicles[i].id+"/";
             var a=new Art{body=Resources.Load<Sprite>(p+"body"),mask=Resources.Load<Sprite>(p+"paint-mask"),shade=Resources.Load<Sprite>(p+"shading"),glass=Resources.Load<Sprite>(p+"glass"),trim=Resources.Load<Sprite>(p+"trim")};
             foreach(var s in new[]{a.body,a.mask,a.shade,a.glass,a.trim})if(!Registered(s,catalog.width,catalog.height,catalog.ppu))return null;
+            var window=catalog.vehicles[i].openWindow;
+            if(!string.IsNullOrEmpty(window)){a.open=Resources.Load<Sprite>("AhzaWorldV2/"+window);if(!Registered(a.open,catalog.width,catalog.height,catalog.ppu))return null;}
             assets[i]=a;return a;
         }
         public bool Select(int i)
@@ -77,7 +82,7 @@ namespace AhzaKids
             var a=Load(i);if(a==null)return false; // validate entire new car before replacing current car
             var v=catalog.vehicles[i];index=i;
             body.sprite=a.painted?a.mask:a.body;body.color=a.painted?(Color)a.coat:Color.white;
-            shade.sprite=a.shade;glass.sprite=a.glass;trim.sprite=a.trim;
+            shade.sprite=a.shade;glass.sprite=a.glass;trim.sprite=a.trim;openWindow.sprite=a.open;openWindow.enabled=a.open!=null;
             rear.transform.localPosition=Point(new Vector2(v.rearX,catalog.axleY));
             front.transform.localPosition=Point(new Vector2(v.frontX,catalog.axleY));
             SetWheelStyle(wheel);SetSuspension(0,0,0,0);SetWheelAngle(0);return true;

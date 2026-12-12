@@ -77,7 +77,7 @@ namespace AhzaKids
         }
         public void SetVisible(bool value){if(renderer)renderer.enabled=value;}
         // Prepare once at the station transition, not at the first moving-frame mud contact.
-        public void PrepareDirt()
+        public void PrepareDirt(float maxYFraction=1f)
         {
             if(isCoat||dirtSeed!=null)return;
             dirtSeed=new Color32[width*height];dirtSeedCount=0;
@@ -86,7 +86,7 @@ namespace AhzaKids
                 invX[k]=1/(.09f+.018f*Mathf.Sin(k));invY[k]=1/(.28f+.04f*Mathf.Cos(k));}
             for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                 int i=y*width+x;byte ma=mask[i].a;if(ma<128)continue;
-                float u=x/(float)width,v=y/(float)height,p=0;
+                float u=x/(float)width,v=y/(float)height,p=0;if(v>maxYFraction)continue;
                 for(int k=0;k<7;k++){
                     float dx=(u-cx[k])*invX[k],dy=(v-cy[k])*invY[k],r=dx*dx+dy*dy;
                     // Even the maximum edge perturbation cannot reach this pixel.

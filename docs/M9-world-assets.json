@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "serviceReview": "38:2853",
+  "worldReview": "38:3198",
+  "destinationReview": "42:3245",
+  "assets": [
+    {
+      "key": "open-city",
+      "node": "38:2663",
+      "width": 900,
+      "height": 400,
+      "sha": "6f8af104cad682f544f27be589b114b84516c70c"
+    },
+    {
+      "key": "open-rally",
+      "node": "38:2667",
+      "width": 900,
+      "height": 400,
+      "sha": "f90401716c24da09dc501e3e52949f35225d95b4"
+    },
+    {
+      "key": "open-speed",
+      "node": "38:2671",
+      "width": 900,
+      "height": 400,
+      "sha": "0608c396bd8a354a965710cfa8d5eb064b1c7f49"
+    },
+    {
+      "key": "open-pickup",
+      "node": "38:2675",
+      "width": 900,
+      "height": 400,
+      "sha": "c4d5d25aac6a7a6e65ad74c791397c10495eeaf0"
+    },
+    {
+      "key": "gas",
+      "node": "38:2679",
+      "width": 112,
+      "height": 136,
+      "sha": "84f61d494468d12b5f8b073e662f1ee1273dd423"
+    },
+    {
+      "key": "brake",
+      "node": "38:2688",
+      "width": 156,
+      "height": 116,
+      "sha": "7a63cb3572330b99a64b87cc31b7245d6920d6a7"
+    },
+    {
+      "key": "driver-happy",
+      "node": "39:3185",
+      "width": 120,
+      "height": 110,
+      "sha": "5e6d1ebdb9449ac8a3e647bab3ad0cc6d8eb6e61"
+    },
+    {
+      "key": "driver-blink",
+      "node": "39:3208",
+      "width": 120,
+      "height": 110,
+      "sha": "dbc16215c41eee07d04f124e6f4d86dd16b98fd0"
+    },
+    {
+      "key": "city-far",
+      "node": "38:2697",
+      "width": 1600,
+      "height": 900,
+      "sha": "f0c1b03cd58392b1c38d3809bb2982246a65c9ac"
+    },
+    {
+      "key": "city-middle",
+      "node": "38:2700",
+      "width": 1600,
+      "height": 900,
+      "sha": "17824f06ca4dc630b13ea956d7da0417e507fab7"
+    },
+    {
+      "key": "coast-far",
+      "node": "38:2826",
+      "width": 1600,
+      "height": 900,
+      "sha": "b638358e918e621d4a5d7f596b09c25f5e804444"
+    },
+    {
+      "key": "coast-middle",
+      "node": "38:2837",
+      "width": 1600,
+      "height": 900,
+      "sha": "2ec9a304077865f1f332c65623f76b1ceb39c466"
+    },
+    {
+      "key": "choose-meadow",
+      "node": "42:3251",
+      "width": 480,
+      "height": 300,
+      "sha": "382a48f650fcc38e463810d041e1e49b99347eb5"
+    },
+    {
+      "key": "choose-city",
+      "node": "42:3625",
+      "width": 480,
+      "height": 300,
+      "sha": "59ff1911577a20cf77df8e025c9c09f6c78533f6"
+    },
+    {
+      "key": "choose-coast",
+      "node": "42:4003",
+      "width": 480,
+      "height": 300,
+      "sha": "0b1254942b90c7583c18ddb142d3a6602a23eea1"
+    }
+  ]
+}

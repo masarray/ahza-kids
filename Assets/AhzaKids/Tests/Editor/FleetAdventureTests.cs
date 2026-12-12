@@ -12,7 +12,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.Initialize(),Is.True);Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Select));
             Assert.That(a.SelectVehicle(2),Is.True);var f=a.Fleet;var chosen=f.SelectedId;
             a.Next();a.Paint(5);a.CycleWheel();a.CycleSticker();a.CycleUpgrade();var color=(Color32)f.Body.color;
-            a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));a.SetRunning(true);
+            a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.WorldSelect));Assert.That(a.ChooseWorld(0),Is.True);a.SetRunning(true);
             float maxJump=0;for(int i=0;i<500;i++){a.Advance(.05f);maxJump=Mathf.Max(maxJump,a.JumpHeight);}
             Assert.That(a.Distance,Is.GreaterThan(100));Assert.That(a.Laps,Is.GreaterThanOrEqualTo(2));
             Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.Jumps,Is.GreaterThan(0));Assert.That(maxJump,Is.GreaterThan(.5f));
@@ -33,13 +33,34 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);
         var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);a.SelectVehicle(1);a.Next();a.Next();
+            Assert.That(a.Initialize(),Is.True);a.SelectVehicle(1);a.Next();a.Next();a.ChooseWorld(0);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string name){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+name+".png",tex.EncodeToPNG());}
             Capture("MeadowRide");a.SetRunning(true);for(int i=0;i<90;i++)a.Advance(.05f);Assert.That(a.Dirty,Is.True);Capture("MeadowScrolled");
             a.Next();Capture("FleetWashDirty");for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var p=a.WashPixel(x,y);a.Scrub(p,p);}
             Assert.That(a.Dirty,Is.False);for(int i=0;i<20;i++)a.Advance(.05f);Capture("FleetWashClean");
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
+    [Test] public void PedalAudioWorldAndServiceFleet()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.Fleet.Count,Is.EqualTo(8));Assert.That(a.WorldCount,Is.EqualTo(3));
+            Assert.That(a.SelectVehicle(4),Is.True);a.Next();a.Paint(4);var coat=(Color32)a.Fleet.Body.color;a.Next();
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            Capture("M9Destinations");Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(1));Capture("M9City");
+            a.SetPedals(1,0);float oldAngle=a.Fleet.FrontWheel.localRotation.eulerAngles.z;for(int i=0;i<20;i++)a.Advance(.05f);
+            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
+            a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
+            a.SetPedals(0,0);float coast=a.Speed;a.Advance(.1f);Assert.That(a.Speed,Is.LessThan(coast));Assert.That(a.Speed,Is.GreaterThan(0));
+            a.SetPedals(1,1);for(int i=0;i<20;i++)a.Advance(.05f);Assert.That(a.Speed,Is.Zero);a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(2));Capture("M9Coast");
+            Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));
+            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(7),Is.True);Assert.That(a.Fleet.SelectedId,Is.EqualTo("garbage"));Capture("M9Recycling");
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
 }
