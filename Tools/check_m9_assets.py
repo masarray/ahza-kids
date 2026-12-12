@@ -176,3 +176,12 @@ for name in ("FleetStandingWardrobe.cs","FleetWardrobeArt.cs","FleetAdventure.cs
     meta=Path("Assets/AhzaKids/Runtime")/(name+".meta")
     assert re.search(r"^guid: [0-9a-f]{32}$",meta.read_text(),re.M),meta
 print("M9–M14 and standing wardrobe exact-source gates PASS")
+
+# FIELD 0.14.5 additive artwork admission; preserve all previous registered assets.
+joy=json.loads(Path("docs/FIELD-0.14.5-assets.json").read_text())
+assert len(joy)==43 and len({a["key"] for a in joy})==43
+for a in joy:
+    p=root/(a["key"]+".png");data=p.read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
+    im=Image.open(p).convert("RGBA");assert im.size==(a["width"],a["height"]) and im.getbbox(),p
+print("FIELD 0.14.5: 43 additive artwork hashes/dimensions PASS")

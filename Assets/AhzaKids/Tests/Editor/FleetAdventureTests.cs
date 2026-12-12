@@ -225,7 +225,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.SelectVehicle(4),Is.True);a.Next();
             Assert.That(a.PedalFacesVisible,Is.False);
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.PedalFacesVisible&&a.PedalsVisible&&a.PedalHousingStable,Is.True);
-            Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);Assert.That(a.transform.Find("Gas pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-gas-open-base"));Assert.That(a.transform.Find("Brake pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("alloy-brake-open-base"));
+            Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);Assert.That(a.transform.Find("Gas pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("joy-alloy-gas-open-base"));Assert.That(a.transform.Find("Brake pedal").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("joy-alloy-brake-open-base"));
             Assert.That(a.GasShadowAlpha,Is.EqualTo(.28f).Within(.001f));Assert.That(a.BrakeShadowAlpha,Is.EqualTo(.28f).Within(.001f));
             Capture("M94bPedalsIdle");
             a.SetPedals(1,0);for(int i=0;i<12;i++)a.Advance(.02f);
@@ -290,9 +290,11 @@ public sealed partial class BrightPlayAdmissionTests
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Assert.That(a.PaintOptionCount,Is.EqualTo(18));Assert.That(a.transform.Find("Garage option 0 0").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("garage-circle"));Assert.That(a.VisibleGarageChoices,Is.EqualTo(18));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageColor");
+            var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);var button=a.transform.Find("Garage category 0");Assert.That(button,Is.Not.Null);var rest=button.localPosition;int clicks=a.ButtonPressEvents;Assert.That((bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(button.position)}),Is.True);a.Advance(.035f);Assert.That(button.localPosition.y,Is.LessThan(rest.y));Assert.That(a.ButtonPressEvents,Is.EqualTo(clicks+1));a.Advance(.1f);a.Advance(.1f);Assert.That(button.localPosition,Is.EqualTo(rest));
             a.Paint(17);Assert.That(a.SelectGarageCategory(1),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(11));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageWheel");
             Assert.That(a.SelectGarageCategory(2),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(5));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageSticker");Assert.That(a.SelectSticker(1),Is.False);
             Assert.That(a.SelectGarageCategory(1),Is.True);
+            string[] legacy={"sport","offroad","candy","star"};for(int i=0;i<legacy.Length;i++){Assert.That(a.SelectWheel(i+1),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("joy-wheel-"+legacy[i]));a.Fleet.SetWheelAngle(95);Assert.That(a.Fleet.WheelShineStationary,Is.True);}
             string[] names={"turbo","rally","mesh","trail","aero","royal"};
             for(int i=0;i<names.Length;i++){
                 Assert.That(a.SelectWheel(i+5),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("wheel-studio-"+names[i]));Assert.That(a.Fleet.WheelShineStationary,Is.True);

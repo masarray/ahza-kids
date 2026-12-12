@@ -7,6 +7,7 @@ Shader "AhzaKids/WheelSurface" {
  [PerRendererData] _AlphaTex ("External Alpha", 2D) = "white" {}
  [PerRendererData] _EnableExternalAlpha ("Enable External Alpha", Float) = 0
  _WheelAngle ("Wheel rotation radians", Float) = 0
+ _RimRadius ("Rim UV radius", Float) = .3125
  }
  SubShader {
  Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" "CanUseSpriteAtlas"="False" }
@@ -18,12 +19,12 @@ Shader "AhzaKids/WheelSurface" {
  #pragma fragment Frag
  #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
  #include "UnitySprites.cginc"
- float _WheelAngle;
+ float _WheelAngle,_RimRadius;
  fixed4 Frag(v2f IN):SV_Target {
  float2 p=IN.texcoord-.5;float sn,cs;sincos(_WheelAngle,sn,cs);
  float2 fixedUV=float2(cs*p.x-sn*p.y,sn*p.x+cs*p.y)+.5;
  fixed4 rim=SampleSpriteTexture(IN.texcoord),tire=SampleSpriteTexture(fixedUV);
- float edge=smoothstep(.305,.325,length(p));fixed4 c=lerp(rim,tire,edge)*IN.color;c.rgb*=c.a;return c;
+ float edge=smoothstep(_RimRadius-.006,_RimRadius+.006,length(p));fixed4 c=lerp(rim,tire,edge)*IN.color;c.rgb*=c.a;return c;
  }
  ENDCG
  }

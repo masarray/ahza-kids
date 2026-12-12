@@ -14,7 +14,7 @@ namespace AhzaKids
         Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
-        Material wheelMaterial;MaterialPropertyBlock wheelProps;
+        Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f;
         public bool WheelMaterialSeparated=>wheelMaterial&&rear.sharedMaterial==wheelMaterial&&front.sharedMaterial==wheelMaterial;
         public string WheelStyleId=>rear&&rear.sprite?rear.sprite.name:"";
         public bool WheelShineStationary=>rearShine&&frontShine&&rearShine.enabled&&frontShine.enabled&&rearShine.transform.localRotation==Quaternion.identity&&frontShine.transform.localRotation==Quaternion.identity&&rearShine.transform.localPosition==rear.transform.localPosition&&frontShine.transform.localPosition==front.transform.localPosition;
@@ -44,6 +44,7 @@ namespace AhzaKids
         public void SetWheelStyle(Sprite sprite)
         {
             if(!rear||!front)return;sprite=sprite?sprite:DefaultWheel;rear.sprite=front.sprite=sprite;
+            rimRadius=sprite==wheel?.3125f:(sprite==monsterWheel||sprite.name=="joy-wheel-offroad")?.3367f:sprite.name.StartsWith("wheel-studio-",StringComparison.Ordinal)?.3516f:.3533f;ApplyWheelSurface();
             float scale=sprite==wheel&&Mathf.Approximately(WheelRadius,.75f)?1f:(2*WheelRadius*(sprite==monsterWheel?1.014f:1f))/Mathf.Max(.01f,sprite.bounds.size.x);
             rear.transform.localScale=front.transform.localScale=Vector3.one*scale;
             // World-facing reflection is a sibling, not a child of the spinning rim.
@@ -81,7 +82,7 @@ namespace AhzaKids
             var c=JsonUtility.FromJson<Catalog>(json.text);
             if(c==null||c.schema!=1||c.ppu!=100||c.width!=900||c.height!=400||c.vehicles==null||c.vehicles.Length==0)return false;
             var w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
-            monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/drive-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
+            monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/joy-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
             wheelShine=Resources.Load<Sprite>("AhzaWorldV2/wheel-studio-shine");if(!Registered(wheelShine,256,256,c.ppu))return false;
             catalog=c;wheel=w;assets=new Art[Count];
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
@@ -124,11 +125,12 @@ namespace AhzaKids
             if(index<0)return;var a=assets[index];color.a=255;a.coat=color;a.painted=true;body.sprite=a.mask;body.color=color;
         }
         public void ClearPaint(){if(index<0)return;var a=assets[index];a.painted=false;body.sprite=a.body;body.color=Color.white;}
+        void ApplyWheelSurface(){if(wheelProps==null)return;wheelProps.Clear();wheelProps.SetFloat("_WheelAngle",wheelDegrees*Mathf.Deg2Rad);wheelProps.SetFloat("_RimRadius",rimRadius);rear.SetPropertyBlock(wheelProps);front.SetPropertyBlock(wheelProps);}
         void OnDestroy(){BrightPlayPaint.Release(wheelMaterial);}
         public void SetWheelAngle(float degrees)
         {
             if(!rear||!front||float.IsNaN(degrees)||float.IsInfinity(degrees))return;
-            var q=Quaternion.Euler(0,0,degrees);rear.transform.localRotation=front.transform.localRotation=q;if(wheelProps!=null){wheelProps.Clear();wheelProps.SetFloat("_WheelAngle",degrees*Mathf.Deg2Rad);rear.SetPropertyBlock(wheelProps);front.SetPropertyBlock(wheelProps);}
+            var q=Quaternion.Euler(0,0,degrees);rear.transform.localRotation=front.transform.localRotation=q;wheelDegrees=degrees;ApplyWheelSurface();
         }
     }
 }

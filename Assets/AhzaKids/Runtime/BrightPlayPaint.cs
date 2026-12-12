@@ -129,7 +129,7 @@ namespace AhzaKids
         public bool FoamStroke(Vector3 from,Vector3 to)=>Brush(from,to,48,true);
         public bool Scrub(Vector3 from,Vector3 to)=>Brush(from,to,48,false);
         public bool Rinse(Vector3 from,Vector3 to)=>Brush(from,to,64,false);
-        public void BeginWash(){if(pixels==null)return;waterFloor=new byte[pixels.Length];for(int i=0;i<pixels.Length;i++)waterFloor[i]=(byte)Mathf.CeilToInt(pixels[i].a*.56f);}
+        public void BeginWash(){if(pixels==null||waterFloor!=null)return;waterFloor=new byte[pixels.Length];for(int i=0;i<pixels.Length;i++)waterFloor[i]=(byte)Mathf.CeilToInt(pixels[i].a*.56f);}
         public bool RinseDirt(Vector3 from,Vector3 to,BrightPlayPaint soap){if(waterFloor==null)BeginWash();return Brush(from,to,64,false,soap);}
         bool Brush(Vector3 from,Vector3 to,int radius,bool foam,BrightPlayPaint soap=null)
         {

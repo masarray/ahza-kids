@@ -37,6 +37,8 @@ namespace AhzaKids
                 Rect crop=col==0?new Rect(28,80,184,104):col==1?new Rect(69,25,102,78):new Rect(60,8,120,43);
                 crop.x+=x;crop.y+=y;result.icons[slot,row]=result.Make(full.texture,crop,"wardrobe-icon-"+slot+"-"+row);
             }
+            var labelAtlas=Resources.Load<Sprite>("AhzaWorldV2/joy-wardrobe-labels");if(!labelAtlas||labelAtlas.texture.width!=960||labelAtlas.texture.height!=120){result.Dispose();return null;}
+            for(int i=0;i<Slots;i++)result.labels[i]=result.Make(labelAtlas.texture,new Rect((i%4)*240,(1-i/4)*60,240,60),"joy-wardrobe-label-"+i);
             return result;
         }
         public Sprite Get(int slot,int choice)=>slot>=0&&slot<6&&choice>=1&&choice<=Variants?sprites[slot,choice-1]:null;
