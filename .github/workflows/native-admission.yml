@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Require committed SUNO masters
+        run: python3 Tools/qualify_audio.py
       - name: Check license configuration
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -74,6 +76,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Require committed SUNO masters
+        run: python3 Tools/qualify_audio.py
       - name: Check Unity license configuration
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -94,8 +98,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.14.2
-          androidVersionCode: 23
+          version: 0.14.3
+          androidVersionCode: 24
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |
