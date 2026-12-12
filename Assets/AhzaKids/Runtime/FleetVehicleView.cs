@@ -12,7 +12,10 @@ namespace AhzaKids
         sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted; public Color32 coat; }
         const string ResourceRoot="AhzaFleet/";
         Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
-        SpriteRenderer body,shade,glass,trim,rear,front,openWindow;
+        SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
+        Sprite wheelShine;
+        public string WheelStyleId=>rear&&rear.sprite?rear.sprite.name:"";
+        public bool WheelShineStationary=>rearShine&&frontShine&&rearShine.enabled&&frontShine.enabled&&rearShine.transform.localRotation==Quaternion.identity&&frontShine.transform.localRotation==Quaternion.identity&&rearShine.transform.localPosition==rear.transform.localPosition&&frontShine.transform.localPosition==front.transform.localPosition;
         int index=-1;
         public int Count=>catalog?.vehicles?.Length??0;
         public int SelectedIndex=>index;
@@ -41,12 +44,17 @@ namespace AhzaKids
             if(!rear||!front)return;sprite=sprite?sprite:DefaultWheel;rear.sprite=front.sprite=sprite;
             float scale=sprite==wheel&&Mathf.Approximately(WheelRadius,.75f)?1f:(2*WheelRadius*(sprite==monsterWheel?1.014f:1f))/Mathf.Max(.01f,sprite.bounds.size.x);
             rear.transform.localScale=front.transform.localScale=Vector3.one*scale;
+            // World-facing reflection is a sibling, not a child of the spinning rim.
+            float shineScale=2*WheelRadius/Mathf.Max(.01f,wheelShine.bounds.size.x);
+            rearShine.transform.localScale=frontShine.transform.localScale=Vector3.one*shineScale;
+            rearShine.enabled=frontShine.enabled=true;
         }
         public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch)
         {
             if(index<0)return;var v=catalog.vehicles[index];
             rear.transform.localPosition=new Vector3(RearAxleX,WheelRadius+rearLift,0);
             front.transform.localPosition=new Vector3(FrontAxleX,WheelRadius+frontLift,0);
+            rearShine.transform.localPosition=rear.transform.localPosition;frontShine.transform.localPosition=front.transform.localPosition;
             var center=BodyRestPosition+Vector3.up*bodyLift;
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             var q=Quaternion.Euler(0,0,pitch);body.transform.localRotation=shade.transform.localRotation=glass.transform.localRotation=trim.transform.localRotation=q;
@@ -72,10 +80,12 @@ namespace AhzaKids
             if(c==null||c.schema!=1||c.ppu!=100||c.width!=900||c.height!=400||c.vehicles==null||c.vehicles.Length==0)return false;
             var w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
             monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/drive-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
+            wheelShine=Resources.Load<Sprite>("AhzaWorldV2/wheel-studio-shine");if(!Registered(wheelShine,256,256,c.ppu))return false;
             catalog=c;wheel=w;assets=new Art[Count];
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
             openWindow=new GameObject("Open front window").AddComponent<SpriteRenderer>();openWindow.transform.SetParent(glass.transform,false);openWindow.sortingOrder=5;
             rear=Layer("RearWheel",8);front=Layer("FrontWheel",8);
+            rearShine=Layer("Rear wheel fixed reflection",9);frontShine=Layer("Front wheel fixed reflection",9);rearShine.sprite=frontShine.sprite=wheelShine;
             Vector3 center=Point(new Vector2(c.width*.5f,c.height*.5f));
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             rear.sprite=front.sprite=wheel;return Select(0);

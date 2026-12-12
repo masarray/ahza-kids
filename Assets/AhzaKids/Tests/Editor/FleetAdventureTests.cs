@@ -220,19 +220,22 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.PedalFacesVisible,Is.False);
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.PedalFacesVisible&&a.PedalsVisible&&a.PedalHousingStable,Is.True);
             Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);
+            Assert.That(a.GasShadowAlpha,Is.EqualTo(.28f).Within(.001f));Assert.That(a.BrakeShadowAlpha,Is.EqualTo(.28f).Within(.001f));
             Capture("M94bPedalsIdle");
             a.SetPedals(1,0);for(int i=0;i<12;i++)a.Advance(.02f);
             Assert.That(a.GasPadTravel,Is.GreaterThan(.16f));Assert.That(a.BrakePadTravel,Is.Zero.Within(.001f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
             Assert.That(a.PedalHingesStable,Is.True);
+            Assert.That(a.GasShadowAlpha,Is.Zero);Assert.That(a.BrakeShadowAlpha,Is.EqualTo(.28f).Within(.001f));
             Capture("M94bGasPressed");
             a.SetPedals(0,1);for(int i=0;i<30;i++)a.Advance(.02f);
             Assert.That(a.BrakePadTravel,Is.GreaterThan(.16f));Assert.That(a.GasPadTravel,Is.LessThan(.01f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
             Assert.That(a.PedalHingesStable,Is.True);
+            Assert.That(a.BrakeShadowAlpha,Is.Zero);Assert.That(a.GasShadowAlpha,Is.EqualTo(.28f).Within(.01f));
             Capture("M94bBrakePressed");
             float pressedTravel=a.BrakePadTravel;a.SetPedals(0,0);a.Advance(.02f);
             Assert.That(a.BrakePadTravel,Is.GreaterThan(0).And.LessThan(pressedTravel));
             for(int i=0;i<29;i++)a.Advance(.02f);
-            Assert.That(a.BrakePadTravel,Is.LessThan(.01f));Assert.That(a.PedalHingesStable,Is.True);
+            Assert.That(a.BrakePadTravel,Is.LessThan(.01f));Assert.That(a.PedalHingesStable,Is.True);Assert.That(a.BrakeShadowAlpha,Is.EqualTo(.28f).Within(.01f));
             bool red=false,blue=false;
             for(int i=0;i<30;i++){a.Advance(.1f);red|=!a.Fleet.ServiceLightBlue;blue|=a.Fleet.ServiceLightBlue;}
             Assert.That(red&&blue,Is.True);
@@ -269,6 +272,31 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(mid,Is.True);Assert.That(a.ActiveRegion,Is.EqualTo(route[k+1]));Assert.That(a.Speed,Is.GreaterThan(0));
                 if(k==1)Capture("M10Mountain");
             }
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
+    [Test] public void WheelStudioChoicesAndFixedReflection()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.WheelOptionCount,Is.EqualTo(11));
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            string[] names={"turbo","rally","mesh","trail","aero","royal"};
+            for(int i=0;i<names.Length;i++){
+                Assert.That(a.SelectWheel(i+5),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("wheel-studio-"+names[i]));Assert.That(a.Fleet.WheelShineStationary,Is.True);
+                Capture("M11Wheel"+i);
+            }
+            a.CycleWheel();Assert.That(a.WheelChoice,Is.Zero);
+            Assert.That(a.SelectWheel(6),Is.True);int original=a.Fleet.SelectedIndex;
+            Assert.That(a.SelectVehicle((original+1)%a.Fleet.Count),Is.True);Assert.That(a.WheelChoice,Is.Zero);
+            Assert.That(a.SelectVehicle(original),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(6));
+            a.Fleet.SetWheelAngle(95);Assert.That(a.Fleet.WheelShineStationary,Is.True);Capture("M11WheelRotated");
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
+            for(int i=0;i<160;i++){a.Advance(.05f);Assert.That(a.Fleet.WheelShineStationary,Is.True);}
+            Assert.That(a.WheelChoice,Is.EqualTo(6));Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("wheel-studio-rally"));
+            Assert.That(a.SelectWheel(0),Is.False);Capture("M11Ride");
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
 }

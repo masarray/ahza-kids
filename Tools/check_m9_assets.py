@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==75 and m["locale"]=="id-ID"
+assert len(m["assets"])==86 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -94,4 +94,16 @@ if "--native" in sys.argv:
     for n in ("M10Mountain",*(f"M10Transition{k}" for k in range(4))):
         im=Image.open(out/(n+".png")).convert("RGB")
         assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
-print("M9/M10 exact-source and world asset gates PASS")
+    for n in ("M11WheelRotated","M11Ride",*(f"M11Wheel{k}" for k in range(6))):
+        im=Image.open(out/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
+# Contact bases contain only the lower lever/label; no baked silhouette above y132.
+for kind in ("gas","brake"):
+    base=Image.open(root/("contact-"+kind+"-base.png")).convert("RGBA")
+    assert base.crop((0,0,200,130)).getchannel("A").getbbox() is None,kind
+    face=Image.open(root/("contact-"+kind+"-face.png")).convert("RGBA")
+    assert face.getchannel("A").getbbox()[3]<=149,kind
+for kind in ("turbo","rally","mesh","trail","aero","royal","shine"):
+    im=Image.open(root/("wheel-studio-"+kind+".png")).convert("RGBA")
+    assert im.getpixel((0,0))[3]==0,kind
+print("M9/M10/M11 exact-source and world asset gates PASS")

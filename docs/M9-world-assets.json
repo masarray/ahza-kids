@@ -603,6 +603,83 @@
       "width": 1600,
       "height": 900,
       "sha": "f57923a682b7971a33cd96f8fb31e71b5946b040"
+    },
+    {
+      "key": "contact-brake-base",
+      "node": "74:6243",
+      "width": 200,
+      "height": 190,
+      "sha": "03a434f0797fdeea10f84473642dd586971861d5"
+    },
+    {
+      "key": "contact-brake-face",
+      "node": "74:6251",
+      "width": 200,
+      "height": 190,
+      "sha": "03d256dd8084eaccdcf7a7d566715d24249691f2"
+    },
+    {
+      "key": "contact-gas-base",
+      "node": "74:6344",
+      "width": 200,
+      "height": 190,
+      "sha": "355af18aeb205fd8a05131a55c446bf35ff1d96a"
+    },
+    {
+      "key": "contact-gas-face",
+      "node": "74:6352",
+      "width": 200,
+      "height": 190,
+      "sha": "39237b89f1792fa9575b6b7b05a10a31df208a7d"
+    },
+    {
+      "key": "wheel-studio-turbo",
+      "node": "74:6518",
+      "width": 256,
+      "height": 256,
+      "sha": "841162874b7f8f8d78def8c2fbedc42aa11cf942"
+    },
+    {
+      "key": "wheel-studio-rally",
+      "node": "74:6582",
+      "width": 256,
+      "height": 256,
+      "sha": "90dc13e6bc2204cbd51cdf9b541a3bfbb139ee4d"
+    },
+    {
+      "key": "wheel-studio-mesh",
+      "node": "74:6655",
+      "width": 256,
+      "height": 256,
+      "sha": "7e3af9a094f4bd32ae6c84811a3a564ceb5c8cb1"
+    },
+    {
+      "key": "wheel-studio-trail",
+      "node": "74:6740",
+      "width": 256,
+      "height": 256,
+      "sha": "bb505c9bbf09abbe9795eb3a277434b90f504d5d"
+    },
+    {
+      "key": "wheel-studio-aero",
+      "node": "74:6795",
+      "width": 256,
+      "height": 256,
+      "sha": "566d4dbc94ef7ddf05ec04b8b4a2c7b76f6c0346"
+    },
+    {
+      "key": "wheel-studio-royal",
+      "node": "74:6853",
+      "width": 256,
+      "height": 256,
+      "sha": "b51d5c6b2b6c25e2e0bfbc36948c3628610708df"
+    },
+    {
+      "key": "wheel-studio-shine",
+      "node": "74:6932",
+      "width": 256,
+      "height": 256,
+      "sha": "6df1d77a5648ab1b8f0d04d424f42c410d9dbf36"
     }
   ],
   "locale": "id-ID",
@@ -632,5 +709,9 @@
   "livingWorldReview": {
     "node": "70:6148",
     "version": "2432049181175623169"
+  },
+  "wheelStudioReview": {
+    "node": "74:6240",
+    "version": "2432054978341442832"
   }
 }
