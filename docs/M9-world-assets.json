@@ -589,6 +589,20 @@
       "width": 200,
       "height": 190,
       "sha": "796c40d9c622fd515c5570a48ee95b649c115e80"
+    },
+    {
+      "key": "mountain-far",
+      "node": "70:6152",
+      "width": 1600,
+      "height": 900,
+      "sha": "9770a8669d9394ffd84285712ca5e9bea68931ed"
+    },
+    {
+      "key": "mountain-middle",
+      "node": "70:6176",
+      "width": 1600,
+      "height": 900,
+      "sha": "f57923a682b7971a33cd96f8fb31e71b5946b040"
     }
   ],
   "locale": "id-ID",
@@ -614,5 +628,9 @@
   "alloyPedalReview": {
     "node": "68:6148",
     "version": "2432041488901219293"
+  },
+  "livingWorldReview": {
+    "node": "70:6148",
+    "version": "2432049181175623169"
   }
 }

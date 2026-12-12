@@ -222,11 +222,11 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.AlloyPedalArt&&a.PedalHingesStable,Is.True);
             Capture("M94bPedalsIdle");
             a.SetPedals(1,0);for(int i=0;i<12;i++)a.Advance(.02f);
-            Assert.That(a.GasPadTravel,Is.GreaterThan(.20f));Assert.That(a.BrakePadTravel,Is.Zero.Within(.001f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
+            Assert.That(a.GasPadTravel,Is.GreaterThan(.16f));Assert.That(a.BrakePadTravel,Is.Zero.Within(.001f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
             Assert.That(a.PedalHingesStable,Is.True);
             Capture("M94bGasPressed");
             a.SetPedals(0,1);for(int i=0;i<30;i++)a.Advance(.02f);
-            Assert.That(a.BrakePadTravel,Is.GreaterThan(.20f));Assert.That(a.GasPadTravel,Is.LessThan(.01f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
+            Assert.That(a.BrakePadTravel,Is.GreaterThan(.16f));Assert.That(a.GasPadTravel,Is.LessThan(.01f));Assert.That(a.PedalHousingStable&&a.PedalsVisible,Is.True);
             Assert.That(a.PedalHingesStable,Is.True);
             Capture("M94bBrakePressed");
             float pressedTravel=a.BrakePadTravel;a.SetPedals(0,0);a.Advance(.02f);
@@ -237,6 +237,38 @@ public sealed partial class BrightPlayAdmissionTests
             for(int i=0;i<30;i++){a.Advance(.1f);red|=!a.Fleet.ServiceLightBlue;blue|=a.Fleet.ServiceLightBlue;}
             Assert.That(red&&blue,Is.True);
             a.Enter(FleetAdventure.Stage.Garage);Assert.That(a.PedalFacesVisible,Is.False);
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
+    [Test] public void SeamlessLivingWorldRouteContinuity()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);a.Next();a.Paint(4);var coat=(Color32)a.Fleet.Body.color;
+            a.Next();Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.RouteRegionCount,Is.EqualTo(4));
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            a.SetPedals(1,0);
+            int[] route={1,0,3,2,1};
+            for(int k=0;k<4;k++){
+                Assert.That(a.ActiveRegion,Is.EqualTo(route[k]));
+                bool mid=false;
+                for(int i=0;i<400&&a.ActiveRegion==route[k];i++){
+                    double before=a.Distance;a.Advance(.1f);
+                    Assert.That(a.Distance,Is.GreaterThanOrEqualTo(before));Assert.That(a.RoadTileSpacing,Is.EqualTo(16).Within(.001f));
+                    Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
+                    if(!mid&&a.RouteBlend>.4f&&a.RouteBlend<.7f){
+                        mid=true;Capture("M10Transition"+k);
+                        if(k==0){a.SetPedals(0,1);for(int j=0;j<30;j++)a.Advance(.1f);
+                            float blend=a.RouteBlend;double stopped=a.Distance;
+                            for(int j=0;j<10;j++)a.Advance(.1f);
+                            Assert.That(a.Distance,Is.EqualTo(stopped));Assert.That(a.RouteBlend,Is.EqualTo(blend));a.SetPedals(1,0);}
+                    }
+                }
+                Assert.That(mid,Is.True);Assert.That(a.ActiveRegion,Is.EqualTo(route[k+1]));Assert.That(a.Speed,Is.GreaterThan(0));
+                if(k==1)Capture("M10Mountain");
+            }
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
 }

@@ -51,6 +51,8 @@ namespace AhzaKids
             }
             for(int tile=0;tile<2;tile++)for(int i=count;i<4;i++)pivots[tile,i].gameObject.SetActive(false);
         }
+        public void SetTint(Color color)
+        {for(int tile=0;tile<2;tile++)for(int i=0;i<count;i++)renderers[tile,i].color=color;}
         public void Advance(float clock)
         {
             for(int i=0;i<count;i++){

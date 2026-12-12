@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==73 and m["locale"]=="id-ID"
+assert len(m["assets"])==75 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -91,4 +91,7 @@ if "--native" in sys.argv:
     for n,roi in (("M94bGasPressed",(1350,640,1570,890)),("M94bBrakePressed",(1100,640,1340,890))):
         pressed=Image.open(out/(n+".png")).convert("RGB")
         assert ImageChops.difference(idle.crop(roi),pressed.crop(roi)).getbbox(),n
-print("M9 exact-source and world asset gates PASS")
+    for n in ("M10Mountain",*(f"M10Transition{k}" for k in range(4))):
+        im=Image.open(out/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
+print("M9/M10 exact-source and world asset gates PASS")

@@ -22,6 +22,20 @@ namespace AhzaKids
         sealed class State { public int wheel,sticker,upgrade; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance; }
         readonly List<Control> controls=new List<Control>(28);
         readonly Strip[] strips=new Strip[3];
+        readonly Strip[] incomingStrips=new Strip[2];
+        FleetSceneryMotion incomingScenery;
+        static readonly int[] RouteOrder={1,0,3,2};
+        const float RegionDistance=Period*3,TransitionDistance=36f;
+        int routeIndex;float regionDistance,routeBlend;bool routeTransition;
+        public int ActiveRegion=>RouteOrder[routeIndex];
+        public int IncomingRegion=>RouteOrder[(routeIndex+1)%RouteOrder.Length];
+        public float RouteBlend=>routeBlend;
+        public float RegionDistanceTravelled=>regionDistance;
+        public int RouteRegionCount=>RouteOrder.Length;
+        public const float PedalCompression=.18f,PedalTopNarrowing=.14f;
+        Material pedalMaterial;
+        MaterialPropertyBlock pedalProperties;
+        static readonly int PressId=Shader.PropertyToID("_Press");
         State[] states;
         FleetVehicleView fleet;
         Transform outdoor,garage,map;
@@ -50,7 +64,7 @@ namespace AhzaKids
         float gasInput,brakeInput,hornCooldown,enginePitch=.65f;
         int gasFinger=-1,brakeFinger=-1,mousePedal,selectedWorld,hornCount;
         public int SelectedWorld=>selectedWorld;
-        public int WorldCount=>worlds?.Length??0;
+        public int WorldCount=>destinationCards?.Length??0;
         public float GasInput=>gasInput;
         public float BrakeInput=>brakeInput;
         public float EnginePitch=>enginePitch;
@@ -137,7 +151,7 @@ namespace AhzaKids
             foreach(var s in new[]{sky,far,middle,road,mudArt,rampArt,go,stop,gasPad,brakePad,beep,pothole,night})if(!s)return false;
             view.orthographic=true;view.orthographicSize=4.5f;view.aspect=16f/9;view.transform.position=new Vector3(0,0,-10);
             outdoor=Group("Driving World");garage=Group("Fleet Garage");map=Group("Choose destination");
-            worlds=new[]{new[]{far,middle,road},new[]{NewArt("city-far"),NewArt("city-middle"),road},new[]{NewArt("coast-far"),NewArt("coast-base"),road}};
+            worlds=new[]{new[]{far,middle,road},new[]{NewArt("city-far"),NewArt("city-middle"),road},new[]{NewArt("coast-far"),NewArt("coast-base"),road},new[]{NewArt("mountain-far"),NewArt("mountain-middle"),road}};
             foreach(var w in worlds)foreach(var s in w)if(!s)return false;
             var choices=new[]{NewArt("choose-meadow"),NewArt("choose-city"),NewArt("choose-coast")};foreach(var s in choices)if(!s)return false;destinationCards=choices;
             var heading=NewArt("destination-heading");if(!heading)return false;
@@ -150,7 +164,10 @@ namespace AhzaKids
                 int order=-90+i*10;
                 strips[i]=new Strip{a=Layer(outdoor,"Strip "+i+" A",tiles[i],order,Vector3.zero,Tile),b=Layer(outdoor,"Strip "+i+" B",tiles[i],order,new Vector3(Tile,0,0),Tile),ratio=rates[i]};
             }
-            scenery=FleetSceneryMotion.Create(strips[1].a,strips[1].b);if(scenery==null)return false;scenery.Select(0);
+            scenery=FleetSceneryMotion.Create(strips[1].a,strips[1].b);if(scenery==null)return false;
+            for(int i=0;i<2;i++){int order=strips[i].a.sortingOrder+2;incomingStrips[i]=new Strip{a=Layer(outdoor,"Incoming strip "+i+" A",tiles[i],order,Vector3.zero,Tile),b=Layer(outdoor,"Incoming strip "+i+" B",tiles[i],order,new Vector3(Tile,0,0),Tile),ratio=rates[i]};}
+            incomingScenery=FleetSceneryMotion.Create(incomingStrips[1].a,incomingStrips[1].b);if(incomingScenery==null)return false;
+            ResetRoute(0);
             mud=Layer(outdoor,"Mud puddle",mudArt,-20,Vector3.zero,3.06f);
             ramp=Layer(outdoor,"Ramp",rampArt,-19,Vector3.zero,RampWidth);
             potholeA=Layer(outdoor,"Jalan berlubang A",pothole,-21,Vector3.zero,1.8f);
@@ -199,6 +216,8 @@ namespace AhzaKids
             gasScale=gasPedal.transform.localScale;brakeScale=brakePedal.transform.localScale;
             gasFace=Layer(gasPedal.transform,"Gas hinged pad",gasPad,311,Vector3.zero,gasPad.bounds.size.x);
             brakeFace=Layer(brakePedal.transform,"Brake hinged pad",brakePad,311,Vector3.zero,brakePad.bounds.size.x);
+            var pedalShader=Resources.Load<Shader>("AhzaWorldV2/PedalPerspective");if(!pedalShader||!pedalShader.isSupported)return false;
+            pedalMaterial=new Material(pedalShader){name="Pedal perspective runtime"};pedalProperties=new MaterialPropertyBlock();gasFace.sharedMaterial=brakeFace.sharedMaterial=pedalMaterial;
             Button("Horn",beep,-6.69f,-3.42f,1.22f,ride,Honk);
             for(int i=0;i<choices.Length;i++){int choice=i;Button("Destination "+i,choices[i],(i-1)*5.1f,0,4.8f,world,()=>ChooseWorld(choice));}
             worldButton=Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
@@ -242,8 +261,8 @@ namespace AhzaKids
         public bool ChooseWorld(int i)
         {
             if(!ready||Mode!=Stage.WorldSelect||i<0||i>=WorldCount)return false;
-            selectedWorld=i;worldButton.sprite=destinationCards[i];phase=0;scenery.Select(i);
-            for(int j=0;j<strips.Length;j++){strips[j].a.sprite=strips[j].b.sprite=worlds[i][j];strips[j].offset=0;}
+            selectedWorld=i;worldButton.sprite=destinationCards[i];phase=0;ResetRoute(i);
+            for(int j=0;j<strips.Length;j++)strips[j].offset=0;
             Enter(Stage.Ride);return true;
         }
         public void Enter(Stage stage)
@@ -288,23 +307,47 @@ namespace AhzaKids
         public void SetRunning(bool value)=>SetPedals(value?1:0,value?0:1);
         // Lower hinge at registered artwork y=147 px (centered 190 px / 100 PPU => -.52).
         // Vertical foreshortening and subtle lateral perspective affect only the pad, not touch geometry.
-        static void PosePedal(SpriteRenderer face,float travel)
+        void PosePedal(SpriteRenderer face,float travel)
         {
-            if(!face)return;float squeeze=.24f*Mathf.Clamp01(travel);
-            face.transform.localScale=new Vector3(1-.08f*squeeze,1-squeeze,1);
+            if(!face)return;travel=Mathf.Clamp01(travel);float squeeze=PedalCompression*travel;
+            face.transform.localScale=new Vector3(1,1-squeeze,1);
             face.transform.localPosition=new Vector3(0,-.52f*squeeze,0);
-            face.color=Color.Lerp(Color.white,new Color(.88f,.91f,.95f,1),Mathf.Clamp01(travel));
+            face.color=Color.Lerp(Color.white,new Color(.93f,.95f,.98f,1),travel);
+            if(pedalProperties!=null){pedalProperties.Clear();pedalProperties.SetFloat(PressId,travel);face.SetPropertyBlock(pedalProperties);}
         }
         public void ResetPedals(){gasFinger=brakeFinger=-1;mousePedal=0;gasInput=brakeInput=pedalGasVisual=pedalBrakeVisual=0;PosePedal(gasFace,0);PosePedal(brakeFace,0);}
         public void Honk(){if(!ready||Mode!=Stage.Ride||hornCooldown>0)return;hornCooldown=.25f;honkMotion=.36f;hornCount++;if(Application.isPlaying){horn.pitch=fleet.SelectedId=="fire"||fleet.SelectedId=="garbage"?.78f:1f;horn.Stop();horn.PlayOneShot(hornClip);}feedback.Emit(driver.Root.position,new Color32(255,228,120,255),1);}
         static float Relative(float at,float now)=>Mathf.Repeat(at-now+Period*.5f,Period)-Period*.5f;
         static bool Crosses(float before,float advance,float at){float d=Mathf.Repeat(at-before,Period);return d>0&&d<=advance;}
+        void BindRegion(Strip[] target,FleetSceneryMotion trees,int world)
+        {for(int i=0;i<2;i++)target[i].a.sprite=target[i].b.sprite=worlds[world][i];trees.Select(world);}
+        void ResetRoute(int world)
+        {
+            routeIndex=Array.IndexOf(RouteOrder,world);regionDistance=routeBlend=0;routeTransition=false;
+            BindRegion(strips,scenery,world);incomingScenery.Select(-1);
+            foreach(var strip in incomingStrips)strip.a.enabled=strip.b.enabled=false;
+        }
+        void AdvanceRoute(float step)
+        {
+            regionDistance+=step;
+            if(regionDistance>=RegionDistance){
+                regionDistance-=RegionDistance;routeIndex=(routeIndex+1)%RouteOrder.Length;routeBlend=0;routeTransition=false;
+                BindRegion(strips,scenery,ActiveRegion);incomingScenery.Select(-1);
+                foreach(var strip in incomingStrips)strip.a.enabled=strip.b.enabled=false;
+            }
+            if(regionDistance>=RegionDistance-TransitionDistance){
+                if(!routeTransition){routeTransition=true;BindRegion(incomingStrips,incomingScenery,IncomingRegion);foreach(var strip in incomingStrips)strip.a.enabled=strip.b.enabled=true;}
+                routeBlend=Mathf.SmoothStep(0,1,(regionDistance-(RegionDistance-TransitionDistance))/TransitionDistance);
+            }
+        }
+        static void TintStrip(Strip strip,Color color){strip.a.color=strip.b.color=color;}
         void UpdateWorld()
         {
             foreach(var strip in strips){
                 strip.a.transform.localPosition=new Vector3(-strip.offset,0,0);
                 strip.b.transform.localPosition=new Vector3(Tile-strip.offset,0,0);
             }
+            for(int i=0;i<2;i++){incomingStrips[i].a.transform.localPosition=strips[i].a.transform.localPosition;incomingStrips[i].b.transform.localPosition=strips[i].b.transform.localPosition;}
             mud.transform.localPosition=new Vector3(CarX+Relative(MudAt,phase),Ground+.10f,0);
             ramp.transform.localPosition=new Vector3(CarX+Relative(RampAt,phase),Ground+.39f,0);
             potholeA.transform.localPosition=new Vector3(CarX+Relative(PotholeA,phase),Ground+.025f,0);
@@ -353,6 +396,9 @@ namespace AhzaKids
             nightSky.color=new Color(1,1,1,nightAmount);
             Color tone=Color.Lerp(Color.white,new Color(.49f,.58f,.79f,1),nightAmount);
             foreach(var sr in worldLighting)if(sr!=daySky&&sr!=nightSky)sr.color=tone;
+            Color outgoing=tone,incoming=tone;outgoing.a=1-routeBlend;incoming.a=routeBlend;
+            for(int i=0;i<2;i++){TintStrip(strips[i],outgoing);TintStrip(incomingStrips[i],incoming);}
+            scenery.SetTint(outgoing);incomingScenery.SetTint(incoming);
         }
         public void Advance(float dt)
         {
@@ -370,14 +416,15 @@ namespace AhzaKids
             float response=1-Mathf.Exp(-32*dt);
             pedalGasVisual=Mathf.Lerp(pedalGasVisual,gasInput,gasInput>pedalGasVisual?response:1-Mathf.Exp(-12*dt));pedalBrakeVisual=Mathf.Lerp(pedalBrakeVisual,brakeInput,brakeInput>pedalBrakeVisual?response:1-Mathf.Exp(-12*dt));
             PosePedal(gasFace,pedalGasVisual);PosePedal(brakeFace,pedalBrakeVisual);
-            scenery.Advance(motionClock);
+            scenery.Advance(motionClock);incomingScenery.Advance(motionClock);
             hornCooldown=Mathf.Max(0,hornCooldown-dt);
-            rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);ApplyLighting();
+            rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);
             float priorSpeed=speed;
             float acceleration=brakeInput>0?-16f*brakeInput:gasInput>0?Mathf.Lerp(15f,5.5f,speed/MaxSpeed)*gasInput:-.62f;
             speed=Mathf.Clamp(speed+acceleration*dt,0,MaxSpeed);
             float step=(priorSpeed+speed)*.5f*dt,old=phase;distance+=step;phase+=step;
             if(phase>=Period){phase-=Period;laps++;}
+            AdvanceRoute(step);ApplyLighting();
             var care=states[fleet.SelectedIndex];
             care.dustDistance+=step;
             if(care.dustDistance>=DustInterval){
@@ -522,7 +569,7 @@ namespace AhzaKids
         }
         void OnDestroy()
         {
-            shine?.Dispose();
+            shine?.Dispose();BrightPlayPaint.Release(pedalMaterial);
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
             foam?.Dispose();washEffects?.Dispose();feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }
