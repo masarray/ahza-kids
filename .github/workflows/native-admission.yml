@@ -68,7 +68,7 @@ jobs:
             unity-test-results/
             Qualification/out/
   android:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1'
     needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 45

@@ -24,7 +24,8 @@ namespace AhzaKids
         FleetVehicleView fleet;
         Transform outdoor,garage,map;
         Sprite[][] worlds;
-        SpriteRenderer gasPedal,brakePedal;
+        SpriteRenderer gasPedal,brakePedal,worldButton;
+        Sprite[] destinationCards;
         Vector3 gasScale,brakeScale;
         float gasInput,brakeInput,hornCooldown,enginePitch=.65f;
         int gasFinger=-1,brakeFinger=-1,mousePedal,selectedWorld,hornCount;
@@ -91,8 +92,10 @@ namespace AhzaKids
             outdoor=Group("Driving World");garage=Group("Fleet Garage");map=Group("Choose destination");
             worlds=new[]{new[]{far,middle,road},new[]{NewArt("city-far"),NewArt("city-middle"),road},new[]{NewArt("coast-far"),NewArt("coast-middle"),road}};
             foreach(var w in worlds)foreach(var s in w)if(!s)return false;
-            var choices=new[]{NewArt("choose-meadow"),NewArt("choose-city"),NewArt("choose-coast")};foreach(var s in choices)if(!s)return false;
+            var choices=new[]{NewArt("choose-meadow"),NewArt("choose-city"),NewArt("choose-coast")};foreach(var s in choices)if(!s)return false;destinationCards=choices;
+            var heading=NewArt("destination-heading");if(!heading)return false;
             Layer(map,"Destination sky",sky,-100,Vector3.zero,Tile);
+            Layer(map,"Destination heading",heading,300,new Vector3(0,2.67f,0),8.5f);
             Layer(outdoor,"Sky",sky,-100,Vector3.zero,Tile);
             var tiles=new[]{far,middle,road};var rates=new[]{.18f,.50f,1f};
             for(int i=0;i<3;i++){
@@ -129,7 +132,7 @@ namespace AhzaKids
             gasScale=gasPedal.transform.localScale;brakeScale=brakePedal.transform.localScale;
             Button("Horn",beep,-6.69f,-3.42f,1.22f,ride,Honk);
             for(int i=0;i<choices.Length;i++){int choice=i;Button("Destination "+i,choices[i],(i-1)*5.1f,0,4.8f,world,()=>ChooseWorld(choice));}
-            Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
+            worldButton=Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
             ready=true;Enter(Stage.Select);return true;
         }
         void Start(){if(!Initialize())Debug.LogError("Fleet adventure registration failed",this);}
@@ -169,7 +172,7 @@ namespace AhzaKids
         public bool ChooseWorld(int i)
         {
             if(!ready||Mode!=Stage.WorldSelect||i<0||i>=WorldCount)return false;
-            selectedWorld=i;phase=0;
+            selectedWorld=i;worldButton.sprite=destinationCards[i];phase=0;
             for(int j=0;j<strips.Length;j++){strips[j].a.sprite=strips[j].b.sprite=worlds[i][j];strips[j].offset=0;}
             Enter(Stage.Ride);return true;
         }

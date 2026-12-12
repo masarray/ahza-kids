@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==15
+assert len(m["assets"])==16
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p

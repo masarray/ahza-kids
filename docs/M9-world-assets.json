@@ -45,7 +45,7 @@
       "node": "38:2688",
       "width": 156,
       "height": 116,
-      "sha": "7a63cb3572330b99a64b87cc31b7245d6920d6a7"
+      "sha": "454ce355f9761562631cf72d79219a0da2767606"
     },
     {
       "key": "driver-happy",
@@ -109,6 +109,13 @@
       "width": 480,
       "height": 300,
       "sha": "0b1254942b90c7583c18ddb142d3a6602a23eea1"
+    },
+    {
+      "key": "destination-heading",
+      "node": "43:4153",
+      "width": 850,
+      "height": 90,
+      "sha": "25ed9d7d21f481c7eabecfcb1fa8cb6a3a0e9ef6"
     }
   ]
 }
