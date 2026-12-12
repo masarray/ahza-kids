@@ -102,6 +102,9 @@ jobs:
           androidVersionCode: 25
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
+        env:
+          FIELD_EXPECTED_VERSION: '0.14.4'
+          FIELD_EXPECTED_CODE: '25'
         run: |
           sudo chown -R "$(id -u):$(id -g)" build
           python3 Tools/verify_field_apk.py

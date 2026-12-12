@@ -285,13 +285,13 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.WheelOptionCount,Is.EqualTo(11));Assert.That(a.GarageWorkshopVisible,Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Assert.That(a.PaintOptionCount,Is.EqualTo(18));Assert.That(a.transform.Find("Garage option 0 0").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("garage-circle"));Assert.That(a.VisibleGarageChoices,Is.EqualTo(18));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageColor");
             a.Paint(17);Assert.That(a.SelectGarageCategory(1),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(11));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageWheel");
             Assert.That(a.SelectGarageCategory(2),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(5));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageSticker");Assert.That(a.SelectSticker(1),Is.False);
             Assert.That(a.SelectGarageCategory(1),Is.True);
-            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
-            Directory.CreateDirectory("Qualification/out");
-            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             string[] names={"turbo","rally","mesh","trail","aero","royal"};
             for(int i=0;i<names.Length;i++){
                 Assert.That(a.SelectWheel(i+5),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("wheel-studio-"+names[i]));Assert.That(a.Fleet.WheelShineStationary,Is.True);
