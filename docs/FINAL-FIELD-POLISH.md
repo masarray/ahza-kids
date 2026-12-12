@@ -13,3 +13,7 @@ First 0.14.1 candidate fe6ed918 failed CS0111 (duplicate OnApplicationPause); re
 ## Clothing fit correction
 
 Redraw all nine standing garment sprites to the fixed body registration, with common collar and shoulder geometry, waist overlap, ankle registration and symmetric ground-level soles. Figma fit review 84:6510 (three matching and one mixed outfit), version 2432075680593880634. Preserve character, pose, 8 slots, room, persistence and cabin rig. Runtime cropped icons updated. Prior candidate d20651c1 failed CS0246 because the script meta GUID was 33 characters; corrected to 32 and add offline checks for GUID format and garment footprint/coverage. Physical acceptance still required; do not infer native success from Figma.
+
+## Final sleeve and wearing fit
+
+Three sleeves retargeted to the arm silhouette with integrated curved cuff bands and exposed paws. Head and accessory layers centered 4 px left of the previous registration; runtime uses the same origin. Existing trousers, shoes, character identity, cabin rig and persistence preserved. Figma 84:6510 visually reviewed three wearing sets and one mixed set, version 2432073056380901847. Offline cuff/paw pixel probes and existing native wardrobe test extended with mixed outfits/capture; no new mandatory test count. Previous f561768f offline and native passed, Android building at review. Latest exact-source Android build and physical acceptance remain required.

@@ -791,7 +791,7 @@
       "node": "81:6429",
       "width": 960,
       "height": 960,
-      "sha": "cec55b54b1019a3beebf441399373a7111f83824"
+      "sha": "3086dce47cbc34d9e7a8c089bf4c7cec725f5966"
     },
     {
       "key": "standing-wardrobe-room",
@@ -848,6 +848,6 @@
   "standingWardrobeReview": {
     "node": "81:6548",
     "fitReview": "84:6510",
-    "version": "2432075680593880634"
+    "version": "2432073056380901847"
   }
 }

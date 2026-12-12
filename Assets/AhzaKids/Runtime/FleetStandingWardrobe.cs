@@ -29,7 +29,8 @@ namespace AhzaKids
             parts[6]=Part(Root,"Celana",null,1,Vector3.zero);
             parts[0]=Part(Root,"Baju",null,2,Vector3.zero);
             parts[7]=Part(Root,"Sepatu",null,3,Vector3.zero);
-            var p=new Vector3(0,.14f,0);var faceOrigin=new Vector3(.16f,.50f,0);
+            // Figma 240x320 cell: 240x220 head canvas at (12,0); neck at (120,146).
+            var p=new Vector3(0,.14f,0);var faceOrigin=new Vector3(.12f,.50f,0);
             head=Joint(Root,"Standing head pivot",p);
             parts[4]=Part(head,"Ekspresi",happy,4,faceOrigin-p,2);
             parts[1]=Part(head,"Topi",null,5,faceOrigin-p,2);

@@ -119,7 +119,7 @@ for row in range(4):
     for col in range(6):
         assert atlas.crop((col*120,row*110,(col+1)*120,(row+1)*110)).getchannel("A").getbbox(),(row,col)
 if len(sys.argv)>1:
-    for n in ("M13WardrobeDefault","M13Wardrobe1","M13Wardrobe2","M13Wardrobe3","M13WardrobeRide"):
+    for n in ("M13WardrobeDefault","M13Wardrobe1","M13Wardrobe2","M13Wardrobe3","M13WardrobeRide","M14WardrobeMixed"):
         im=Image.open(out/(n+".png")).convert("RGB")
         assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
 for key in ("wash-v2-bubble","wash-v2-jet","wash-v2-drop","wash-v2-shine"):
@@ -145,6 +145,9 @@ for row in range(3):
         assert bbox and bbox[0]>=region[0] and bbox[1]>=region[1] and bbox[2]<=region[2] and bbox[3]<=region[3],(row,col,bbox)
         if col==1:
             assert cell.getpixel((120,190))[3]>200 and cell.getpixel((120,235))[3]>128,(row,col)
+            # Both sleeve ends cover the arm through the cuff; paws remain uncovered.
+            assert all(cell.getpixel(pt)[3]>200 for pt in ((50,165),(190,165),(45,184),(195,184))),(row,col)
+            assert all(cell.getpixel(pt)[3]<32 for pt in ((35,203),(205,203))),(row,col)
         if col==2:
             assert all(cell.getpixel(pt)[3]>200 for pt in ((91,266),(149,266))),(row,col)
         if col==3:

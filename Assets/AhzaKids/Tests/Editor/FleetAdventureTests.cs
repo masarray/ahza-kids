@@ -346,6 +346,15 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
                 Capture("M13Wardrobe"+variant);
             }
+            // Mixed outfit uses identical registration; exercise all three top variants
+            // against independently selected trousers, shoes and wearing layers.
+            for(int variant=1;variant<=3;variant++){
+                for(int slot=0;slot<a.WardrobeSlotCount;slot++)
+                    Assert.That(a.TryDressWardrobe(slot,(variant+slot-1)%3+1,a.WardrobeTarget(slot)),Is.True);
+                a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);
+                if(variant==2)Capture("M14WardrobeMixed");
+            }
+            for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.SetWardrobe(slot,3),Is.True);
             Assert.That(a.TryDressWardrobe(7,1,a.WardrobeTarget(1)),Is.False);Assert.That(a.WardrobeChoice(7),Is.EqualTo(3));
             a.CycleWardrobe(1,1);Assert.That(a.WardrobeChoice(1),Is.Zero);Assert.That(a.DriverAccessoryCount,Is.EqualTo(3));a.CycleWardrobe(1,-1);Assert.That(a.WardrobeChoice(1),Is.EqualTo(3));
             Assert.That(a.SetWardrobe(-1,1),Is.False);Assert.That(a.SetWardrobe(0,4),Is.False);
