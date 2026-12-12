@@ -145,7 +145,9 @@ namespace AhzaKids.Editor
         public static void CaptureNative() => CaptureScene(false,false);
         public static void CaptureMotion() => CaptureScene(true,false);
         public static void CaptureGameplay() => CaptureScene(false,true);
-        static void CaptureScene(bool animated,bool gameplay)
+        public static void CaptureWash() => CaptureScene(false,true,true);
+        public static void CaptureFinish() => CaptureScene(false,true,false,true);
+        static void CaptureScene(bool animated,bool gameplay,bool wash=false,bool finish=false)
         {
             ValidateCommitted();
             Require(SystemInfo.graphicsDeviceType!=UnityEngine.Rendering.GraphicsDeviceType.Null,"Native render requires a graphics device");
@@ -154,13 +156,14 @@ namespace AhzaKids.Editor
             if(gameplay)
             {
                 var g=root.GetComponent<AhzaKids.BrightPlayGarage>();Require(g.Initialize(),"Gameplay init failed");
-                g.SelectColor(0);g.SelectTool(1);
-                for(int y=55;y<=145;y+=16)for(int x=150;x<690;x+=12)g.PaintStroke(g.PaintPixelWorld(x-8,y),g.PaintPixelWorld(x,y));
-                Require(g.PaintedPixels>1000&&g.PaintMaskIntegrity(),"Gameplay paint proof failed");
-                g.FlushPaint();g.ReplaceWheels(2);g.SetSticker(1);g.ToggleUpgrade(0);g.ToggleUpgrade(1);
-                for(int i=0;i<6;i++)g.AdvanceFeedback(1f/60f);
+                g.SelectColor(finish?5:0);g.SelectTool(1);
+                g.ApplySelectedColor();for(int i=0;i<40;i++)g.AdvanceFeedback(1f/60f);
+                Require(g.PaintedPixels==g.PaintCapacity&&g.PaintCapacity>100000&&g.PaintSettled&&g.PaintMaskIntegrity(),"Whole-body finish proof failed");
+                g.FlushPaint();if(!finish){g.ReplaceWheels(2);g.SetSticker(1);g.ToggleUpgrade(0);g.ToggleUpgrade(1);}
+                for(int i=0;i<(finish?40:6);i++)g.AdvanceFeedback(1f/60f);
                 Debug.Log("M4.3 paint pixels "+g.PaintedPixels+", feedback events "+g.FeedbackCount+", particles "+g.ActiveParticles);
             }
+            if(wash){var g=root.GetComponent<AhzaKids.BrightPlayGarage>();g.SetMode(AhzaKids.BrightPlayGarage.Department.Wash);Require(g.DirtPixels>1000&&g.DirtMaskIntegrity(),"Wash dirt missing");}
             if(animated)
             {
                 var motion=root.AddComponent<AhzaKids.BrightPlayMotion>();
@@ -181,12 +184,21 @@ namespace AhzaKids.Editor
                 Require(rt.Create(),"Cannot allocate native render target");
                 cam.targetTexture=rt;cam.Render();RenderTexture.active=rt;
                 tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();
-                Directory.CreateDirectory("Qualification/out");File.WriteAllBytes(gameplay?"Qualification/out/GameplayPose.png":animated?"Qualification/out/MotionPose.png":"Qualification/out/UnityRest.png",tex.EncodeToPNG());
+                Directory.CreateDirectory("Qualification/out");File.WriteAllBytes(finish?"Qualification/out/FinishViolet.png":wash?"Qualification/out/WashDirty.png":gameplay?"Qualification/out/GameplayPose.png":animated?"Qualification/out/MotionPose.png":"Qualification/out/UnityRest.png",tex.EncodeToPNG());
                 // Fail the Unity test itself for a clear-only/blank capture, while preserving evidence.
                 var pixels=tex.GetPixels32();int visible=0;
                 foreach(var px in pixels) if(px.r>16 || px.g>16 || px.b>16) visible++;
                 Require(visible>pixels.Length*0.9,"Native render is blank or incomplete: "+visible+" visible pixels");
                 Debug.Log("M4.1 native raster captured: "+visible+"/"+pixels.Length+" visible pixels, "+SystemInfo.graphicsDeviceType+", "+QualitySettings.activeColorSpace);
+                if(wash)
+                {
+                    var g=root.GetComponent<AhzaKids.BrightPlayGarage>();int count=g.PaintedPixels;
+                    for(int y=0;y<211;y+=20)for(int x=0;x<866;x+=20)g.WashStroke(g.PaintPixelWorld(x,y),g.PaintPixelWorld(x,y));
+                    g.FlushPaint();for(int i=0;i<60;i++)g.AdvanceFeedback(1f/60f);
+                    Require(g.WashComplete&&g.PaintedPixels==count&&g.DirtMaskIntegrity(),"Wash completion proof failed");
+                    cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();
+                    File.WriteAllBytes("Qualification/out/WashClean.png",tex.EncodeToPNG());
+                }
             }
             finally{cam.targetTexture=null;RenderTexture.active=old;rt.Release();UnityEngine.Object.DestroyImmediate(rt);UnityEngine.Object.DestroyImmediate(tex);EditorSceneManager.ClosePreviewScene(scene);}
         }
