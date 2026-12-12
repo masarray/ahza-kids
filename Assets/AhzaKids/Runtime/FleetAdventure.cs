@@ -161,15 +161,15 @@ namespace AhzaKids
         void FitDriverAndAccessories()
         {
             var s=states[fleet.SelectedIndex];
-            driver.Fit(fleet.Seat-fleet.Body.transform.localPosition,fleet.DriverWidth);
+            driver.Fit(fleet.Seat-fleet.BodyRestPosition,fleet.DriverWidth);
             carLabel.sprite=carTitles[fleet.SelectedIndex];
             fleet.SetWheelStyle(s.wheel==0?fleet.DefaultWheel:wheelStyles[s.wheel-1]);
             decal.enabled=s.sticker>0;
-            if(decal.enabled){decal.sprite=decals[s.sticker-1];Fit(decal,.62f);decal.transform.localPosition=fleet.DecalSocket-fleet.Body.transform.localPosition;}
+            if(decal.enabled){decal.sprite=decals[s.sticker-1];Fit(decal,.62f);decal.transform.localPosition=fleet.DecalSocket-fleet.BodyRestPosition;}
             upgrade.enabled=s.upgrade>0;
             if(upgrade.enabled){upgrade.sprite=upgrades[s.upgrade-1];Fit(upgrade,.96f);
                 Vector3 point=s.upgrade==1?fleet.BoostSocket:fleet.RoofSocket;
-                upgrade.transform.localPosition=point-fleet.Body.transform.localPosition+(s.upgrade==1?new Vector3(-.30f,0,0):Vector3.up*upgrade.sprite.bounds.size.y*upgrade.transform.localScale.y*.40f);}
+                upgrade.transform.localPosition=point-fleet.BodyRestPosition+(s.upgrade==1?new Vector3(-.30f,0,0):Vector3.up*upgrade.sprite.bounds.size.y*upgrade.transform.localScale.y*.40f);}
             foreach(var st in states)st.dirt?.SetVisible(st==s);
         }
         public bool SelectVehicle(int i)

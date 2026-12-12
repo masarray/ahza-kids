@@ -20,6 +20,7 @@ namespace AhzaKids
         public string SelectedName=>index<0?"":catalog.vehicles[index].name;
         public string VehicleIdAt(int i)=>catalog!=null&&i>=0&&i<Count?catalog.vehicles[i].id:"";
         public SpriteRenderer Body=>body;
+        public Vector3 BodyRestPosition=>catalog==null?Vector3.zero:Point(new Vector2(catalog.width*.5f,catalog.height*.5f));
         public Sprite PaintMask=>index<0?null:assets[index].mask;
         public Sprite DefaultWheel=>wheel;
         public float DriverWidth=>index<0?.7f:catalog.vehicles[index].driverWidth/100f;
