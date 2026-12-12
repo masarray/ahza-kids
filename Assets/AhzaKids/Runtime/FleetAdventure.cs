@@ -248,7 +248,11 @@ namespace AhzaKids
             if(stageHeading.enabled)stageHeading.sprite=stageTitles[stage==Stage.Select?0:stage==Stage.Garage?1:2];
             carLabel.enabled=stage==Stage.Select;
             if(stage==Stage.Wash){EnsureDirt();var s=states[fleet.SelectedIndex];foam=new BrightPlayPaint(fleet.Body,fleet.PaintMask,8,s.mask);SetWashTool(WashTool.Sponge);}
-            if(ride){EnsureDirt();UpdateWorld();ApplyLighting();}
+            if(ride){EnsureDirt();UpdateWorld();ApplyLighting();
+                float r=fleet.WheelRadius*RideScale;
+                rearTravel=WheelTrack(phase+fleet.RearAxleX*RideScale,r);frontTravel=WheelTrack(phase+fleet.FrontAxleX*RideScale,r);
+                bodyTravel=(rearTravel+frontTravel)*.5f;pitch=Mathf.Atan2(frontTravel-rearTravel,(fleet.FrontAxleX-fleet.RearAxleX)*RideScale)*Mathf.Rad2Deg;
+                fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);}
         }
         void EnsureDirt()
         {
@@ -290,13 +294,28 @@ namespace AhzaKids
             if(x< -half||x>half)return 0;
             float t=(x+half)/RampWidth;return RampHeight*(2*t-t*t);
         }
-        static float WheelTrack(float position)
+        static float LaunchProfile(float x)
         {
-            float x=Relative(position,RampAt),half=RampWidth*.5f;
+            float half=RampWidth*.5f;
             if(x>=-half&&x<=half)return RampSurface(x);
             if(x>half&&x<half+4.8f){
                 float t=(x-half)/4.8f,s=Mathf.Sin(Mathf.PI*t);
                 return RampHeight*(1-Mathf.SmoothStep(0,1,t))+.90f*s*s;
+            }
+            return 0;
+        }
+        // Account for circular tire footprint, rather than waiting for the axle center to reach a slope.
+        static float WheelTrack(float position,float radius)
+        {
+            float x=Relative(position,RampAt),half=RampWidth*.5f;
+            if(x>=-half-radius&&x<=half+4.8f+radius){
+                float height=LaunchProfile(x);
+                for(int i=-8;i<=8;i++){
+                    float dx=radius*i/8f;
+                    float support=LaunchProfile(x+dx)+Mathf.Sqrt(Mathf.Max(0,radius*radius-dx*dx))-radius;
+                    height=Mathf.Max(height,support);
+                }
+                return height;
             }
             float d=Mathf.Min(Mathf.Abs(Relative(position,PotholeA)),Mathf.Abs(Relative(position,PotholeB)));
             if(d<.90f){float c=Mathf.Cos(d/.90f*Mathf.PI*.5f);return -.17f*c*c;}
@@ -347,7 +366,8 @@ namespace AhzaKids
             foreach(var strip in strips)strip.offset=Mathf.Repeat(strip.offset+step*strip.ratio,Tile);
             angle=Mathf.Repeat(angle-step/(fleet.WheelRadius*RideScale)*Mathf.Rad2Deg,360);fleet.SetWheelAngle(angle);
             float effort=Mathf.Clamp01(speed/MaxSpeed);
-            rearTravel=WheelTrack(phase+rearOffset);frontTravel=WheelTrack(phase+frontOffset);
+            float radius=fleet.WheelRadius*RideScale;
+            rearTravel=WheelTrack(phase+rearOffset,radius);frontTravel=WheelTrack(phase+frontOffset,radius);
             float mean=(rearTravel+frontTravel)*.5f;
             bodyTravel=Mathf.SmoothDamp(bodyTravel,mean,ref bodyVelocity,.14f,Mathf.Infinity,dt);
             // Bound compression on the rise, while the tires track the surface directly.
@@ -355,6 +375,13 @@ namespace AhzaKids
             float desiredPitch=Mathf.Atan2(frontTravel-rearTravel,frontOffset-rearOffset)*Mathf.Rad2Deg;
             desiredPitch+=Mathf.Clamp((speed-priorSpeed)/dt,-16f,10.5f)*.28f;
             pitch=Mathf.SmoothDamp(pitch,Mathf.Clamp(desiredPitch,-24f,24f),ref pitchVelocity,.12f,Mathf.Infinity,dt);
+            // Conservative chassis support across the axle span: do not sink into the ramp on cresting.
+            float slope=Mathf.Tan(pitch*Mathf.Deg2Rad),clearance=(.50f+fleet.BodyLift)*RideScale;
+            for(int i=0;i<=8;i++){
+                float offset=Mathf.Lerp(rearOffset,frontOffset,i/8f);
+                float x=Relative(phase+offset,RampAt);
+                if(x>=-RampWidth*.5f&&x<=RampWidth*.5f)bodyTravel=Mathf.Max(bodyTravel,RampSurface(x)-clearance-offset*slope);
+            }
             fleet.transform.localPosition=new Vector3(CarX,Ground,0);
             fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);
             UpdateWorld();
