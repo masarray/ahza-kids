@@ -111,6 +111,10 @@ namespace AhzaKids
         public bool PedalsVisible=>gasPedal&&brakePedal&&gasPedal.enabled&&brakePedal.enabled&&gasPedal.bounds.min.y>=-4.5f&&brakePedal.bounds.min.y>=-4.5f&&gasPedal.bounds.max.x<=8f&&brakePedal.bounds.max.x<gasPedal.bounds.min.x;
         Sprite washSponge,washNozzle;
         BrightPlayPaint foam;
+        Color32[] foamCells;
+        public int WashRunoffCount=>washEffects?.RunoffCount??0;
+        public int WashSplashCount=>washEffects?.SplashCount??0;
+        public bool NaturalFoamMaterial=>foam!=null&&foam.HasFoamMaterial;
         FleetWashEffects washEffects;
         WashTool washTool;
         bool washWorked;
@@ -224,10 +228,13 @@ namespace AhzaKids
             driveEffects=new FleetDriveEffects(outdoor,fleet.Body.transform,smokeArt,beamArt,glowArt,dropArt);
             upgrade=Layer(fleet.Body.transform,"Selected upgrade",null,10,Vector3.zero,1);
             feedback=new BrightPlayFeedback(transform,fleet.Body.sharedMaterial);
-            shine=new FleetCleanShine(fleet.Body.transform,fleet.Body.sharedMaterial);
-            washSponge=NewArt("wash-sponge");washNozzle=NewArt("wash-nozzle");var bubble=NewArt("wash-bubble");var foamArt=NewArt("wash-foam");var water=NewArt("wash-water");var soapArt=NewArt("wash-soap");var rinseArt=NewArt("wash-rinse");
-            foreach(var s in new[]{washSponge,washNozzle,bubble,foamArt,water,soapArt,rinseArt})if(!s)return false;
-            washEffects=new FleetWashEffects(transform,fleet.Body.sharedMaterial,bubble,foamArt,water);
+            var sparkle=NewArt("wash-v2-shine");var cells=NewArt("wash-v2-cells");
+            washSponge=NewArt("wash-sponge");washNozzle=NewArt("wash-nozzle");var bubble=NewArt("wash-v2-bubble");var jet=NewArt("wash-v2-jet");var drop=NewArt("wash-v2-drop");var soapArt=NewArt("wash-soap");var rinseArt=NewArt("wash-rinse");
+            foreach(var s in new[]{washSponge,washNozzle,bubble,jet,drop,soapArt,rinseArt,sparkle,cells})if(!s)return false;
+            if(cells.texture.width!=128||cells.texture.height!=128||!cells.texture.isReadable)return false;
+            foamCells=cells.texture.GetPixels32();
+            shine=new FleetCleanShine(fleet.Body.transform,fleet.Body.sharedMaterial,sparkle);
+            washEffects=new FleetWashEffects(transform,fleet.Body.sharedMaterial,bubble,jet,drop);
             spongeHeld=Layer(transform,"Alat cuci di tangan",washSponge,306,Vector3.zero,1.10f);spongeHeld.enabled=false;
             motor=gameObject.AddComponent<AudioSource>();motor.playOnAwake=false;motor.loop=true;motor.spatialBlend=0;motor.volume=0;
             horn=gameObject.AddComponent<AudioSource>();horn.playOnAwake=false;horn.spatialBlend=0;horn.volume=.32f;
@@ -388,7 +395,7 @@ namespace AhzaKids
             stageHeading.enabled=stage==Stage.Select||stage==Stage.Garage||stage==Stage.Wash||stage==Stage.Wardrobe;
             if(stageHeading.enabled){stageHeading.sprite=stage==Stage.Wardrobe?wardrobeEntry:stageTitles[stage==Stage.Select?0:stage==Stage.Garage?1:2];Fit(stageHeading,stage==Stage.Wardrobe?3.9f:6.5f);}
             carLabel.enabled=stage==Stage.Select;
-            if(stage==Stage.Wash){EnsureDirt();var s=states[fleet.SelectedIndex];foam=new BrightPlayPaint(fleet.Body,fleet.PaintMask,8,s.mask);SetWashTool(WashTool.Sponge);}
+            if(stage==Stage.Wash){EnsureDirt();var s=states[fleet.SelectedIndex];foam=new BrightPlayPaint(fleet.Body,fleet.PaintMask,8,s.mask,foamCells);SetWashTool(WashTool.Sponge);}
             if(ride){EnsureDirt();UpdateWorld();ApplyLighting();
                 float r=fleet.WheelRadius*RideScale;
                 rearTravel=WheelTrack(phase+fleet.RearAxleX*RideScale,r);frontTravel=WheelTrack(phase+fleet.FrontAxleX*RideScale,r);
@@ -622,13 +629,13 @@ namespace AhzaKids
             if(rinse&&foamChanged&&foam.Count<=Mathf.Max(1,foam.Capacity/200))foam.Clear();
             if(dirtChanged||foamChanged)washWorked=true;
             if(!dirtChanged&&!foamChanged&&!foam.Contains(to))return false;
-            washEffects.Stroke(to,rinse);
+            washEffects.Stroke(to,rinse,foamChanged);
             if(rinse&&washWorked&&!Dirty&&FoamPixels==0)CelebrateWash(to);
             return dirtChanged||foamChanged;
         }
         void PositionWashTool(Vector3 point)
         {
-            spongeHeld.transform.position=point+(washTool==WashTool.Rinse?new Vector3(-.78f,-.38f,0):Vector3.up*.25f);
+            spongeHeld.transform.position=point+(washTool==WashTool.Rinse?FleetWashEffects.NozzleOffset:Vector3.up*.25f);
         }
         public Vector3 WashPixel(int x,int y)=>states[fleet.SelectedIndex].dirt.WorldPixel(x,y);
         bool WorldPoint(Vector2 screen,out Vector3 p)

@@ -9,7 +9,8 @@ namespace AhzaKids
         readonly Sprite sprite;
         readonly GameObject overlay;
         readonly SpriteRenderer renderer;
-        readonly Color32[] mask,pixels;
+        readonly Color32[] mask,pixels,foamMaterial;
+        public bool HasFoamMaterial=>foamMaterial!=null;
         Color32[] dirtSeed;
         int dirtSeedCount,dirtSeedAlpha,dirtAlpha;
         public float DirtLoad=>isCoat||maskCount==0?0:dirtAlpha/(255f*maskCount);
@@ -26,9 +27,9 @@ namespace AhzaKids
         public int Capacity=>maskCount;
         public Color32 Target=>target;
         public int Count {get;private set;}
-        public BrightPlayPaint(SpriteRenderer body,Sprite source,int sortOffset=1,BrightPlayPaint sharedMask=null)
+        public BrightPlayPaint(SpriteRenderer body,Sprite source,int sortOffset=1,BrightPlayPaint sharedMask=null,Color32[] foamCells=null)
         {
-            this.body=body;originalBody=body.sprite;originalTint=body.color;coatMask=source;isCoat=sharedMask==null;
+            this.body=body;foamMaterial=foamCells!=null&&foamCells.Length==128*128?foamCells:null;originalBody=body.sprite;originalTint=body.color;coatMask=source;isCoat=sharedMask==null;
             width=(int)body.sprite.rect.width;height=(int)body.sprite.rect.height;
             if(source.rect.size!=body.sprite.rect.size||(source.pivot-body.sprite.pivot).sqrMagnitude>.01f)throw new InvalidOperationException("Mask registration");
             if(sharedMask!=null)mask=sharedMask.mask;
@@ -144,11 +145,11 @@ namespace AhzaKids
                     if(foam){
                         if(c.a>=230)continue;
                         float edge=Mathf.Clamp01((radius-Mathf.Sqrt(d2))/8);
-                        float variation=.78f+.13f*Mathf.Sin(x*.19f+y*.13f)+.07f*Mathf.Cos(x*.31f-y*.22f);
+                        float variation=foamMaterial!=null?Mathf.Lerp(.68f,1f,foamMaterial[(y&127)*128+(x&127)].a/255f):.78f+.13f*Mathf.Sin(x*.19f+y*.13f)+.07f*Mathf.Cos(x*.31f-y*.22f);
                         alpha=(byte)Mathf.Max(c.a,Mathf.Min(mask[idx].a,Mathf.RoundToInt(230*variation*edge)));
                     }else alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
                     if(alpha==c.a)continue;if(c.a==0)Count++;if(alpha==0)Count--;dirtAlpha+=alpha-c.a;
-                    if(foam)c=new Color32(239,253,255,alpha);else c.a=alpha;
+                    if(foam){c=foamMaterial!=null?foamMaterial[(y&127)*128+(x&127)]:new Color32(239,253,255,255);c.a=alpha;}else c.a=alpha;
                     pixels[idx]=c;changed=true;
                 }
             }

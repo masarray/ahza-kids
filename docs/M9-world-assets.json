@@ -750,6 +750,41 @@
       "width": 320,
       "height": 100,
       "sha": "15f0bdf95fbd264d8e5a8281aa585dbe96867572"
+    },
+    {
+      "key": "wash-v2-cells",
+      "node": "79:6352",
+      "width": 128,
+      "height": 128,
+      "sha": "302232f88ea883d6ce7d2c9bf78f598e4319e006"
+    },
+    {
+      "key": "wash-v2-bubble",
+      "node": "79:6427",
+      "width": 128,
+      "height": 128,
+      "sha": "63b38a844fba13e7a4e1f91ecf67c2ec9ff0f656"
+    },
+    {
+      "key": "wash-v2-jet",
+      "node": "79:6431",
+      "width": 320,
+      "height": 128,
+      "sha": "cd7b16fcd4598261a20ff51f0e877c43dc6c7a92"
+    },
+    {
+      "key": "wash-v2-drop",
+      "node": "79:6443",
+      "width": 96,
+      "height": 128,
+      "sha": "3eeedef18c8e761551fb5a624c26e71dd3c3c1e9"
+    },
+    {
+      "key": "wash-v2-shine",
+      "node": "79:6447",
+      "width": 128,
+      "height": 128,
+      "sha": "ef146f822e09ddf032e8b6a69d1b11640fb79194"
     }
   ],
   "locale": "id-ID",
@@ -791,5 +826,9 @@
   "wardrobeReview": {
     "node": "76:6314",
     "version": "2432062181522369138"
+  },
+  "washV2Review": {
+    "node": "79:6348",
+    "version": "2432062464465280293"
   }
 }

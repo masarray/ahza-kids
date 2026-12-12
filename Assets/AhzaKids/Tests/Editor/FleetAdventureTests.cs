@@ -130,14 +130,16 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.WashAudioClips,Is.EqualTo(3));
             for(int y=60;y<220;y+=40)for(int x=180;x<720;x+=35){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
-            a.Advance(.05f);Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.FoamIntegrity,Is.True);
+            a.Advance(.05f);Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.FoamIntegrity&&a.NaturalFoamMaterial,Is.True);
             Assert.That(a.WashParticles,Is.InRange(1,36));Assert.That(a.WashAudioEvents,Is.GreaterThan(0));Capture("M93Soap");
             int before=a.FoamPixels;Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.True);
             bool hit=false;for(int y=60;y<220&&!hit;y+=20)for(int x=180;x<720&&!hit;x+=20){var p=a.WashPixel(x,y);hit=a.WashStroke(p,p);}
-            Assert.That(hit,Is.True);a.Advance(.05f);Assert.That(a.WashJetVisible,Is.True);Assert.That(a.FoamPixels,Is.LessThanOrEqualTo(before));Capture("M93Rinse");
+            Assert.That(hit,Is.True);a.Advance(.05f);Assert.That(a.WashJetVisible,Is.True);Assert.That(a.FoamPixels,Is.LessThanOrEqualTo(before));Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Assert.That(a.WashSplashCount,Is.GreaterThan(0));Capture("M93Rinse");
+            a.Advance(.1f);Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Capture("M14Runoff");
             for(int y=0;y<400&&(a.Dirty||a.FoamPixels>0);y+=20)for(int x=0;x<900&&(a.Dirty||a.FoamPixels>0);x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
             Assert.That(a.Dirty,Is.False);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
-            a.Advance(.05f);Capture("M93Clean");Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));
+            a.Advance(.05f);Capture("M93Clean");Assert.That(a.CleanGlints,Is.GreaterThan(0));
+            a.Advance(.30f);Capture("M14CleanShine");Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));
             for(int j=0;j<30;j++)a.Advance(.05f);Assert.That(a.WashParticles,Is.Zero);Assert.That(a.WashJetVisible,Is.False);
             a.OpenWorkshop();Assert.That(a.FoamPixels+a.WashParticles,Is.Zero);a.OpenWash();Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.FoamPixels,Is.Zero);
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}

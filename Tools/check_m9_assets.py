@@ -4,7 +4,7 @@ import hashlib,json,sys
 from PIL import Image,ImageChops
 root=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2")
 m=json.loads(Path("docs/M9-world-assets.json").read_text())
-assert len(m["assets"])==96 and m["locale"]=="id-ID"
+assert len(m["assets"])==101 and m["locale"]=="id-ID"
 for a in m["assets"]:
     p=root/(a["key"]+".png");data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -122,4 +122,13 @@ if len(sys.argv)>1:
     for n in ("M13WardrobeDefault","M13Wardrobe1","M13Wardrobe2","M13Wardrobe3","M13WardrobeRide"):
         im=Image.open(out/(n+".png")).convert("RGB")
         assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
-print("M9–M13 exact-source and world asset gates PASS")
+for key in ("wash-v2-bubble","wash-v2-jet","wash-v2-drop","wash-v2-shine"):
+    im=Image.open(root/(key+".png")).convert("RGBA")
+    assert im.getpixel((0,0))[3]==0 and 0<im.getchannel("A").getextrema()[1],key
+cells=Image.open(root/"wash-v2-cells.png").convert("RGBA")
+assert len(cells.getcolors(16384))>100
+if len(sys.argv)>1:
+    for n in ("M14Runoff","M14CleanShine"):
+        im=Image.open(out/(n+".png")).convert("RGB")
+        assert im.size==(1600,900) and len(im.getcolors(2000000))>100,n
+print("M9–M14 exact-source and world asset gates PASS")
