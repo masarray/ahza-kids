@@ -328,7 +328,108 @@
         "355a47189ac33f8f40e3eca85d10f9fe79cf93e8",
         "d0b99aa119e6222ead3e0dda8583f5dec813b022"
       ]
+    },
+    {
+      "id": "monster",
+      "name": "Truk Monster",
+      "figma": "59:4986",
+      "rearX": 203,
+      "frontX": 700,
+      "seat": {
+        "x": 455,
+        "y": 127
+      },
+      "roof": {
+        "x": 424,
+        "y": 66
+      },
+      "decal": {
+        "x": 506,
+        "y": 254
+      },
+      "boost": {
+        "x": 70,
+        "y": 241
+      },
+      "color": "#8F65D6",
+      "nodes": [
+        "59:4987",
+        "59:4990",
+        "59:4993",
+        "59:4997",
+        "59:5003"
+      ],
+      "blobs": [
+        "866076d08074bb1ea10acc6e4bc8a7277eaad726",
+        "87522283d458e7accee7dc7855577a7d5eee5001",
+        "1bd53c0a876e1b8c21d4f0fa1df7a23072e12960",
+        "c10cf4b7c920c4563d023055a195116fed80a21d",
+        "fc45b516ca7e82530e2b9dcc1c0c707efde950ec"
+      ],
+      "driverWidth": 82,
+      "openWindow": "open-pickup",
+      "bodyLift": 52,
+      "wheelRadius": 112,
+      "derivedFrom": "pickup",
+      "reusedSourceNodes": [
+        null,
+        "30:1659",
+        "30:1662",
+        "30:1666",
+        "30:1672"
+      ]
+    },
+    {
+      "id": "sports",
+      "name": "Mobil Sport",
+      "figma": "59:5051",
+      "rearX": 206,
+      "frontX": 690,
+      "seat": {
+        "x": 405,
+        "y": 156
+      },
+      "roof": {
+        "x": 334,
+        "y": 109
+      },
+      "decal": {
+        "x": 452,
+        "y": 262
+      },
+      "boost": {
+        "x": 75,
+        "y": 244
+      },
+      "color": "#25C6AF",
+      "nodes": [
+        "59:5052",
+        "59:5055",
+        "59:5058",
+        "59:5062",
+        "59:5068"
+      ],
+      "blobs": [
+        "ff45db77f76ea19cb301ec5b4c56d81587b607b8",
+        "2cda9874baf40c9cc50f33bbbbc1e2f773fc0f4c",
+        "35e96c5870748feb5e1a545cfe20e66886233a02",
+        "39b7efce6dc7e97fb0f89d7bf5e1dc9a052dc7a3",
+        "096e76433e0a61c4672b3288ce558052f3d8e9c9"
+      ],
+      "driverWidth": 66,
+      "openWindow": "open-speed",
+      "bodyLift": 0,
+      "wheelRadius": 75,
+      "derivedFrom": "speed",
+      "reusedSourceNodes": [
+        null,
+        "30:1541",
+        "30:1544",
+        "30:1548",
+        null
+      ]
     }
   ],
-  "serviceReviewNode": "38:2853"
+  "serviceReviewNode": "38:2853",
+  "driveReviewNode": "59:4925"
 }

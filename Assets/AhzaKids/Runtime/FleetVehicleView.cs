@@ -8,10 +8,10 @@ namespace AhzaKids
     public sealed class FleetVehicleView : MonoBehaviour
     {
         [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
-        [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX; public float driverWidth; public Vector2 seat,roof,decal,boost; }
+        [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX,wheelRadius,bodyLift; public float driverWidth; public Vector2 seat,roof,decal,boost; }
         sealed class Art { public Sprite body,mask,shade,glass,trim,open; public bool painted; public Color32 coat; }
         const string ResourceRoot="AhzaFleet/";
-        Catalog catalog; Art[] assets; Sprite wheel;
+        Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow;
         int index=-1;
         public int Count=>catalog?.vehicles?.Length??0;
@@ -20,32 +20,36 @@ namespace AhzaKids
         public string SelectedName=>index<0?"":catalog.vehicles[index].name;
         public string VehicleIdAt(int i)=>catalog!=null&&i>=0&&i<Count?catalog.vehicles[i].id:"";
         public SpriteRenderer Body=>body;
-        public Vector3 BodyRestPosition=>catalog==null?Vector3.zero:Point(new Vector2(catalog.width*.5f,catalog.height*.5f));
+        public float WheelRadius=>index<0?.75f:(catalog.vehicles[index].wheelRadius>0?catalog.vehicles[index].wheelRadius:catalog.wheelRadius)/100f;
+        public float BodyLift=>index<0?0:catalog.vehicles[index].bodyLift/100f;
+        public float RearAxleX=>index<0?0:(catalog.vehicles[index].rearX-catalog.width*.5f)/catalog.ppu;
+        public float FrontAxleX=>index<0?0:(catalog.vehicles[index].frontX-catalog.width*.5f)/catalog.ppu;
+        public Vector3 BodyRestPosition=>catalog==null?Vector3.zero:Point(new Vector2(catalog.width*.5f,catalog.height*.5f))+Vector3.up*BodyLift;
         public Sprite PaintMask=>index<0?null:assets[index].mask;
-        public Sprite DefaultWheel=>wheel;
+        public Sprite DefaultWheel=>SelectedId=="monster"?monsterWheel:wheel;
         public float DriverWidth=>index<0?.7f:catalog.vehicles[index].driverWidth/100f;
         public bool CabinOpen=>index>=0&&(openWindow.enabled||string.IsNullOrEmpty(catalog.vehicles[index].openWindow));
         public void SetWheelStyle(Sprite sprite)
         {
-            if(!rear||!front)return;sprite=sprite?sprite:wheel;rear.sprite=front.sprite=sprite;
-            float scale=sprite==wheel?1f:1.5f/Mathf.Max(.01f,sprite.bounds.size.x);
+            if(!rear||!front)return;sprite=sprite?sprite:DefaultWheel;rear.sprite=front.sprite=sprite;
+            float scale=sprite==wheel&&Mathf.Approximately(WheelRadius,.75f)?1f:(2*WheelRadius*(sprite==monsterWheel?1.014f:1f))/Mathf.Max(.01f,sprite.bounds.size.x);
             rear.transform.localScale=front.transform.localScale=Vector3.one*scale;
         }
         public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch)
         {
             if(index<0)return;var v=catalog.vehicles[index];
-            rear.transform.localPosition=Point(new Vector2(v.rearX,catalog.axleY))+Vector3.up*rearLift;
-            front.transform.localPosition=Point(new Vector2(v.frontX,catalog.axleY))+Vector3.up*frontLift;
-            var center=Point(new Vector2(catalog.width*.5f,catalog.height*.5f))+Vector3.up*bodyLift;
+            rear.transform.localPosition=new Vector3(RearAxleX,WheelRadius+rearLift,0);
+            front.transform.localPosition=new Vector3(FrontAxleX,WheelRadius+frontLift,0);
+            var center=BodyRestPosition+Vector3.up*bodyLift;
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             var q=Quaternion.Euler(0,0,pitch);body.transform.localRotation=shade.transform.localRotation=glass.transform.localRotation=trim.transform.localRotation=q;
         }
         public Transform RearWheel=>rear?rear.transform:null;
         public Transform FrontWheel=>front?front.transform:null;
-        public Vector3 Seat=>index<0?Vector3.zero:Point(catalog.vehicles[index].seat);
-        public Vector3 RoofSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].roof);
-        public Vector3 DecalSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].decal);
-        public Vector3 BoostSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].boost);
+        public Vector3 Seat=>index<0?Vector3.zero:Point(catalog.vehicles[index].seat)+Vector3.up*BodyLift;
+        public Vector3 RoofSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].roof)+Vector3.up*BodyLift;
+        public Vector3 DecalSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].decal)+Vector3.up*BodyLift;
+        public Vector3 BoostSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].boost)+Vector3.up*BodyLift;
         Vector3 Point(Vector2 px)=>new Vector3((px.x-catalog.width*.5f)/catalog.ppu,(catalog.groundY-px.y)/catalog.ppu,0);
         SpriteRenderer Layer(string name,int order)
         {
@@ -60,6 +64,7 @@ namespace AhzaKids
             var c=JsonUtility.FromJson<Catalog>(json.text);
             if(c==null||c.schema!=1||c.ppu!=100||c.width!=900||c.height!=400||c.vehicles==null||c.vehicles.Length==0)return false;
             var w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
+            monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/drive-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
             catalog=c;wheel=w;assets=new Art[Count];
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
             openWindow=new GameObject("Open front window").AddComponent<SpriteRenderer>();openWindow.transform.SetParent(glass.transform,false);openWindow.sortingOrder=5;
@@ -87,7 +92,7 @@ namespace AhzaKids
             shade.sprite=a.shade;glass.sprite=a.glass;trim.sprite=a.trim;openWindow.sprite=a.open;openWindow.enabled=a.open!=null;
             rear.transform.localPosition=Point(new Vector2(v.rearX,catalog.axleY));
             front.transform.localPosition=Point(new Vector2(v.frontX,catalog.axleY));
-            SetWheelStyle(wheel);SetSuspension(0,0,0,0);SetWheelAngle(0);return true;
+            SetWheelStyle(DefaultWheel);SetSuspension(0,0,0,0);SetWheelAngle(0);return true;
         }
         public bool Cycle(int direction)=>Count>0&&Select((index+(direction<0?-1:1)+Count)%Count);
         public void SetPaint(Color32 color)

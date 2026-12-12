@@ -115,7 +115,7 @@ namespace AhzaKids
             bool changed=false;
             for(int i=0;i<pixels.Length;i++){
                 var seed=dirtSeed[i];var old=pixels[i];if(old.a>=seed.a)continue;
-                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.38f)):Mathf.Max(1,Mathf.RoundToInt(Mathf.Min(seed.a,90)*.16f));
+                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.12f)):Mathf.Max(1,Mathf.RoundToInt(Mathf.Min(seed.a,90)*.035f));
                 byte alpha=(byte)Mathf.Min(seed.a,old.a+increment);
                 if(old.a==0)Count++;
                 dirtAlpha+=alpha-old.a;seed.a=alpha;pixels[i]=seed;changed=true;
