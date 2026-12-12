@@ -29,7 +29,7 @@ namespace AhzaKids
         BrightPlaySponge sponge;
         AudioSource motor,horn;
         AudioClip motorClip,hornClip;
-        float speed,phase,angle,jump=-1,blinkClock,sessionTime;
+        float speed,phase,angle,jump=-1,blinkClock;
         double distance;
         int laps,mudHits,jumps;
         bool running,ready,attempted,hadTouch,washing;
@@ -91,8 +91,8 @@ namespace AhzaKids
             if(!fleet.Initialize())return false;
             states=new State[fleet.Count];for(int i=0;i<states.Length;i++)states[i]=new State();
             driver=Layer(fleet.Body.transform,"Fox driver",happy,5,Vector3.zero,.60f);
-            decal=Layer(fleet.Body.transform,"Selected decal",null,7,Vector3.zero,1);
-            upgrade=Layer(fleet.Body.transform,"Selected upgrade",null,7,Vector3.zero,1);
+            decal=Layer(fleet.Body.transform,"Selected decal",null,9,Vector3.zero,1);
+            upgrade=Layer(fleet.Body.transform,"Selected upgrade",null,10,Vector3.zero,1);
             feedback=new BrightPlayFeedback(transform,fleet.Body.sharedMaterial);sponge=new BrightPlaySponge();
             spongeTray=Layer(transform,"Sponge",sponge.Sprite,305,new Vector3(0,-3.45f,0),1.30f);
             spongeHeld=Layer(transform,"Held sponge",sponge.Sprite,306,Vector3.zero,.90f);spongeHeld.enabled=false;
@@ -162,7 +162,7 @@ namespace AhzaKids
         {
             var s=states[fleet.SelectedIndex];if(s.dirt!=null)return;
             s.mask=new BrightPlayPaint(fleet.Body,fleet.PaintMask);
-            s.dirt=new BrightPlayPaint(fleet.Body,fleet.PaintMask,2,s.mask);
+            s.dirt=new BrightPlayPaint(fleet.Body,fleet.PaintMask,7,s.mask);s.dirt.PrepareDirt();
         }
         void MudContact()
         {
@@ -185,8 +185,9 @@ namespace AhzaKids
         public void Advance(float dt)
         {
             if(!ready||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;dt=Mathf.Min(.1f,dt);
-            sessionTime=Mathf.Repeat(sessionTime+dt,120f);blinkClock=Mathf.Repeat(blinkClock+dt,3.7f);driver.sprite=blinkClock>3.54f?blink:happy;
+            blinkClock=Mathf.Repeat(blinkClock+dt,3.7f);driver.sprite=blinkClock>3.54f?blink:happy;
             feedback.Advance(dt);
+            if(Mode==Stage.Wash)states[fleet.SelectedIndex].dirt?.Flush();
             if(Mode!=Stage.Ride)return;
             speed=Mathf.MoveTowards(speed,running?6.2f:0,(running?3.5f:7f)*dt);
             float step=speed*dt,old=phase;distance+=step;phase+=step;
@@ -208,7 +209,7 @@ namespace AhzaKids
             if(!ready||Mode!=Stage.Wash||!Dirty)return false;
             var s=states[fleet.SelectedIndex];if(!s.dirt.Contains(to)||!s.dirt.Scrub(from,to))return false;
             if(s.dirt.Count<=Mathf.Max(1,s.seeded/50)){s.dirt.Clear();feedback.Emit(to,new Color32(235,255,250,255),3);}
-            else{s.dirt.Flush();feedback.Emit(to,new Color32(180,239,255,255),0);}return true;
+            else feedback.Emit(to,new Color32(180,239,255,255),0);return true;
         }
         public Vector3 WashPixel(int x,int y)=>states[fleet.SelectedIndex].dirt.WorldPixel(x,y);
         bool WorldPoint(Vector2 screen,out Vector3 p)

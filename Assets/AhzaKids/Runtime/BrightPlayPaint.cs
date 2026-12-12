@@ -10,6 +10,8 @@ namespace AhzaKids
         readonly GameObject overlay;
         readonly SpriteRenderer renderer;
         readonly Color32[] mask,pixels;
+        Color32[] dirtSeed;
+        int dirtSeedCount;
         readonly int width,height;
         readonly Sprite originalBody,coatMask;
         readonly Color originalTint;
@@ -74,25 +76,33 @@ namespace AhzaKids
             return CoatSettled;
         }
         public void SetVisible(bool value){if(renderer)renderer.enabled=value;}
-        public void SeedDirt()
+        // Prepare once at the station transition, not at the first moving-frame mud contact.
+        public void PrepareDirt()
         {
-            Array.Clear(pixels,0,pixels.Length);Count=0;
-            // Organic deterministic patches confined to registered body mask; no source texture changes.
+            if(isCoat||dirtSeed!=null)return;
+            dirtSeed=new Color32[width*height];dirtSeedCount=0;
+            var cx=new float[7];var cy=new float[7];var invX=new float[7];var invY=new float[7];
+            for(int k=0;k<7;k++){cx[k]=.08f+k*.14f;cy[k]=.36f+.18f*Mathf.Sin(k*2.4f);
+                invX[k]=1/(.09f+.018f*Mathf.Sin(k));invY[k]=1/(.28f+.04f*Mathf.Cos(k));}
             for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                 int i=y*width+x;byte ma=mask[i].a;if(ma<128)continue;
-                float u=x/(float)width,v=y/(float)height;
-                float p=0;
+                float u=x/(float)width,v=y/(float)height,p=0;
                 for(int k=0;k<7;k++){
-                    float cx=.08f+k*.14f,cy=.36f+.18f*Mathf.Sin(k*2.4f);
-                    float dx=(u-cx)/(.09f+.018f*Mathf.Sin(k)),dy=(v-cy)/(.28f+.04f*Mathf.Cos(k));
-                    float edge=1-dx*dx-dy*dy+.13f*Mathf.Sin(dx*6+dy*5)+.09f*Mathf.Cos(dy*9-dx*3);
+                    float dx=(u-cx[k])*invX[k],dy=(v-cy[k])*invY[k],r=dx*dx+dy*dy;
+                    // Even the maximum edge perturbation cannot reach this pixel.
+                    if(r>=1.22f)continue;
+                    float edge=1-r+.13f*Mathf.Sin(dx*6+dy*5)+.09f*Mathf.Cos(dy*9-dx*3);
                     p=Mathf.Max(p,Mathf.Clamp01(edge*4));
                 }
                 byte alpha=(byte)Mathf.Min(ma,Mathf.RoundToInt(p*226));if(alpha==0)continue;
                 float shade=.5f+.5f*Mathf.Sin(u*28+v*19);
-                pixels[i]=new Color32((byte)(140+24*shade),(byte)(85+18*shade),(byte)(48+10*shade),alpha);Count++;
+                dirtSeed[i]=new Color32((byte)(140+24*shade),(byte)(85+18*shade),(byte)(48+10*shade),alpha);dirtSeedCount++;
             }
-            dirty=true;Flush();
+        }
+        public void SeedDirt()
+        {
+            if(isCoat)return;
+            PrepareDirt();Array.Copy(dirtSeed,pixels,pixels.Length);Count=dirtSeedCount;dirty=true;Flush();
         }
         public bool Scrub(Vector3 from,Vector3 to)
         {
