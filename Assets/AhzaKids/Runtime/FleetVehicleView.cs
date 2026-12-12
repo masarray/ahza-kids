@@ -14,6 +14,8 @@ namespace AhzaKids
         Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
+        Material wheelMaterial;MaterialPropertyBlock wheelProps;
+        public bool WheelMaterialSeparated=>wheelMaterial&&rear.sharedMaterial==wheelMaterial&&front.sharedMaterial==wheelMaterial;
         public string WheelStyleId=>rear&&rear.sprite?rear.sprite.name:"";
         public bool WheelShineStationary=>rearShine&&frontShine&&rearShine.enabled&&frontShine.enabled&&rearShine.transform.localRotation==Quaternion.identity&&frontShine.transform.localRotation==Quaternion.identity&&rearShine.transform.localPosition==rear.transform.localPosition&&frontShine.transform.localPosition==front.transform.localPosition;
         int index=-1;
@@ -84,7 +86,7 @@ namespace AhzaKids
             catalog=c;wheel=w;assets=new Art[Count];
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
             openWindow=new GameObject("Open front window").AddComponent<SpriteRenderer>();openWindow.transform.SetParent(glass.transform,false);openWindow.sortingOrder=5;
-            rear=Layer("RearWheel",-5);front=Layer("FrontWheel",-5);
+            rear=Layer("RearWheel",-5);front=Layer("FrontWheel",-5);var wheelShader=Resources.Load<Shader>("AhzaWorldV2/WheelSurface");if(!wheelShader||!wheelShader.isSupported)return false;wheelMaterial=new Material(wheelShader){name="Stationary tire and rotating rim"};wheelProps=new MaterialPropertyBlock();rear.sharedMaterial=front.sharedMaterial=wheelMaterial;
             rearShine=Layer("Rear wheel fixed reflection",-4);frontShine=Layer("Front wheel fixed reflection",-4);rearShine.sprite=frontShine.sprite=wheelShine;
             Vector3 center=Point(new Vector2(c.width*.5f,c.height*.5f));
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
@@ -122,10 +124,11 @@ namespace AhzaKids
             if(index<0)return;var a=assets[index];color.a=255;a.coat=color;a.painted=true;body.sprite=a.mask;body.color=color;
         }
         public void ClearPaint(){if(index<0)return;var a=assets[index];a.painted=false;body.sprite=a.body;body.color=Color.white;}
+        void OnDestroy(){BrightPlayPaint.Release(wheelMaterial);}
         public void SetWheelAngle(float degrees)
         {
             if(!rear||!front||float.IsNaN(degrees)||float.IsInfinity(degrees))return;
-            var q=Quaternion.Euler(0,0,degrees);rear.transform.localRotation=front.transform.localRotation=q;
+            var q=Quaternion.Euler(0,0,degrees);rear.transform.localRotation=front.transform.localRotation=q;if(wheelProps!=null){wheelProps.Clear();wheelProps.SetFloat("_WheelAngle",degrees*Mathf.Deg2Rad);rear.SetPropertyBlock(wheelProps);front.SetPropertyBlock(wheelProps);}
         }
     }
 }

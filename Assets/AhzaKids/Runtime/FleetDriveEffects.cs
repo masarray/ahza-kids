@@ -14,7 +14,7 @@ namespace AhzaKids
         int smokeCursor,dropCursor,sequence;float emitClock;
         public int SmokeEmissions{get;private set;}
         public int BrakeEvents{get;private set;}
-        public void BrakeSmoke(Vector3 point,float speed,float slip){BrakeEvents++;var p=smoke[smokeCursor];smokeCursor=(smokeCursor+1)%SmokeCapacity;Start(p,point,new Vector3(-.6f-speed*.13f,.47f,0),.55f,.36f+.22f*slip,new Color(.78f,.83f,.86f),.45f*slip);p.sr.transform.localRotation=Quaternion.identity;}
+        public void BrakeSmoke(Vector3 point,float speed,float slip){BrakeEvents++;var p=smoke[smokeCursor];smokeCursor=(smokeCursor+1)%SmokeCapacity;p.sr.sortingOrder=46;Start(p,point+Vector3.up*.10f,new Vector3(-.85f-speed*.17f,.55f,0),.72f,.55f+.25f*slip,new Color(.90f,.93f,.96f),.85f*slip);p.sr.transform.localRotation=Quaternion.identity;}
         public int MudEvents{get;private set;}
         public int PotholeEvents{get;private set;}
         public int SmokeCount=>Count(smoke);
@@ -65,7 +65,7 @@ namespace AhzaKids
             if(emitClock>=interval){
                 emitClock-=interval;var p=smoke[smokeCursor];smokeCursor=(smokeCursor+1)%SmokeCapacity;SmokeEmissions++;
                 float variation=Mathf.Sin(++sequence*2.39f);
-                Start(p,body.TransformPoint(new Vector3(-3.78f,-.88f,0)),new Vector3(-.45f-speed*.095f,.28f+.10f*variation,0),.78f+.10f*variation,.25f+.16f*throttle,new Color(.86f,.91f,.95f),.20f+.16f*throttle);
+                p.sr.sortingOrder=-1;Start(p,body.TransformPoint(new Vector3(-3.78f,-.88f,0)),new Vector3(-.45f-speed*.095f,.28f+.10f*variation,0),.78f+.10f*variation,.25f+.16f*throttle,new Color(.86f,.91f,.95f),.20f+.16f*throttle);
                 p.sr.transform.localRotation=Quaternion.identity;
             }
             foreach(var p in smoke)if(p.sr.enabled){

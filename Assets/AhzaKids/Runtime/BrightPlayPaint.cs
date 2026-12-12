@@ -12,6 +12,7 @@ namespace AhzaKids
         readonly Color32[] mask,pixels,foamMaterial;
         public bool HasFoamMaterial=>foamMaterial!=null;
         Color32[] dirtSeed;
+        byte[] waterFloor;int dirtEvents;
         int dirtSeedCount,dirtSeedAlpha,dirtAlpha;
         public float DirtLoad=>isCoat||maskCount==0?0:dirtAlpha/(255f*maskCount);
         readonly int width,height;
@@ -51,7 +52,7 @@ namespace AhzaKids
             texture.SetPixels32(pixels);texture.Apply(false,false);
             sprite=Sprite.Create(texture,new Rect(0,0,width,height),new Vector2(body.sprite.pivot.x/width,body.sprite.pivot.y/height),body.sprite.pixelsPerUnit,0,SpriteMeshType.FullRect);
             overlay=new GameObject("Runtime_Paint");overlay.transform.SetParent(body.transform,false);
-            renderer=overlay.AddComponent<SpriteRenderer>();renderer.sprite=sprite;renderer.sharedMaterial=body.sharedMaterial;renderer.sortingLayerID=body.sortingLayerID;renderer.sortingOrder=body.sortingOrder+sortOffset;
+            renderer=overlay.AddComponent<SpriteRenderer>();renderer.sprite=sprite;if(!overlayOnly)renderer.sharedMaterial=body.sharedMaterial;renderer.sortingLayerID=body.sortingLayerID;renderer.sortingOrder=body.sortingOrder+sortOffset;
         }
         Vector2 Pixel(Vector3 world){var p=body.transform.InverseTransformPoint(world);return new Vector2(p.x,p.y)*body.sprite.pixelsPerUnit+body.sprite.pivot;}
         public Vector3 WorldPixel(int x,int y)=>body.transform.TransformPoint(new Vector3((x+.5f-body.sprite.pivot.x)/body.sprite.pixelsPerUnit,(y+.5f-body.sprite.pivot.y)/body.sprite.pixelsPerUnit,0));
@@ -89,6 +90,7 @@ namespace AhzaKids
             for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                 int i=y*width+x;byte ma=mask[i].a;if(ma<128)continue;
                 float u=x/(float)width,v=y/(float)height,p=0;if(v>maxYFraction)continue;
+                if(roadWear){int gx=x/34,gy=y/29;uint h=unchecked((uint)(gx*374761393+gy*668265263));h=unchecked((h^(h>>13))*1274126177u);float sx=7+(h&15),sy=6+((h>>4)&15);float dx=x%34-sx,dy=y%29-sy;float rx=3+((h>>8)&7),ry=2+((h>>11)&5);float q=dx*dx/(rx*rx)+dy*dy/(ry*ry);float density=1-Mathf.SmoothStep(.25f,1,v);if(q>=1||((h>>16)&255)>density*235)continue;byte a=(byte)Mathf.Min(ma,Mathf.RoundToInt((115+((h>>24)&95))*Mathf.Clamp01((1-q)*3)));if(a==0)continue;dirtSeed[i]=new Color32((byte)(126+(h&15)),(byte)(79+((h>>5)&15)),(byte)(45+((h>>9)&15)),a);dirtSeedCount++;dirtSeedAlpha+=a;continue;}
                 for(int k=0;k<7;k++){
                     float dx=(u-cx[k])*invX[k],dy=(v-cy[k])*invY[k],r=dx*dx+dy*dy;
                     // Even the maximum edge perturbation cannot reach this pixel.
@@ -113,10 +115,11 @@ namespace AhzaKids
         public bool AccumulateRoadDirt(bool splash)
         {
             if(isCoat||dirtSeed==null||dirtAlpha>=dirtSeedAlpha)return false;
-            bool changed=false;
+            bool changed=false;dirtEvents++;waterFloor=null;
             for(int i=0;i<pixels.Length;i++){
                 var seed=dirtSeed[i];var old=pixels[i];if(old.a>=seed.a)continue;
-                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.12f)):Mathf.Max(1,Mathf.RoundToInt(Mathf.Min(seed.a,90)*.035f));
+                int cell=(i%width)/34+((i/width)/29)*31;if((cell+dirtEvents)% (splash?3:5)!=0&&old.a==0)continue;
+                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.22f)):Mathf.Max(1,Mathf.RoundToInt(seed.a*.075f));
                 byte alpha=(byte)Mathf.Min(seed.a,old.a+increment);
                 if(old.a==0)Count++;
                 dirtAlpha+=alpha-old.a;seed.a=alpha;pixels[i]=seed;changed=true;
@@ -126,7 +129,9 @@ namespace AhzaKids
         public bool FoamStroke(Vector3 from,Vector3 to)=>Brush(from,to,48,true);
         public bool Scrub(Vector3 from,Vector3 to)=>Brush(from,to,48,false);
         public bool Rinse(Vector3 from,Vector3 to)=>Brush(from,to,64,false);
-        bool Brush(Vector3 from,Vector3 to,int radius,bool foam)
+        public void BeginWash(){if(pixels==null)return;waterFloor=new byte[pixels.Length];for(int i=0;i<pixels.Length;i++)waterFloor[i]=(byte)Mathf.CeilToInt(pixels[i].a*.56f);}
+        public bool RinseDirt(Vector3 from,Vector3 to,BrightPlayPaint soap){if(waterFloor==null)BeginWash();return Brush(from,to,64,false,soap);}
+        bool Brush(Vector3 from,Vector3 to,int radius,bool foam,BrightPlayPaint soap=null)
         {
             if(isCoat)return false;
             var a=Pixel(from);var b=Pixel(to);
@@ -147,7 +152,7 @@ namespace AhzaKids
                         float edge=Mathf.Clamp01((radius-Mathf.Sqrt(d2))/8);
                         float variation=foamMaterial!=null?Mathf.Lerp(.68f,1f,foamMaterial[(y&127)*128+(x&127)].a/255f):.78f+.13f*Mathf.Sin(x*.19f+y*.13f)+.07f*Mathf.Cos(x*.31f-y*.22f);
                         alpha=(byte)Mathf.Max(c.a,Mathf.Min(mask[idx].a,Mathf.RoundToInt(230*variation*edge)));
-                    }else alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
+                    }else if(soap!=null){bool lather=soap.pixels[idx].a>8;int floor=lather?0:Mathf.Min(c.a,waterFloor[idx]);float edge=Mathf.Clamp01((radius-Mathf.Sqrt(d2))/6);alpha=(byte)Mathf.Max(floor,lather?Mathf.FloorToInt(c.a*(1-edge)):Mathf.FloorToInt(c.a-edge*Mathf.Max(1,c.a*.22f)));if(lather)waterFloor[idx]=0;}else alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
                     if(alpha==c.a)continue;if(c.a==0)Count++;if(alpha==0)Count--;dirtAlpha+=alpha-c.a;
                     if(foam){c=foamMaterial!=null?foamMaterial[(y&127)*128+(x&127)]:new Color32(239,253,255,255);c.a=alpha;}else c.a=alpha;
                     pixels[idx]=c;changed=true;
@@ -157,7 +162,7 @@ namespace AhzaKids
         }
         public bool Integrity(){if(isCoat)return Count==0?body.sprite==originalBody:Count==maskCount&&body.sprite==coatMask;for(int i=0;i<pixels.Length;i++)if(pixels[i].a>mask[i].a||(mask[i].a<128&&pixels[i].a!=0))return false;return true;}
         public void Flush(){if(!dirty)return;texture.SetPixels32(pixels);texture.Apply(false,false);dirty=false;}
-        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);Count=0;dirtAlpha=0;dirty=true;Flush();}
+        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);waterFloor=null;Count=0;dirtAlpha=0;dirty=true;Flush();}
         public void Dispose(){Release(overlay);Release(sprite);Release(texture);}
         internal static void Release(UnityEngine.Object o){if(!o)return;if(Application.isPlaying)UnityEngine.Object.Destroy(o);else UnityEngine.Object.DestroyImmediate(o);}
     }

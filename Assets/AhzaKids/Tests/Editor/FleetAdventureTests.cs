@@ -57,10 +57,10 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Capture("M9Destinations");Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(1));Capture("M9City");
             a.SetPedals(1,0);float oldAngle=a.Fleet.FrontWheel.localRotation.eulerAngles.z;for(int i=0;i<20;i++)a.Advance(.05f);
-            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.45f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
-            a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
+            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.25f));Assert.That(a.EngineGear,Is.GreaterThanOrEqualTo(2));Assert.That(a.RoadObstacleVariants,Is.EqualTo(8));Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
+            float launchVolume=a.EngineVolume;for(int i=0;i<80;i++)a.Advance(.05f);Assert.That(a.EngineGear,Is.EqualTo(4));Assert.That(a.EngineVolume,Is.LessThan(launchVolume));a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
             a.SetPedals(0,0);float coast=a.Speed;a.Advance(.1f);Assert.That(a.Speed,Is.LessThan(coast));Assert.That(a.Speed,Is.GreaterThan(0));
-            a.SetPedals(1,1);for(int i=0;i<20;i++)a.Advance(.05f);Assert.That(a.Speed,Is.Zero);a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);
+            a.SetPedals(1,1);for(int i=0;i<30;i++)a.Advance(.05f);Assert.That(a.Speed,Is.Zero);Assert.That(a.BrakeSmokeEvents,Is.GreaterThan(0));a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(2));Capture("M9Coast");
             Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));
             a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(7),Is.True);Assert.That(a.Fleet.SelectedId,Is.EqualTo("garbage"));Capture("M9Recycling");
@@ -71,13 +71,13 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);Assert.That(a.VisibleStageTitle,Is.EqualTo("stage-select"));
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.VisibleStageTitle,Is.EqualTo("joy-stage-select"));
             string[] names={"Mobil Kota","Mobil Jip","Mobil Balap","Mobil Pikap","Mobil Polisi","Ambulans","Mobil Pemadam","Truk Sampah","Truk Monster","Mobil Sport"};
-            for(int j=0;j<names.Length;j++){Assert.That(a.SelectVehicle(j),Is.True);Assert.That(a.Fleet.SelectedName,Is.EqualTo(names[j]));Assert.That(a.VisibleCarTitle,Is.EqualTo("car-"+a.Fleet.SelectedId));}a.SelectVehicle(7);
+            for(int j=0;j<names.Length;j++){Assert.That(a.SelectVehicle(j),Is.True);Assert.That(a.Fleet.SelectedName,Is.EqualTo(names[j]));Assert.That(a.VisibleCarTitle,Is.EqualTo("joy-car-"+a.Fleet.SelectedId));}a.SelectVehicle(7);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
-            Capture("M91SelectID");a.Next();Assert.That(a.VisibleStageTitle,Is.EqualTo("stage-garage"));a.Paint(3);a.Advance(.1f);Capture("M91GarageID");
+            Capture("M91SelectID");a.Next();Assert.That(a.VisibleStageTitle,Is.EqualTo("joy-stage-garage"));a.Paint(3);a.Advance(.1f);Capture("M91GarageID");
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(8));
             a.SetPedals(1,0);for(int j=0;j<5;j++)a.Advance(.05f);
             Assert.That(Mathf.Abs(a.SceneryAngle),Is.GreaterThan(.1f));Assert.That(Mathf.Abs(a.DriverHeadAngle),Is.GreaterThan(.1f));
@@ -85,7 +85,7 @@ public sealed partial class BrightPlayAdmissionTests
             bool blink=false;for(int j=0;j<90;j++){a.Advance(.05f);blink|=a.DriverBlink;}Assert.That(blink,Is.True);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.MovingSceneryCount,Is.Zero);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(6));
-            a.Advance(.1f);Capture("M91CoastMotion");a.Next();Assert.That(a.VisibleStageTitle,Is.EqualTo("stage-wash"));Capture("M91WashID");
+            a.Advance(.1f);Capture("M91CoastMotion");a.Next();Assert.That(a.VisibleStageTitle,Is.EqualTo("joy-stage-wash"));Capture("M91WashID");
             Assert.That(a.Fleet.SelectedName,Is.EqualTo("Truk Sampah"));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
@@ -131,10 +131,11 @@ public sealed partial class BrightPlayAdmissionTests
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
-            Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.WashAudioClips,Is.EqualTo(3));
+            Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.WashAudioClips,Is.EqualTo(3));float unwashed=a.DirtLoad;a.SetWashTool(FleetAdventure.WashTool.Rinse);for(int y=0;y<400;y+=20)for(int x=0;x<900;x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}Assert.That(a.Dirty,Is.True);Assert.That(a.DirtLoad,Is.LessThan(unwashed).And.GreaterThan(0));Assert.That(a.WashCompletions,Is.Zero);a.SetWashTool(FleetAdventure.WashTool.Sponge);
             for(int y=60;y<220;y+=40)for(int x=180;x<720;x+=35){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
             a.WashStroke(a.Fleet.RearWheel.position,a.Fleet.RearWheel.position);Assert.That(a.WheelFoamPixels,Is.GreaterThan(0));a.Advance(.05f);Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.FoamIntegrity&&a.NaturalFoamMaterial,Is.True);
             Assert.That(a.WashParticles,Is.InRange(1,36));Assert.That(a.WashAudioEvents,Is.GreaterThan(0));Capture("M93Soap");
+            for(int y=0;y<400;y+=20)for(int x=0;x<900;x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}Assert.That(a.Dirty,Is.True);
             int before=a.FoamPixels;Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.True);
             bool hit=false;for(int y=60;y<220&&!hit;y+=20)for(int x=180;x<720&&!hit;x+=20){var p=a.WashPixel(x,y);hit=a.WashStroke(p,p);}
             Assert.That(hit,Is.True);a.Advance(.05f);Assert.That(a.WashJetVisible&&a.RinseStreamActive,Is.True);Assert.That(a.FoamPixels,Is.LessThanOrEqualTo(before));Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Assert.That(a.WashSplashCount,Is.GreaterThan(0));Capture("M93Rinse");
@@ -313,7 +314,7 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.StickerOptionCount,Is.EqualTo(6));
+            Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.StickerOptionCount,Is.EqualTo(6));Assert.That(a.StickerClippingActive,Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}

@@ -28,6 +28,7 @@ namespace AhzaKids
             for(int i=0;i<n;i++){float t=i/(float)rate,u=i/(float)(n-1),f=kind==0?390:kind==1?490:kind==2?580:450;float phase=2*Mathf.PI*(f*t+(kind==0?340:620)*t*t);data[i]=.19f*Mathf.Min(1,u*18)*Mathf.Pow(1-u,2)*(.8f*Mathf.Sin(phase)+.2f*Mathf.Sin(phase*1.5f));}
             var c=AudioClip.Create("Ahza feedback "+kind,n,1,rate,false);c.SetData(data,0);return c;
         }
+        public void PlayClick(){if(!Application.isPlaying)return;foreach(var voice in voices)if(!voice.isPlaying){voice.PlayOneShot(clips[0],.62f);break;}}
         public void Emit(Vector3 world,Color color,int kind,bool audible=true)
         {
             if(kind==0&&cooldown>0)return;cooldown=kind==0?.11f:.18f;EventCount++;
