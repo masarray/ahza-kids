@@ -222,7 +222,7 @@ namespace AhzaKids
         public void CycleWheel(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.wheel=(s.wheel+1)%5;FitDriverAndAccessories();bodyPulse=.35f;}
         public void CycleSticker(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.sticker=(s.sticker+1)%3;FitDriverAndAccessories();bodyPulse=.35f;}
         public void CycleUpgrade(){if(!ready||Mode!=Stage.Garage)return;var s=states[fleet.SelectedIndex];s.upgrade=(s.upgrade+1)%3;FitDriverAndAccessories();bodyPulse=.35f;}
-        public void ReturnToGarage(){if(ready&&Mode==Stage.Ride)Enter(DirtLoad>=.035f?Stage.Wash:Stage.Garage);}
+        public void ReturnToGarage(){if(ready&&Mode==Stage.Ride)Enter(Dirty?Stage.Wash:Stage.Garage);}
         public void OpenWash(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wash);}
         public void OpenWorkshop(){if(ready&&Mode==Stage.Wash)Enter(Stage.Garage);}
         public void Next(){if(!ready)return;if(Mode==Stage.WorldSelect){ChooseWorld(selectedWorld);return;}Enter(Mode==Stage.Select?Stage.Garage:Mode==Stage.Garage?Stage.WorldSelect:Mode==Stage.Ride?Stage.Wash:Stage.Ride);}
@@ -386,8 +386,8 @@ namespace AhzaKids
             fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);
             UpdateWorld();
             float load=brakeInput>0?0:gasInput;
-            float desiredPitch=.65f+effort*.80f+load*.27f;
-            enginePitch=Mathf.Lerp(enginePitch,desiredPitch,1-Mathf.Exp(-8*dt));
+            float desiredEnginePitch=.65f+effort*.80f+load*.27f;
+            enginePitch=Mathf.Lerp(enginePitch,desiredEnginePitch,1-Mathf.Exp(-8*dt));
             motor.pitch=enginePitch;motor.volume=.035f+.065f*effort+.050f*load;
             if(Application.isPlaying&&!motor.isPlaying)motor.Play();
         }
