@@ -42,7 +42,7 @@ namespace AhzaKids
                 var s=wardrobe!=null?wardrobe.DriverPart(keys[i]):Resources.Load<Sprite>("AhzaWorldV2/"+keys[i]);
                 if(!s)return null;
                 float scale=s.pixelsPerUnit/100f;
-                if((scale!=1&&scale!=2)||s.rect.size!=new Vector2(120,110)*scale||s.pivot!=new Vector2(60,55)*scale)return null;
+                if((scale!=1&&scale!=2&&scale!=3)||s.rect.size!=new Vector2(120,110)*scale||s.pivot!=new Vector2(60,55)*scale)return null;
                 parts[i]=s;
             }
             return new FleetDriverMotion(parent,parts,wardrobe);

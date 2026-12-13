@@ -12,6 +12,40 @@ namespace AhzaKids
         readonly Sprite[,,] anatomical=new Sprite[2,2,4];
         readonly Sprite[,,] anatomicalIcons=new Sprite[2,2,3];
         public bool AnatomicalActive{get;private set;}
+        readonly Sprite[,] detail=new Sprite[2,20];
+        readonly Sprite[,,] detailIcons=new Sprite[2,6,3],fittedShoes=new Sprite[2,4,3];
+        readonly Sprite[,] shoeIcons=new Sprite[2,3];
+        static readonly int[] DetailSlots={17,5,8,11,2,14};
+        public bool DetailActive{get;private set;}
+        Sprite DetailCell(Texture2D t,Rect rect,int ppu,string name){
+            var s=Sprite.Create(t,rect,new Vector2(.5f,.5f),ppu,0,SpriteMeshType.FullRect);s.name=name;owned.Add(s);return s;
+        }
+        void LoadDetail(){
+            if(!AnatomicalActive)return;
+            const string root="AhzaWorldV2/WardrobeV8/";
+            var driver=new[]{Resources.Load<Sprite>(root+"kitten-driver"),Resources.Load<Sprite>(root+"musang-driver")};
+            var shoes=new[]{Resources.Load<Sprite>(root+"kitten-shoes"),Resources.Load<Sprite>(root+"musang-shoes")};
+            for(int c=0;c<2;c++)if(!Registered(driver[c],1800,1320,300)||!Registered(shoes[c],1920,1920,200))return;
+            for(int c=0;c<2;c++){
+                var t=driver[c].texture;
+                for(int i=0;i<20;i++){
+                    int x=i%5*360,y=(3-i/5)*330;
+                    detail[c,i]=DetailCell(t,new Rect(x,y,360,330),300,"fitted-driver-"+c+"-"+i);
+                }
+                for(int slot=1;slot<6;slot++)for(int v=0;v<3;v++){
+                    int i=DetailSlots[slot]+v,x=i%5*360,y=(3-i/5)*330;
+                    Rect crop=slot==1?new Rect(45,210,240,116):slot==2?new Rect(57,153,210,78):slot==3?new Rect(84,117,171,57):slot==4?new Rect(36,90,252,237):new Rect(108,51,126,72);
+                    crop.x+=x;crop.y+=y;detailIcons[c,slot,v]=DetailCell(t,crop,300,"fitted-icon-"+c+"-"+slot+"-"+v);
+                }
+                t=shoes[c].texture;
+                for(int v=0;v<3;v++)for(int lower=0;lower<4;lower++){
+                    int x=lower*480,y=(2-v)*640;
+                    fittedShoes[c,lower,v]=DetailCell(t,new Rect(x,y,480,640),200,"fitted-shoes-"+c+"-"+lower+"-"+(v+1));
+                    if(lower==0)shoeIcons[c,v]=DetailCell(t,new Rect(x+100,y+14,284,100),200,"fitted-shoe-icon-"+c+"-"+v);
+                }
+            }
+            DetailActive=true;
+        }
         void LoadAnatomical(){
             if(CharacterCount!=2)return;
             var kitten=Resources.Load<Sprite>("AhzaWorldV2/WardrobeV8/kitten-standing");
@@ -31,7 +65,7 @@ namespace AhzaKids
         public int CharacterCount=>foxParts!=null?2:1;
         Sprite[] foxParts;readonly Sprite[,] foxSprites=new Sprite[6,3],foxIcons=new Sprite[6,3];
         public void SelectCharacter(int index){Character=index>=0&&index<CharacterCount?index:0;}
-        public Sprite Portrait(int index)=>index==1&&foxParts!=null?foxParts[1]:cgiParts!=null?cgiParts[1]:Resources.Load<Sprite>("AhzaWorldV2/driver-head-happy");
+        public Sprite Portrait(int index)=>DetailActive?detail[Mathf.Clamp(index,0,1),0]:index==1&&foxParts!=null?foxParts[1]:cgiParts!=null?cgiParts[1]:Resources.Load<Sprite>("AhzaWorldV2/driver-head-happy");
         const string CgiRoot="AhzaWorldV2/CharacterV6/";
         static readonly string[] PartKeys={"driver-torso","driver-head-happy","driver-head-blink","driver-paw"};
         Sprite[] cgiParts;
@@ -40,6 +74,7 @@ namespace AhzaKids
         public Sprite DriverPart(string key)
         {
             int i=System.Array.IndexOf(PartKeys,key);
+            if(DetailActive&&(i==1||i==2))return detail[Character,i-1];
             if(Character==1&&foxParts!=null&&i>=0)return foxParts[i];
             return cgiParts!=null&&i>=0?cgiParts[i]:Resources.Load<Sprite>("AhzaWorldV2/"+key);
         }
@@ -110,9 +145,17 @@ namespace AhzaKids
             }
             var labelAtlas=Resources.Load<Sprite>("AhzaWorldV2/joy-wardrobe-labels");if(!labelAtlas||labelAtlas.texture.width!=960||labelAtlas.texture.height!=120){result.Dispose();return null;}
             for(int i=0;i<Slots;i++)result.labels[i]=result.Make(labelAtlas.texture,new Rect((i%4)*240,(1-i/4)*60,240,60),"joy-wardrobe-label-"+i);
-            result.LoadFox();result.LoadAnatomical();return result;
+            result.LoadFox();result.LoadAnatomical();result.LoadDetail();return result;
         }
-        public Sprite Get(int slot,int choice)=>slot>=0&&slot<6&&choice>=1&&choice<=Variants?(Character==1&&foxParts!=null?foxSprites[slot,choice-1]:sprites[slot,choice-1]):null;
+        public Sprite Get(int slot,int choice){
+            if(slot<0||slot>=6||choice<1||choice>Variants)return null;
+            if(DetailActive)return detail[Character,DetailSlots[slot]+choice-1];
+            return Character==1&&foxParts!=null?foxSprites[slot,choice-1]:sprites[slot,choice-1];
+        }
+        public Sprite Shoes(int lower,int choice){
+            if(choice<1||choice>Variants)return null;
+            return DetailActive?fittedShoes[Character,Mathf.Clamp(lower,0,3),choice-1]:Clothing(7,choice);
+        }
         public Sprite Clothing(int slot,int choice){
             if(AnatomicalActive&&(slot==0||slot==6)&&choice>=0&&choice<=Variants)return anatomical[Character,slot==0?0:1,choice];
             int col=slot==0?0:slot==6?1:slot==7?2:-1;return col>=0&&choice>=1&&choice<=Variants?standing[col,choice-1]:null;
@@ -120,6 +163,7 @@ namespace AhzaKids
         public Sprite Icon(int slot,int choice){
             if(slot<0||slot>=Slots||choice<1||choice>Variants)return null;
             if(AnatomicalActive&&(slot==0||slot==6))return anatomicalIcons[Character,slot==0?0:1,choice-1];
+            if(DetailActive){if(slot==7)return shoeIcons[Character,choice-1];if(slot>0&&slot<6)return detailIcons[Character,slot,choice-1];}
             return Character==1&&foxParts!=null&&slot>0&&slot<6?foxIcons[slot,choice-1]:icons[slot,choice-1];
         }
         public Sprite Label(int slot)=>labels[slot];

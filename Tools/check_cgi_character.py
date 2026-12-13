@@ -52,3 +52,19 @@ for a in m8["assets"]:
                 assert alpha.crop((0,0,480,240 if row==0 else 400)).getbbox() is None
     assert "spritePixelsToUnits: 200" in p.with_suffix(".png.meta").read_text()
 print("Wardrobe V8: 16 registered anatomical halves with separate character textures PASS")
+
+assert len(m8["detailAssets"])==4 and {(a["id"],a["kind"]) for a in m8["detailAssets"]}=={(c,k) for c in ("kitten","musang") for k in ("driver","shoes")}
+for a in m8["detailAssets"]:
+    p=Path(a["path"]);b=p.read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==a["sha"]
+    with Image.open(p) as im:
+        assert im.mode=="RGBA" and im.size==(a["w"],a["h"])
+        cols,rows=(5,4) if a["kind"]=="driver" else (4,3)
+        w,h=im.width//cols,im.height//rows
+        for row in range(rows):
+            for col in range(cols):
+                alpha=im.getchannel("A").crop((col*w,row*h,(col+1)*w,(row+1)*h))
+                assert alpha.getextrema()==(0,255) and sum(alpha.histogram()[128:])>400,(a["id"],a["kind"],row,col)
+                assert all(alpha.getpixel(q)==0 for q in ((0,0),(w-1,0),(0,h-1),(w-1,h-1)))
+    assert "guid: "+a["guid"] in p.with_suffix(".png.meta").read_text() and "spritePixelsToUnits: "+str(a["ppu"]) in p.with_suffix(".png.meta").read_text()
+print("Wardrobe V8 detail: 40 face/accessory/seated cells and 24 anatomically fitted shoe pairs PASS")

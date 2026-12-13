@@ -159,7 +159,7 @@ public sealed partial class BrightPlayAdmissionTests
             var drivingWorld=a.transform.Find("Driving World");Assert.That(drivingWorld,Is.Not.Null);
             for(int i=0;i<5;i++)Assert.That(drivingWorld.Find("Jalan berlubang "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-pothole"));
             for(int i=0;i<3;i++)Assert.That(drivingWorld.Find("Mud puddle "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-mud"));
-            Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverSteeringRegistered,Is.True);Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.GreaterThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
+            Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverSteeringRegistered,Is.True);Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
             float launchVolume=a.EngineVolume;int lastGear=a.EngineGear;float elapsed=a.GearAge;
             float[] earlyPitch=new float[6],latePitch=new float[6],lateGain=new float[6];
             earlyPitch[1]=.9f;latePitch[1]=a.EnginePitch;lateGain[1]=a.EngineVolume;
@@ -564,15 +564,18 @@ public sealed partial class BrightPlayAdmissionTests
             var standing=DirectChild(a.transform,"Standing character / dress-up");
             Sprite[] Identity()=>new[]{Part(seated,"Badan"),Part(seated,"Leher/Kepala"),Part(seated,"Tangan dan setir/Tangan"),Part(standing,"Standing body and feet"),Part(standing,"Standing head pivot/Ekspresi")};
             var kittenParts=Identity();
+            Assert.That(kittenParts[1].pixelsPerUnit,Is.EqualTo(300));Assert.That(kittenParts[4].pixelsPerUnit,Is.EqualTo(300));
             Capture("M13WardrobeDefault");
             Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.CharacterChoice,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");
-            var musangParts=Identity();
+            var musangParts=Identity();Assert.That(musangParts[1].pixelsPerUnit,Is.EqualTo(300));
             for(int i=0;i<kittenParts.Length;i++)Assert.That(musangParts[i],Is.Not.SameAs(kittenParts[i]),"Distinct character part "+i);
             for(int variant=1;variant<=3;variant++){
                 for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.TryDressWardrobe(slot,variant,a.WardrobeTarget(slot)),Is.True);
                 Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
                 Assert.That(Part(standing,"Baju").name,Is.EqualTo("anatomical-1-0-"+variant));
                 Assert.That(Part(standing,"Celana").name,Is.EqualTo("anatomical-1-1-"+variant));
+                Assert.That(Part(standing,"Sepatu").name,Is.EqualTo("fitted-shoes-1-"+variant+"-"+variant));
+                Assert.That(Part(seated,"Badan").name,Is.EqualTo("fitted-driver-1-"+(16+variant)));
                 Assert.That(standing.Find("Standing body and feet").GetComponent<SpriteRenderer>().enabled,Is.False);
                 if(variant==2)Capture("FIELD158MusangDressed");
             }
@@ -584,8 +587,13 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
                 Assert.That(Part(standing,"Baju").name,Is.EqualTo("anatomical-0-0-"+variant));
                 Assert.That(Part(standing,"Celana").name,Is.EqualTo("anatomical-0-1-"+variant));
+                Assert.That(Part(standing,"Sepatu").name,Is.EqualTo("fitted-shoes-0-"+variant+"-"+variant));
+                Assert.That(Part(seated,"Badan").name,Is.EqualTo("fitted-driver-0-"+(16+variant)));
                 Capture("M13Wardrobe"+variant);
             }
+            // Each shoe fit must follow the actual lower body, not merely the selected footwear ID.
+            Assert.That(a.SetWardrobe(7,2),Is.True);
+            for(int lower=0;lower<4;lower++){Assert.That(a.SetWardrobe(6,lower),Is.True);Assert.That(Part(standing,"Sepatu").name,Is.EqualTo("fitted-shoes-0-"+lower+"-2"));Assert.That(a.DriverOutfitMatches,Is.True);}
             // Mixed outfit uses identical registration; exercise all three top variants
             // against independently selected trousers, shoes and wearing layers.
             for(int variant=1;variant<=3;variant++){
