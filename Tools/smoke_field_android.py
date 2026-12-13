@@ -368,6 +368,31 @@ try:
     wait_for("AHZA_FIELD_TREE_WATER_START", previous, 20)
     wait_for("AHZA_FIELD_TREE_WATERED 1", previous, 20)
     capture("07c-garden-watered")
+    # The fire rescue must be reached using the actual pedals, not an editor/debug jump.
+    # Short forward/brake pulses avoid passing the small roadside encounter at full speed.
+    previous = logs()
+    w, h = capture("08-fire-approach")
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    marker = "AHZA_FIELD_FIRE_READY"
+    baseline = previous.count(marker)
+    for _ in range(8):
+        cmd("shell", "input", "swipe", str(gx), str(gy), str(gx), str(gy), "600")
+        cmd("shell", "input", "swipe", str(bx), str(by), str(bx), str(by), "700")
+        data = logs()
+        if data.count(marker) > baseline:
+            steps.append(marker)
+            print("PASS", marker, flush=True)
+            break
+    else:
+        raise RuntimeError("Roadside fire not reached and stopped using actual pedal input")
+    capture("08a-fire-before")
+    previous = logs()
+    tap(0, 2.38)  # Existing visible 'Sentuh api' action, no debug command.
+    wait_for("AHZA_FIELD_FIRE_WATER_START", previous, 20)
+    wait_for("AHZA_FIELD_FIRE_EXTINGUISHED", previous, 20)
+    capture("08b-fire-extinguished")
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)

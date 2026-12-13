@@ -204,7 +204,7 @@ namespace AhzaKids
         FleetSceneryMotion scenery;
         FleetTreeWater treeWater;
         SpriteRenderer fireFlame,fireSmoke;Sprite fireArt;Texture2D fireTexture;
-        bool fireExtinguished;
+        bool fireExtinguished,fireWasReady;
         const float FireAt=12f;
         public int FireExtinguishedCount{get;private set;}
         public bool FireEncounterVisible=>fireFlame&&fireFlame.enabled&&fireFlame.gameObject.activeInHierarchy;
@@ -250,6 +250,9 @@ namespace AhzaKids
         void RefreshGardenHint(){
             if(!gardenHintPlate)return;
             bool fire=FireInReach&&!GardenWaterActive;
+            bool readyToExtinguish=fire&&speed<=.35f&&!Airborne&&gasInput<=.1f;
+            if(readyToExtinguish&&!fireWasReady&&Application.isPlaying)Debug.Log("AHZA_FIELD_FIRE_READY",this);
+            fireWasReady=readyToExtinguish;
             bool show=fire||Mode==Stage.Ride&&fleet.SelectedId=="fire"&&speed<=.35f&&!Airborne&&!GardenWaterActive&&routeBlend<.5f&&scenery.ActiveCount>0;
             string label=fire?(speed>.35f?"Rem lalu sentuh api":"Sentuh api"):"Siram pohon";
             if(gardenHintText.text!=label)SetShopText(gardenHintText,label,2.45f,.28f);
