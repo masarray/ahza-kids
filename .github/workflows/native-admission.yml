@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1, bright-play-audio, 'art/premium-raster-v1']
-    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Branding/**', 'Tools/check_scene_v4.py', 'docs/premium-scene-v4.json', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_premium_vehicle.py', 'Tools/check_cgi_vehicle.py', 'docs/premium-cgi-v5.json', 'docs/premium-vehicle-v3.json', 'Tools/check_world_assets.py', 'Tools/check_m9_assets.py', 'Assets/AhzaKids/WorldV2/**', 'docs/M9-world-assets.json', 'docs/FIELD-*-assets.json', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'Tools/smoke_field_android.py', 'ProjectSettings/**']
+    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Branding/**', 'Tools/check_scene_v4.py', 'docs/premium-scene-v4.json', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_premium_vehicle.py', 'Tools/check_cgi_vehicle.py', 'docs/premium-cgi-v5.json', 'docs/premium-vehicle-v3.json', 'Tools/check_world_assets.py', 'Tools/check_m9_assets.py', 'Assets/AhzaKids/WorldV2/**', 'docs/M9-world-assets.json', 'docs/FIELD-*-assets.json', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'Tools/check_packaged_launcher.py', 'Tools/smoke_field_android.py', 'ProjectSettings/**']
 concurrency:
   group: ahza-unity-field-main
   cancel-in-progress: false
@@ -106,12 +106,13 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.15.8
-          androidVersionCode: 39
+          version: 0.15.9
+          androidVersionCode: 40
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |
           sudo chown -R "$(id -u):$(id -g)" build
+          python3 -m pip install Pillow==11.3.0
           python3 Tools/verify_field_apk.py
       # Retain exact verified build bytes for diagnostic-only recovery; not a delivery artifact.
       - uses: actions/upload-artifact@v4
@@ -121,6 +122,7 @@ jobs:
             build/Android/AhzaKids-FIELD.apk
             build/Android/FIELD-evidence.json
             build/Android/FIELD-badging.txt
+            build/Android/FIELD-launcher-evidence.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 3
@@ -152,6 +154,7 @@ jobs:
             build/Android/AhzaKids-FIELD.apk
             build/Android/FIELD-evidence.json
             build/Android/FIELD-badging.txt
+            build/Android/FIELD-launcher-evidence.json
           if-no-files-found: error
           compression-level: 0
       - name: Retain failed verification diagnostics

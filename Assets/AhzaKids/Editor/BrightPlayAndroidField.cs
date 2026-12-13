@@ -35,7 +35,9 @@ namespace AhzaKids.Editor
                 {
                     if(kind==UnityEditor.Android.AndroidPlatformIconKind.Adaptive)
                     {
-                        slot.SetTextures(foreground,background);
+                        // Unity Android adaptive slots are background first, foreground second.
+                        // Inverting them places the opaque blurred background over the sharp master.
+                        slot.SetTextures(background,foreground);
                     }
                     else slot.SetTexture(legacy);
                 }
@@ -60,7 +62,7 @@ namespace AhzaKids.Editor
             PlayerSettings.companyName="Masarray";PlayerSettings.productName="Ahza Kids";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,Package);
             ConfigureLauncherIcons();
-            PlayerSettings.bundleVersion="0.15.8";PlayerSettings.Android.bundleVersionCode=39;
+            PlayerSettings.bundleVersion="0.15.9";PlayerSettings.Android.bundleVersionCode=40;
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait=false;PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;PlayerSettings.allowedAutorotateToLandscapeRight=true;
