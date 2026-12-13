@@ -239,20 +239,31 @@ public sealed partial class BrightPlayAdmissionTests
                 for(int i=0;i<pixels.Length;i++){sum+=pixels[i].a;weighted+=pixels[i].a*((i/texture.width+.5f)/texture.height);}
                 Assert.That(sum,Is.GreaterThan(0));return (float)(weighted/sum);
             }
-            float First(float snow,string name){Assert.That((bool)deposit.Invoke(surface,new object[]{true,snow}),Is.True);flush.Invoke(surface,null);float center=Centroid();Capture(name);return center;}
+            void Pulse(float snow,bool splash,float origin){
+                float before=a.DirtLoad;
+                deposit.Invoke(surface,new object[]{splash,snow,origin,1f});
+                Assert.That(a.DirtLoad-before,Is.LessThanOrEqualTo((snow>.5f?10f:splash?16f:9f)/255f+.00001f),"A single deposition must never blanket the car");
+            }
+            float First(float snow,string name){Pulse(snow,snow==0f,.5f);Assert.That(a.DirtLoad,Is.GreaterThan(0).And.LessThan(.025f));flush.Invoke(surface,null);float center=Centroid();Capture(name);return center;}
             float mudFirst=First(0f,"FIELD155MudFirst");
-            for(int i=0;i<26;i++)deposit.Invoke(surface,new object[]{true,0f});
-            flush.Invoke(surface,null);float full=Centroid();Assert.That(a.DirtLoad,Is.GreaterThan(.72f));
+            for(int i=0;i<110;i++)Pulse(0f,true,i%2==0?.23f:.74f);
+            flush.Invoke(surface,null);float full=Centroid();Assert.That(a.DirtLoad,Is.GreaterThan(.35f));
             clear.Invoke(surface,null);
             float snowFirst=First(1f,"FIELD155SnowFirst");
             Assert.That(mudFirst,Is.LessThan(full-.025f),"Mud begins below the full silhouette centroid");
             Assert.That(snowFirst,Is.GreaterThan(full+.025f),"Snow starts on upper body surfaces");
             Assert.That(snowFirst-mudFirst,Is.GreaterThan(.12f));
             clear.Invoke(surface,null);Assert.That(a.DirtLoad,Is.Zero);
-            a.SetPedals(1,0);for(int j=0;j<400&&a.CleanDistanceRemaining>1.5f;j++){a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"First 72 units remain clean even over puddles");Assert.That(a.Fleet.WheelDirt,Is.Zero);}
-            Assert.That(a.Distance,Is.GreaterThan(50));for(int j=0;j<120&&a.DirtLoad==0;j++)a.Advance(.05f);float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0));
-            for(int j=0;j<300;j++)a.Advance(.05f);
-            Assert.That(a.DirtLoad,Is.GreaterThan(.72f),"Long trip reaches dense mud");Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));Assert.That(a.Fleet.WheelDirt,Is.GreaterThan(0));float dirty=a.DirtLoad;
+            // Every dry-road increase must be explained by one or more actual wheel contacts.
+            a.SetPedals(1,0);
+            for(int j=0;j<160&&a.DirtContactEvents==0;j++){float before=a.DirtLoad;int contacts=a.DirtContactEvents;a.Advance(.05f);if(a.DirtContactEvents==contacts)Assert.That(a.DirtLoad,Is.EqualTo(before));}
+            float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0).And.LessThan(.08f));
+            for(int j=0;j<1500&&a.DirtLoad<.32f;j++){
+                float before=a.DirtLoad;int contacts=a.DirtContactEvents;a.Advance(.05f);int added=a.DirtContactEvents-contacts;
+                if(added==0)Assert.That(a.DirtLoad,Is.EqualTo(before),"Smooth road cannot generate dirt");
+                else Assert.That(a.DirtLoad-before,Is.LessThanOrEqualTo(added*16f/255f+.00001f));
+            }
+            Assert.That(a.DirtLoad,Is.GreaterThanOrEqualTo(.32f),"Repeated obstacle contacts create washable accumulated grime");Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));Assert.That(a.Fleet.WheelDirt,Is.GreaterThan(0));float dirty=a.DirtLoad;
             Assert.That(a.MudIntegrity,Is.True);Capture("M92DirtyRide");
             a.ReturnToGarage();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DirtLoad,Is.EqualTo(dirty));
             Assert.That(a.Speed+a.GasInput+a.BrakeInput,Is.Zero);
@@ -263,7 +274,9 @@ public sealed partial class BrightPlayAdmissionTests
             for(int j=0;j<10;j++)a.Advance(.05f);Capture("M92CleanWash");
             Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(2));Assert.That(a.UpgradeChoice,Is.Zero);
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));
-            a.SetPedals(1,0);for(int j=0;j<400&&a.CleanDistanceRemaining>1.5f;j++){a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"Full wash restores entire grace distance");}for(int j=0;j<120&&a.DirtLoad==0;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.GreaterThan(0));
+            Assert.That(a.DirtContactEvents,Is.Zero);
+            a.SetPedals(1,0);for(int j=0;j<220&&a.DirtContactEvents==0;j++){a.Advance(.05f);if(a.DirtContactEvents==0)Assert.That(a.DirtLoad,Is.Zero);}
+            Assert.That(a.DirtLoad,Is.GreaterThan(0).And.LessThan(.08f),"Wash resets accumulated deposition, not just opacity");
             float saved=a.DirtLoad;a.Enter(FleetAdventure.Stage.Select);a.SelectVehicle(0);Assert.That(a.DirtLoad,Is.Zero);a.SelectVehicle(4);Assert.That(a.DirtLoad,Is.EqualTo(saved));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
@@ -288,7 +301,7 @@ public sealed partial class BrightPlayAdmissionTests
             }
             a.Next();a.Paint(5);a.CycleWheel();var coat=(Color32)a.Fleet.Body.color;
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
-            for(int j=0;j<380;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.DirtLoad,Is.GreaterThan(.45f),"Wash starts with substantial accumulated grime");
+            for(int j=0;j<1500&&a.DirtLoad<.32f;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.DirtLoad,Is.GreaterThanOrEqualTo(.32f),"Wash starts with accumulated contact grime");
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
@@ -436,16 +449,15 @@ public sealed partial class BrightPlayAdmissionTests
                         Assert.That(sa.sprite.name,Is.EqualTo(expected));Assert.That(sb.sprite,Is.SameAs(sa.sprite));Assert.That(sa.sprite.rect.size,Is.EqualTo(new Vector2(1600,900)));
                     }Capture("PremiumWorld"+route[k]);
                 }if(route[k]>=4){a.Advance(.05f);Assert.That(a.WeatherParticleCount,Is.EqualTo(route[k]==6?0:72));Capture("M144Climate"+route[k]);}
-                bool mid=false,climateChecked=false;
+                bool mid=false,climateChecked=false;float climateStart=a.SnowDirtFraction;
                 for(int i=0;i<400&&a.ActiveRegion==route[k];i++){
                     double before=a.Distance;a.Advance(.1f);
                     Assert.That(a.Distance,Is.GreaterThanOrEqualTo(before));Assert.That(a.RoadTileSpacing,Is.EqualTo(16).Within(.001f));
                     Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
-                    if(!climateChecked&&(route[k]==4||route[k]==5)&&a.RegionDistanceTravelled>60f&&a.ActiveRegion==route[k]){
-                        // Enter climate with fully accumulated mud; material must still change at saturation.
-                        Assert.That(a.DirtLoad,Is.GreaterThan(.72f));
-                        if(route[k]==4)Assert.That(a.SnowDirtFraction,Is.GreaterThan(.90f),"Snow blankets already-saturated mud");
-                        else Assert.That(a.SnowDirtFraction,Is.LessThan(.10f),"Rain replaces snow with mud");
+                    if(!climateChecked&&(route[k]==4||route[k]==5)&&a.RegionDistanceTravelled>150f&&a.ActiveRegion==route[k]){
+                        Assert.That(a.DirtLoad,Is.GreaterThan(.15f));
+                        if(route[k]==4)Assert.That(a.SnowDirtFraction,Is.GreaterThan(climateStart),"Falling snow gradually changes deposited material");
+                        else Assert.That(a.SnowDirtFraction,Is.LessThan(climateStart),"Actual road contacts gradually add mud over snow");
                         var block=new MaterialPropertyBlock();
                         foreach(var wheel in new[]{a.Fleet.RearWheel,a.Fleet.FrontWheel}){
                             wheel.GetComponent<SpriteRenderer>().GetPropertyBlock(block);
@@ -456,9 +468,9 @@ public sealed partial class BrightPlayAdmissionTests
                         foreach(var layer in a.Fleet.Body.GetComponentsInChildren<SpriteRenderer>(true))
                             if(layer.sortingOrder==a.Fleet.Body.sortingOrder+35&&layer.sprite)dirt=layer;
                         Assert.That(dirt,Is.Not.Null);
-                        var pixels=dirt.sprite.texture.GetPixels32();int opaque=0,matching=0;
-                        foreach(var px in pixels)if(px.a>=180){opaque++;if(route[k]==4?px.r>200&&px.g>200&&px.b>200:px.r<150&&px.g<120&&px.b<100)matching++;}
-                        Assert.That(opaque,Is.GreaterThan(0));Assert.That(matching/(float)opaque,Is.GreaterThan(.9f),"Rendered dirt material must follow weather");
+                        var pixels=dirt.sprite.texture.GetPixels32();int visible=0,matching=0;
+                        foreach(var px in pixels)if(px.a>=20){visible++;if(route[k]==4?px.r>180&&px.g>180&&px.b>180:px.r<150&&px.g<120&&px.b<100)matching++;}
+                        Assert.That(visible,Is.GreaterThan(0));Assert.That(matching,Is.GreaterThan(0),"Mixed material must retain actual local snow/mud colors");
                         Capture("FIELD1410ClimateDirt"+route[k]);climateChecked=true;
                     }
                     if(!mid&&a.RouteBlend>.4f&&a.RouteBlend<.7f){

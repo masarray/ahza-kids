@@ -13,7 +13,7 @@ namespace AhzaKids
         public bool HasFoamMaterial=>foamMaterial!=null;
         Color32[] dirtSeed;
         byte[] splatterField; // immutable, continuous organic deposition propensity
-        byte[] waterFloor;int dirtEvents;
+        byte[] waterFloor;int mudEvents,snowEvents;
         int dirtSeedCount,dirtSeedAlpha,dirtAlpha,washStartAlpha;
         public bool FinishableDirt=>dirtAlpha>0&&washStartAlpha>0&&dirtAlpha<=Mathf.Max(1,Mathf.RoundToInt(washStartAlpha*.035f));
         float snowFraction;
@@ -159,48 +159,54 @@ namespace AhzaKids
             if(isCoat)return;
             PrepareDirt();Array.Copy(dirtSeed,pixels,pixels.Length);Count=dirtSeedCount;dirtAlpha=dirtSeedAlpha;dirty=true;Flush();
         }
-        // Accumulate only at distance events, not every frame. A partly washed area can get dirty again.
-        // The immutable seed caps opacity; no generated textures, allocations or GPU readback while moving.
-        Color32 RoadMaterial(Color32 seed,float vertical)
-        {
-            float snowCover=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.10f+.55f*(1-vertical),.32f+.55f*(1-vertical),snowFraction));
-            return Color32.Lerp(seed,new Color32((byte)(224+seed.r/8),(byte)(234+seed.g/8),252,255),snowCover);
-        }
-        public bool AccumulateRoadDirt(bool splash,float snow=0)
+        // Local deposition: a bounded dose per real axle contact or elapsed snowfall pulse.
+        // No distance-based blanket, no global opacity/color rewrite when weather changes.
+        public bool AccumulateRoadDirt(bool splash,float snow=0,float origin=.5f,float strength=1f)
         {
             if(isCoat||dirtSeed==null)return false;
-            // Saturation limits thickness, not the deposited material. Snow can blanket existing mud.
-            float target=Mathf.Clamp01(snow),next=dirtAlpha==0?target:Mathf.Lerp(snowFraction,target,splash?.25f:.14f);
-            if(Mathf.Abs(next-target)<.005f)next=target;
-            bool recolor=next!=snowFraction;
-            if(dirtAlpha>=dirtSeedAlpha&&!recolor)return false;
-            snowFraction=next;bool changed=false;dirtEvents++;waterFloor=null;
+            bool falling=snow>.5f;
+            float dose=Mathf.Clamp01(strength);
+            if(dose<=0)return false;
+            int events=falling?++snowEvents:++mudEvents;
+            float advance=.25f+.61f*Mathf.Clamp01((events-1)/30f);
+            int maxIncrement=falling?10:splash?16:9;
+            bool changed=false;
+            int oldTotal=dirtAlpha;
             for(int i=0;i<pixels.Length;i++){
-                var seed=dirtSeed[i];var old=pixels[i];if(seed.a==0)continue;
-                float vertical=(i/width+.5f)/height;
-                if(old.a>=seed.a){
-                    if(recolor&&old.a>0){
-                        var existingTint=RoadMaterial(seed,vertical);existingTint.a=old.a;
-                        if(!existingTint.Equals(old)){pixels[i]=existingTint;changed=true;}
-                    }
-                    continue;
-                }
+                var seed=dirtSeed[i];if(seed.a==0)continue;
+                float vertical=(i/width+.5f)/height,u=(i%width+.5f)/width;
                 float patch=splatterField==null?1f:splatterField[i]/255f;
-                float direction=Mathf.Lerp(vertical,1-vertical,target);
-                // Low mud / high snow starts as distinct droplets; the advancing front
-                // reaches the whole silhouette only after several deposition events.
-                float threshold=.60f*direction+.40f*(1-patch);
-                float advance=Mathf.Clamp01((dirtEvents-1)/8f);
-                float coverage=Mathf.Clamp01((advance+.24f-threshold)*5f);
-                if(coverage<=0&&old.a==0)continue;
-                float progress=Mathf.Clamp01(dirtEvents/8f);
-                float rate=(splash?.38f:.20f)*Mathf.Lerp(.32f,1f,progress)*Mathf.Lerp(.40f,1f,Mathf.Max(coverage,progress));
-                int increment=Mathf.Max(1,Mathf.RoundToInt(seed.a*rate));
+                float direction=falling?1-vertical:vertical;
+                float threshold=.68f*direction+.32f*(1-patch);
+                float coverage=Mathf.Clamp01((advance-threshold)*5f);
+                if(coverage<=0)continue;
+                // Splash starts near the actual axle and low panels, snowfall arrives from above.
+                float locality=falling?1f:Mathf.Lerp(.22f,1f,1-Mathf.Clamp01(Mathf.Abs(u-origin)/.55f));
+                float amount=maxIncrement*dose*coverage*locality*Mathf.Lerp(.45f,1f,patch);
+                int increment=Mathf.RoundToInt(amount);if(increment<=0)continue;
+                var old=pixels[i];
                 byte alpha=(byte)Mathf.Min(seed.a,old.a+increment);
+                var tint=falling?new Color32((byte)(224+seed.r/8),(byte)(234+seed.g/8),252,255):seed;
+                if(old.a>0){
+                    float blend=Mathf.Max((alpha-old.a)/(float)alpha,increment/(float)seed.a);
+                    tint=Color32.Lerp(old,tint,blend);
+                }
+                tint.a=alpha;
+                if(tint.Equals(old))continue;
                 if(old.a==0)Count++;
-                dirtAlpha+=alpha-old.a;var tint=RoadMaterial(seed,vertical);tint.a=alpha;pixels[i]=tint;changed=true;
+                dirtAlpha+=alpha-old.a;pixels[i]=tint;changed=true;
             }
-            dirty|=changed;return changed;
+            if(changed){
+                // Wheel tint tracks the accumulated climate gradually; body tint is per-pixel.
+                snowFraction=oldTotal==0?(falling?1f:0f):Mathf.MoveTowards(snowFraction,falling?1f:0f,(falling?.04f:.022f)*dose);
+                waterFloor=null;dirty=true;
+            }
+            return changed;
+        }
+        public bool DepositAt(Vector3 point,bool splash,float strength)
+        {
+            float origin=Mathf.Clamp01(Pixel(point).x/width);
+            return AccumulateRoadDirt(splash,0f,origin,strength);
         }
         // Soap action belongs to the dirt surface, not the lifetime of its visual bubbles.
         // Record it during the existing bounded brush pass, including partially transparent edges.
@@ -249,7 +255,7 @@ namespace AhzaKids
         }
         public bool Integrity(){if(isCoat)return Count==0?body.sprite==originalBody:Count==maskCount&&body.sprite==coatMask;for(int i=0;i<pixels.Length;i++)if(pixels[i].a>mask[i].a||(mask[i].a<128&&pixels[i].a!=0))return false;return true;}
         public void Flush(){if(!dirty)return;texture.SetPixels32(pixels);texture.Apply(false,false);dirty=false;}
-        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);waterFloor=null;Count=0;dirtAlpha=0;washStartAlpha=0;dirtEvents=0;snowFraction=0;dirty=true;Flush();}
+        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);waterFloor=null;Count=0;dirtAlpha=0;washStartAlpha=0;mudEvents=snowEvents=0;snowFraction=0;dirty=true;Flush();}
         public void Dispose(){Release(overlay);Release(sprite);Release(texture);}
         internal static void Release(UnityEngine.Object o){if(!o)return;if(Application.isPlaying)UnityEngine.Object.Destroy(o);else UnityEngine.Object.DestroyImmediate(o);}
     }

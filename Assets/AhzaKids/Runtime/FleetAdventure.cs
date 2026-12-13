@@ -16,7 +16,7 @@ namespace AhzaKids
         [SerializeField] Sprite[] paintIcons,wheelStyles,decals,upgrades;
         static readonly Color32[] Palette={new Color32(248,56,56,255),new Color32(248,136,40,255),new Color32(248,200,40,255),new Color32(168,248,72,255),new Color32(8,184,248,255),new Color32(168,120,248,255),new Color32(255,92,157,255),new Color32(255,178,209,255),new Color32(255,104,85,255),new Color32(255,163,89,255),new Color32(255,225,92,255),new Color32(40,196,118,255),new Color32(38,213,192,255),new Color32(50,144,252,255),new Color32(88,94,225,255),new Color32(179,73,226,255),new Color32(247,248,255,255),new Color32(255,205,152,255)};
         const float Tile=16,Period=72,CarX=-2.15f,Ground=-2.85f,MudAt=18,RampAt=32,RideScale=.70f;
-        const float DustInterval=8f,CleanDistance=72f,RampWidth=2.55f,RampHeight=.73f;
+        const float SnowInterval=1.0f,RampWidth=2.55f,RampHeight=.73f;
         static readonly float[] Potholes={8,24,44,52,64};
         readonly SpriteRenderer[] potholes=new SpriteRenderer[Potholes.Length];
         static readonly float[] HoleWidths={1.8f,1.25f,2.35f,1.48f,2.05f},HoleDepths={.17f,.11f,.23f,.14f,.19f},MudPositions={MudAt,39f,59f},MudWidths={3.06f,1.84f,2.45f};
@@ -28,7 +28,7 @@ namespace AhzaKids
         public int ButtonPressEvents{get;private set;}
         sealed class Sticker { public int art; public Vector3 position; }
         const int StickerCapacity=24;
-        sealed class State { public int paint=-1,wheel,sticker,upgrade,character; public BrightPlayPaint mask,dirt; public int seeded; public float dustDistance,cleanDistance; public readonly List<Sticker> stickers=new List<Sticker>(StickerCapacity); public readonly int[] outfit=new int[FleetWardrobeArt.Slots]; }
+        sealed class State { public int paint=-1,wheel,sticker,upgrade,character; public BrightPlayPaint mask,dirt; public int seeded; public float snowExposure;public int dirtContacts; public readonly List<Sticker> stickers=new List<Sticker>(StickerCapacity); public readonly int[] outfit=new int[FleetWardrobeArt.Slots]; }
         readonly SpriteRenderer[] stickerLayers=new SpriteRenderer[StickerCapacity];
         SpriteMask decalMask;
         public bool StickerClippingActive=>decalMask&&decalMask.sprite==fleet.PaintMask&&decalMask.isCustomRangeActive&&stickerLayers[0].maskInteraction==SpriteMaskInteraction.VisibleInsideMask;
@@ -230,7 +230,7 @@ namespace AhzaKids
         AudioClip impactClip,skidClip,landingClip;
         float revEnvelope,previousGas,brakeSmokeClock,impactCooldown,shiftTime,gearAge,rideX=CarX,airDroop,cameraFollowSpeed,cameraLeadVelocity;
         public float CameraLead=>rideX-CarX;
-        public float CleanDistanceRemaining=>ready?Mathf.Max(0,CleanDistance-states[fleet.SelectedIndex].cleanDistance):CleanDistance;
+        public int DirtContactEvents=>ready?states[fleet.SelectedIndex].dirtContacts:0;
         public float GearAge=>gearAge;
         public float RideScreenX=>rideX;
         public float AirDroop=>airDroop;
@@ -637,7 +637,7 @@ namespace AhzaKids
             if(stageHeading.enabled){stageHeading.sprite=stage==Stage.Wardrobe?wardrobeEntry:stageTitles[stage==Stage.Select?0:stage==Stage.Garage?1:2];Fit(stageHeading,stage==Stage.Wardrobe?3.9f:6.5f);}
             carLabel.enabled=stage==Stage.Select;
             if(stage==Stage.Wash){EnsureDirt();var s=states[fleet.SelectedIndex];s.dirt.BeginWash();foam=new BrightPlayPaint(fleet.Body,fleet.PaintMask,36,s.dirt,foamCells);var rear=fleet.RearWheel.GetComponent<SpriteRenderer>();var front=fleet.FrontWheel.GetComponent<SpriteRenderer>();rearFoam=new BrightPlayPaint(rear,rear.sprite,2,null,foamCells,true);frontFoam=new BrightPlayPaint(front,front.sprite,2,null,foamCells,true);SetWashTool(WashTool.Sponge);}
-            if(ride){EnsureDirt();var care=states[fleet.SelectedIndex];if(care.dirt.Count==0){care.cleanDistance=0;care.dustDistance=0;}UpdateWorld();ApplyLighting();UpdateWeather(0);
+            if(ride){EnsureDirt();UpdateWorld();ApplyLighting();UpdateWeather(0);
                 float r=fleet.WheelRadius*RideScale;
                 rearTravel=WheelTrack(phase+fleet.RearAxleX*RideScale,r);frontTravel=WheelTrack(phase+fleet.FrontAxleX*RideScale,r);
                 bodyTravel=(rearTravel+frontTravel)*.5f;pitch=Mathf.Atan2(frontTravel-rearTravel,(fleet.FrontAxleX-fleet.RearAxleX)*RideScale)*Mathf.Rad2Deg;
@@ -653,10 +653,15 @@ namespace AhzaKids
             var s=states[fleet.SelectedIndex];if(s.dirt!=null)return;
             EnsureMask();s.dirt=new BrightPlayPaint(fleet.Body,fleet.PaintMask,35,null,null,true,fleet.CareSurfaces);s.dirt.PrepareDirt(1f,true);
         }
-        void MudContact()
+        void DepositContact(Vector3 point,bool splash)
         {
-            EnsureDirt();var s=states[fleet.SelectedIndex];if(s.cleanDistance>=CleanDistance&&s.dustDistance>=DustInterval*.5f){s.dustDistance=0;s.dirt.AccumulateRoadDirt(true,ClimateSnow);s.seeded=Mathf.Max(s.seeded,s.dirt.Count);}
-            mudHits++;
+            if(speed<.35f)return;
+            EnsureDirt();var s=states[fleet.SelectedIndex];
+            // Snowfall is independent; a wet pothole always contributes local road grime.
+            float strength=Mathf.Lerp(.35f,1f,Mathf.Clamp01(speed/MaxSpeed));
+            if(!splash)strength*=Mathf.Lerp(.75f,1f,ClimateRain);
+            s.dirt.DepositAt(point,splash,strength);s.dirtContacts++;
+            s.seeded=Mathf.Max(s.seeded,s.dirt.Count);
         }
         public void SetPedals(float gas,float brake)
         {
@@ -844,15 +849,16 @@ namespace AhzaKids
             if(phase>=Period){phase-=Period;laps++;}
             AdvanceRoute(step);ApplyLighting();
             var care=states[fleet.SelectedIndex];
-            // Grace distance belongs to each vehicle and survives trips; reset only on a completed wash.
-            float beforeClean=care.cleanDistance;care.cleanDistance+=step;
-            care.dustDistance+=Mathf.Max(0,care.cleanDistance-CleanDistance)-Mathf.Max(0,beforeClean-CleanDistance);
-            float interval=DustInterval/(1f+ClimateRain*.85f+ClimateSnow*.85f);
-            if(care.dustDistance>=interval){
-                care.dustDistance-=interval;
-                care.dirt.AccumulateRoadDirt(ClimateRain>.35f||ClimateSnow>.35f,ClimateSnow);
-                care.seeded=Mathf.Max(care.seeded,care.dirt.Count);
-            }
+            // Only snowfall can accumulate while parked; dry/wet asphalt never creates dirt by distance.
+            float snowfall=ClimateSnow;
+            if(snowfall>.01f){
+                care.snowExposure+=dt*snowfall;
+                if(care.snowExposure>=SnowInterval){
+                    care.snowExposure-=SnowInterval;
+                    care.dirt.AccumulateRoadDirt(false,1f,.5f,1f);
+                    care.seeded=Mathf.Max(care.seeded,care.dirt.Count);
+                }
+            }else care.snowExposure=0;
             
             float frontOffset=fleet.FrontAxleX*RideScale,rearOffset=fleet.RearAxleX*RideScale;
             bool frontLaunch=priorSpeed>2f&&Crosses(old+frontOffset,step,RampAt+RampWidth*.5f),rearLaunch=priorSpeed>2f&&Crosses(old+rearOffset,step,RampAt+RampWidth*.5f);
@@ -901,7 +907,11 @@ namespace AhzaKids
             fleet.transform.localPosition=new Vector3(rideX,Ground,0);
             fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch,rearGround/RideScale,frontGround/RideScale,airDroop);
             // Trigger at actual axle contact after gravity and suspension are resolved.
-            for(int i=0;i<MudPositions.Length;i++){float edge=MudPositions[i]-MudWidths[i]*.5f;if(!frontAirborne&&Crosses(old+frontOffset,step,edge)){MudContact();driveEffects.Splash(fleet.FrontWheel.position-Vector3.up*radius,speed,true);}if(!rearAirborne&&Crosses(old+rearOffset,step,edge))driveEffects.Splash(fleet.RearWheel.position-Vector3.up*radius,speed,true);}
+            for(int i=0;i<MudPositions.Length;i++){
+                float edge=MudPositions[i]-MudWidths[i]*.5f;
+                if(!frontAirborne&&Crosses(old+frontOffset,step,edge)){var point=fleet.FrontWheel.position-Vector3.up*radius;mudHits++;DepositContact(point,true);driveEffects.Splash(point,speed,true);}
+                if(!rearAirborne&&Crosses(old+rearOffset,step,edge)){var point=fleet.RearWheel.position-Vector3.up*radius;DepositContact(point,true);driveEffects.Splash(point,speed,true);}
+            }
             impactCooldown=Mathf.Max(0,impactCooldown-dt);
             for(int i=0;i<Potholes.Length;i++){float edge=Potholes[i]-HoleWidths[i]*.36f;
                 if(!frontAirborne&&Crosses(old+frontOffset,step,edge))PotholeContact(fleet.FrontWheel.position-Vector3.up*radius);
@@ -951,7 +961,7 @@ namespace AhzaKids
             motor.pitch=enginePitch;motor.volume=Mathf.MoveTowards(motor.volume,goal,dt*(goal>motor.volume?8f:5f));
             if(Application.isPlaying&&!motor.isPlaying)motor.Play();
         }
-        void PotholeContact(Vector3 point){driveEffects.Splash(point,speed,false);if(speed<.35f)return;RoadImpactEvents++;if(Application.isPlaying&&impactCooldown<=0){roadImpact.clip=impactClip;roadImpact.pitch=.90f+.18f*Mathf.Clamp01(speed/MaxSpeed);roadImpact.volume=.28f+.34f*Mathf.Clamp01(speed/MaxSpeed);roadImpact.Play();impactCooldown=.075f;}}
+        void PotholeContact(Vector3 point){driveEffects.Splash(point,speed,false);if(speed<.35f)return;DepositContact(point,false);RoadImpactEvents++;if(Application.isPlaying&&impactCooldown<=0){roadImpact.clip=impactClip;roadImpact.pitch=.90f+.18f*Mathf.Clamp01(speed/MaxSpeed);roadImpact.volume=.28f+.34f*Mathf.Clamp01(speed/MaxSpeed);roadImpact.Play();impactCooldown=.075f;}}
         void PlayLandingImpact(float verticalSpeed)
         {
             LandingImpactEvents++;LastLandingStrength=Mathf.Clamp01(verticalSpeed/4.5f);
@@ -988,11 +998,11 @@ namespace AhzaKids
         {
             if(!Dirty)return false;var s=states[fleet.SelectedIndex];
             if(!(rinse?s.dirt.RinseDirt(from,to,foam):s.dirt.Scrub(from,to)))return false;
-            if(s.dirt.Count==0||s.dirt.FinishableDirt||(!rinse&&s.dirt.Count<=Mathf.Max(1,s.seeded/50))){s.dirt.Clear();s.seeded=0;s.dustDistance=0;s.cleanDistance=0;}fleet.SetWheelDirt(s.dirt.DirtLoad,s.dirt.SnowFraction);return true;
+            if(s.dirt.Count==0||s.dirt.FinishableDirt||(!rinse&&s.dirt.Count<=Mathf.Max(1,s.seeded/50))){s.dirt.Clear();s.seeded=0;s.snowExposure=0;s.dirtContacts=0;}fleet.SetWheelDirt(s.dirt.DirtLoad,s.dirt.SnowFraction);return true;
         }
         void CelebrateWash(Vector3 point)
         {
-            var state=states[fleet.SelectedIndex];state.cleanDistance=state.dustDistance=0;state.seeded=0;
+            var state=states[fleet.SelectedIndex];state.snowExposure=0;state.dirtContacts=0;state.seeded=0;
             washCompletions++;washWorked=false;bodyPulse=.42f;
             feedback.Emit(fleet.Body.bounds.center,new Color32(235,255,250,255),3,false);
             washEffects.Complete(point);shine.Begin(states[fleet.SelectedIndex].dirt,fleet.Body.transform);
