@@ -664,6 +664,12 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);Capture("M14WardrobeMixed");
             double stopped=a.Distance;a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Distance,Is.EqualTo(stopped));Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13WardrobeRide");
             a.ReturnToGarage();if(a.Mode==FleetAdventure.Stage.Wash)a.OpenWorkshop();
+            string purchased=a.CaptureCustomization();int remaining=a.Coins;
+            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.RestoreCustomization(purchased),Is.True);
+            Assert.That(a.Coins,Is.EqualTo(remaining));Assert.That(a.OwnsLook(0,1)&&a.OwnsLook(0,2),Is.True);
+            Assert.That(a.LookChoice,Is.EqualTo(2));Assert.That(a.DriverOutfitMatches,Is.True);
+            Assert.That(a.RestoreCustomization(purchased.Replace("\"coins\":"+remaining,"\"coins\":-1")),Is.False);
+            a.Next();
             for(int car=0;car<a.Fleet.Count;car++){
                 Assert.That(a.SelectVehicle(car),Is.True);a.OpenWardrobe();
                 for(int character=0;character<2;character++){Assert.That(a.ChooseCharacter(character),Is.True);Assert.That(a.SelectLook(0),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);}

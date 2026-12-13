@@ -162,7 +162,7 @@ namespace AhzaKids
         FleetStandingWardrobe wardrobePreview;
         SpriteRenderer wardrobeRoom;
         FleetLookArt lookArt;
-        SpriteRenderer shopStop,shopSign;
+        SpriteRenderer shopStop,shopSign,lookCatalogPanel;
         TextMesh shopStopText,shopSignText,coinText,shopTitle;
         readonly SpriteRenderer[] lookCards=new SpriteRenderer[FleetLookArt.Count];
         readonly TextMesh[] lookLabels=new TextMesh[FleetLookArt.Count];
@@ -463,17 +463,22 @@ namespace AhzaKids
                 characterChoices[0]=Button("Kitten",wardrobeArt.Portrait(0),-5.65f,3.82f,1.20f,dress,()=>ChooseCharacter(0));
                 characterChoices[1]=Button("Musang",wardrobeArt.Portrait(1),-4.05f,3.82f,1.20f,dress,()=>ChooseCharacter(1));
             }
+            lookCatalogPanel=Layer(transform,"Boutique catalog panel",garagePanel,295,new Vector3(3.42f,.10f,0),7.65f);
+            lookCatalogPanel.transform.localScale=new Vector3(7.65f/garagePanel.bounds.size.x,4.9f/garagePanel.bounds.size.y,1);
+            lookCatalogPanel.color=new Color(1,1,1,.91f);
             shopTitle=ShopText(transform,"Boutique heading",new Vector3(0,3.56f,0),"Toko baju",3.6f,.50f,321);
-            coinText=ShopText(transform,"Coin balance",new Vector3(3.10f,2.67f,0),"12 koin",3.5f,.43f,321);
+            coinText=ShopText(transform,"Coin balance",new Vector3(3.10f,2.20f,0),"12 koin",3.5f,.43f,321);
             for(int i=0;i<FleetLookArt.Count;i++){
                 int choice=i;float x=.80f+i*2.65f;
                 lookCards[i]=Button("Complete outfit "+i,lookArt.Standing(0,i),x,.45f,2.6f,dress,()=>SelectLook(choice));
                 lookLabels[i]=ShopText(transform,"Look label "+i,new Vector3(x,-1.32f,0),"",2.50f,.36f,322);
             }
-            shopStop=Button("Roadside clothing shop",wardrobeEntry,-4.75f,3.56f,2.65f,0,RequestShopStop);
-            shopStopText=ShopText(transform,"Shop stop instruction",new Vector3(-4.75f,2.84f,0),"Toko baju",2.55f,.31f,321);
-            shopSign=Layer(outdoor,"Roadside boutique sign",wardrobeEntry,-17,new Vector3(0,Ground+1.8f,0),2.15f);
-            shopSignText=ShopText(outdoor,"Roadside boutique label",new Vector3(0,Ground+2.5f,0),"Toko baju",2.15f,.32f,-16);
+            shopStop=Button("Roadside clothing shop",garagePanel,-4.75f,3.56f,2.65f,0,()=>RequestShopStop());
+            shopStop.transform.localScale=new Vector3(2.65f/garagePanel.bounds.size.x,.78f/garagePanel.bounds.size.y,1);
+            shopStopText=ShopText(transform,"Shop stop instruction",new Vector3(-4.75f,3.56f,0),"Toko baju",2.35f,.34f,321);
+            shopSign=Layer(outdoor,"Roadside boutique sign",garagePanel,-17,new Vector3(0,Ground+1.8f,0),2.15f);
+            shopSign.transform.localScale=new Vector3(2.15f/garagePanel.bounds.size.x,.65f/garagePanel.bounds.size.y,1);
+            shopSignText=ShopText(outdoor,"Roadside boutique label",new Vector3(0,Ground+1.8f,0),"Toko baju",1.96f,.30f,-16);
             brakePedal=Button("Brake pedal",stop,4.12f,-3.13f,2.16f,ride,()=>{});
             gasPedal=Button("Gas pedal",go,6.56f,-3.13f,2.16f,ride,()=>{});
             gasScale=gasPedal.transform.localScale;brakeScale=brakePedal.transform.localScale;
@@ -694,7 +699,7 @@ namespace AhzaKids
         public bool RequestShopStop(){
             if(!ShopNearby)return false;
             shopStopping=true;ResetPedals();
-            if(speed<=.35f)Enter(Stage.Shop);
+            if(speed<=.35f&&!Airborne)Enter(Stage.Shop);
             return true;
         }
         public bool SelectLook(int choice){
@@ -710,6 +715,7 @@ namespace AhzaKids
         }
         void RefreshShop(){
             bool show=Dressing;
+            if(lookCatalogPanel)lookCatalogPanel.enabled=show;
             if(shopTitle){shopTitle.gameObject.SetActive(Mode==Stage.Shop);SetShopText(shopTitle,"Toko baju",3.6f,.5f);}
             if(coinText){coinText.gameObject.SetActive(show);SetShopText(coinText,coins+" koin",3.5f,.43f);}
             for(int i=0;i<lookCards.Length;i++){
@@ -717,7 +723,7 @@ namespace AhzaKids
                 bool owned=OwnsLook(CharacterChoice,i);
                 sr.color=new Color(1,1,1,owned||Mode==Stage.Shop?1:.45f);
                 var label=lookLabels[i];label.gameObject.SetActive(show);
-                string status=i==LookChoice?"Dipakai":owned?"Pakai":Mode==Stage.Shop?"Beli "+LookPrices[i]+" koin":"Di toko";
+                string status=i==LookChoice?"Dipakai":owned?"Pakai":Mode==Stage.Shop?(coins>=LookPrices[i]?"Beli "+LookPrices[i]+" koin":"Butuh "+LookPrices[i]+" koin"):"Di toko";
                 SetShopText(label,LookNames[CharacterChoice,i]+"\n"+status,2.48f,.64f);
                 label.color=i==LookChoice?new Color(1,.88f,.35f):new Color(1,.98f,.86f);
             }
@@ -728,8 +734,8 @@ namespace AhzaKids
             bool show=ShopNearby||Mode==Stage.Ride&&shopStopping;
             shopStop.enabled=show;shopStopText.gameObject.SetActive(show);
             string text=shopStopping?"Berhenti...":"Toko baju";
-            if(shopStopText.text!=text)SetShopText(shopStopText,text,2.55f,.31f);
-            if(shopSign){float x=rideX+Relative(ShopAt,phase);shopSign.transform.localPosition=new Vector3(x,Ground+1.8f,0);shopSignText.transform.localPosition=new Vector3(x,Ground+2.5f,0);}
+            if(shopStopText.text!=text)SetShopText(shopStopText,text,2.35f,.34f);
+            if(shopSign){float x=rideX+Relative(ShopAt,phase);shopSign.transform.localPosition=new Vector3(x,Ground+1.8f,0);shopSignText.transform.localPosition=new Vector3(x,Ground+1.8f,0);}
         }
         public bool ChooseCharacter(int choice)
         {
@@ -1251,8 +1257,6 @@ namespace AhzaKids
         void ReleasePointer(Vector2 screen)
         {
             if(Mode==Stage.Wash&&washing){if(WorldPoint(screen,out var washPoint))WashStroke(lastWash,washPoint);Release();return;}
-            Release();return;
-            }
             if(Mode==Stage.Garage){
                 if(paletteDrag&&stickerDrag<0){if(WorldPoint(screen,out var p))PlaceSticker(p);}
                 else if(stickerDrag>=0&&WorldPoint(screen,out var p)&&!StickerSurface(p)&&!paletteDrag)RemoveSticker(stickerDrag);
