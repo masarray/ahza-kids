@@ -38,8 +38,10 @@ namespace AhzaKids
             var keys=new[]{"driver-torso","driver-head-happy","driver-head-blink","driver-steering","driver-paw"};
             var parts=new Sprite[keys.Length];
             for(int i=0;i<keys.Length;i++){
-                var s=Resources.Load<Sprite>("AhzaWorldV2/"+keys[i]);
-                if(!s||s.rect.size!=new Vector2(120,110)||s.pivot!=new Vector2(60,55)||!Mathf.Approximately(s.pixelsPerUnit,100))return null;
+                var s=wardrobe!=null?wardrobe.DriverPart(keys[i]):Resources.Load<Sprite>("AhzaWorldV2/"+keys[i]);
+                if(!s)return null;
+                float scale=s.pixelsPerUnit/100f;
+                if((scale!=1&&scale!=2)||s.rect.size!=new Vector2(120,110)*scale||s.pivot!=new Vector2(60,55)*scale)return null;
                 parts[i]=s;
             }
             return new FleetDriverMotion(parent,parts,wardrobe);

@@ -18,7 +18,8 @@ namespace AhzaKids
             var t=Joint(parent,name,position);t.localScale=Vector3.one*scale;var sr=t.gameObject.AddComponent<SpriteRenderer>();sr.sprite=sprite;sr.sortingOrder=order;sr.enabled=sprite!=null;return sr;
         }
         public static FleetStandingWardrobe Create(Transform parent,FleetWardrobeArt art){
-            var happy=Resources.Load<Sprite>("AhzaWorldV2/driver-head-happy");var blink=Resources.Load<Sprite>("AhzaWorldV2/driver-head-blink");
+            if(art==null)return null;
+            var happy=art.DriverPart("driver-head-happy");var blink=art.DriverPart("driver-head-blink");
             return happy&&blink&&art.StandingBody?new FleetStandingWardrobe(parent,art,happy,blink):null;
         }
         FleetStandingWardrobe(Transform parent,FleetWardrobeArt art,Sprite happy,Sprite blink){

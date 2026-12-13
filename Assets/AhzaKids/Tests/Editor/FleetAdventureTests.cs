@@ -527,7 +527,7 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);a.Next();a.OpenWardrobe();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));Assert.That(a.WardrobeSlotCount,Is.EqualTo(8));Assert.That(a.StandingWardrobeVisible,Is.True);
+            Assert.That(a.Initialize(),Is.True);a.Next();a.OpenWardrobe();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));Assert.That(a.WardrobeSlotCount,Is.EqualTo(8));Assert.That(a.StandingWardrobeVisible,Is.True);Assert.That(a.CgiCharacterActive,Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}

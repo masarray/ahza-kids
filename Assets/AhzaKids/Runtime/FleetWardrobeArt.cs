@@ -9,15 +9,42 @@ namespace AhzaKids
         readonly Sprite[] labels=new Sprite[Slots];
         readonly List<Sprite> owned=new List<Sprite>(70);
         public Sprite StandingBody{get;private set;}
+        const string CgiRoot="AhzaWorldV2/CharacterV6/";
+        static readonly string[] PartKeys={"driver-torso","driver-head-happy","driver-head-blink","driver-paw"};
+        Sprite[] cgiParts;
+        Texture2D cgiWardrobeTexture,cgiStandingTexture;
+        public bool CgiActive=>cgiParts!=null;
+        public Sprite DriverPart(string key)
+        {
+            int i=System.Array.IndexOf(PartKeys,key);
+            return cgiParts!=null&&i>=0?cgiParts[i]:Resources.Load<Sprite>("AhzaWorldV2/"+key);
+        }
+        static bool Registered(Sprite s,int w,int h,int ppu)=>s&&s.rect.size==new Vector2(w,h)&&s.pivot==new Vector2(w*.5f,h*.5f)&&Mathf.Approximately(s.pixelsPerUnit,ppu);
+        bool TryCgi(out Sprite atlas,out Sprite full)
+        {
+            atlas=Resources.Load<Sprite>(CgiRoot+"driver-wardrobe-atlas");
+            full=Resources.Load<Sprite>(CgiRoot+"standing-wardrobe-atlas");
+            if(!Registered(atlas,1440,880,200)||!Registered(full,1920,1920,200))return false;
+            var candidate=new Sprite[PartKeys.Length];
+            for(int i=0;i<candidate.Length;i++){
+                candidate[i]=Resources.Load<Sprite>(CgiRoot+PartKeys[i]);
+                if(!Registered(candidate[i],240,220,200))return false;
+            }
+            cgiParts=candidate;cgiWardrobeTexture=atlas.texture;cgiStandingTexture=full.texture;return true;
+        }
         Sprite Make(Texture2D t,Rect r,string name){
-            var sp=Sprite.Create(t,r,new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);sp.name=name;owned.Add(sp);return sp;
+            int scale=t==cgiWardrobeTexture||t==cgiStandingTexture?2:1;
+            if(scale==2)r=new Rect(r.x*scale,r.y*scale,r.width*scale,r.height*scale);
+            var sp=Sprite.Create(t,r,new Vector2(.5f,.5f),100*scale,0,SpriteMeshType.FullRect);sp.name=name;owned.Add(sp);return sp;
         }
         public static FleetWardrobeArt Load()
         {
-            var atlas=Resources.Load<Sprite>("AhzaWorldV2/driver-wardrobe-atlas");
-            var full=Resources.Load<Sprite>("AhzaWorldV2/standing-wardrobe-atlas");
-            if(!atlas||atlas.texture.width!=720||atlas.texture.height!=440||!full||full.texture.width!=960||full.texture.height!=960)return null;
             var result=new FleetWardrobeArt();
+            if(!result.TryCgi(out var atlas,out var full)){
+                atlas=Resources.Load<Sprite>("AhzaWorldV2/driver-wardrobe-atlas");
+                full=Resources.Load<Sprite>("AhzaWorldV2/standing-wardrobe-atlas");
+                if(!atlas||atlas.texture.width!=720||atlas.texture.height!=440||!full||full.texture.width!=960||full.texture.height!=960)return null;
+            }
             for(int row=0;row<4;row++)for(int slot=0;slot<6;slot++){
                 int x=slot*120,y=(3-row)*110;
                 var sprite=result.Make(atlas.texture,new Rect(x,y,120,110),"wardrobe-"+slot+"-"+(row+1));

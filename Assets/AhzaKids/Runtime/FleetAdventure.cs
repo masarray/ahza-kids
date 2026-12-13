@@ -161,6 +161,7 @@ namespace AhzaKids
         Sprite wardrobeEntry;
         readonly SpriteRenderer[] wardrobeChoices=new SpriteRenderer[FleetWardrobeArt.Slots];
         public int WardrobeSlotCount=>FleetWardrobeArt.Slots;
+        public bool CgiCharacterActive=>wardrobeArt!=null&&wardrobeArt.CgiActive;
         public int WardrobeChoice(int slot)=>ready&&slot>=0&&slot<WardrobeSlotCount?states[fleet.SelectedIndex].outfit[slot]:0;
         public bool DriverOutfitMatches=>ready&&driver.OutfitMatches(states[fleet.SelectedIndex].outfit)&&wardrobePreview.OutfitMatches(states[fleet.SelectedIndex].outfit);
         public int DriverAccessoryCount=>driver?.VisibleAccessories??0;
