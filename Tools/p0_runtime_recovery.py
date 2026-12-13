@@ -25,6 +25,33 @@ def cmd(*args, timeout=60):
 def launch_activity(component):
     return cmd("shell", "am", "start", "-W", "-S", "-n", component, timeout=90)
 
+def prepare_emulator():
+    # This is a disposable CI AVD, not a change to the game or a user's device.
+    cmd("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+    if cmd("shell", "settings", "get", "secure", "immersive_mode_confirmations") != "confirmed":
+        raise RuntimeError("Emulator immersive confirmation could not be configured")
+
+def immersive_visible(windows):
+    # Check the actual WindowManager surface rather than matching unrelated log text.
+    for section in re.split(r"(?m)^  Window #\d+ ", windows)[1:]:
+        if "ImmersiveModeConfirmation" in section.splitlines()[0]:
+            if "mHasSurface=true" in section and "isVisible=true" in section:
+                return True
+    return False
+
+def dismiss_immersive():
+    windows = cmd("shell", "dumpsys", "window", "windows")
+    if not immersive_visible(windows):
+        return False
+    w, h = capture("system-immersive-confirmation")
+    # Exact fallback for the observed API35 Pixel_5 landscape surface (run 49046884173).
+    # Only click when WindowManager confirms the visible system prompt and geometry matches.
+    if (w, h) != (2340, 1080):
+        raise RuntimeError("Visible Android immersive prompt on unexpected display geometry")
+    cmd("shell", "input", "tap", "1697", "522")
+    time.sleep(1)
+    return True
+
 def self_test():
     # Execute the production wrapper and launch path, not an imitation.
     from unittest.mock import patch
@@ -42,7 +69,28 @@ def self_test():
             pass
         else:
             raise AssertionError("Timeout must propagate")
-    print("P0 command/launch preflight PASS", flush=True)
+    with patch(__name__ + ".cmd", side_effect=["", "confirmed"]) as command:
+        prepare_emulator()
+        assert command.call_count == 2
+        command.assert_any_call("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+    with patch(__name__ + ".cmd", side_effect=["", "null"]):
+        try:
+            prepare_emulator()
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Unconfirmed setting must fail")
+    visible = "  Window #5 Window{abc u0 ImmersiveModeConfirmation}:\n    mHasSurface=true\n    isVisible=true\n  Window #6 Window{def u0 Other}:\n    isVisible=false"
+    assert immersive_visible(visible)
+    assert not immersive_visible(visible.replace("mHasSurface=true", "mHasSurface=false"))
+    assert not immersive_visible("  Window #0 Window{abc u0 Game}:\n    mHasSurface=true\n    isVisible=true")
+    with patch(__name__ + ".cmd", side_effect=[visible, ""]) as command, patch(__name__ + ".capture", return_value=(2340, 1080)), patch.object(time, "sleep"):
+        assert dismiss_immersive()
+        command.assert_any_call("shell", "input", "tap", "1697", "522")
+    with patch(__name__ + ".cmd", return_value="  Window #0 Window{abc u0 Game}:") as command:
+        assert not dismiss_immersive()
+        assert command.call_count == 1
+    print("P0 command/launch/immersive preflight PASS", flush=True)
 
 def logs():
     return cmd("logcat", "-b", "all", "-d", "-v", "threadtime")
@@ -115,6 +163,7 @@ try:
         raise RuntimeError("APK install failed")
     cmd("shell", "pm", "clear", pkg)
     cmd("shell", "input", "keyevent", "82")
+    prepare_emulator()
     component = cmd("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg).splitlines()[-1]
     if not component.startswith(pkg + "/"):
         raise RuntimeError("Cannot resolve game launcher: " + component)
@@ -129,6 +178,16 @@ try:
     capture("00-after-launch")
     evidence("activity-after-launch.txt", "shell", "dumpsys", "activity", "activities")
     evidence("process-after-launch.txt", "shell", "ps", "-A")
+    # The OS may briefly show a fullscreen confirmation even after the setting update.
+    # Wait for Unity with the actual overlay dismissed, never count the prompt as a game tap.
+    for _ in range(3):
+        if not dismiss_immersive():
+            time.sleep(2)
+        else:
+            time.sleep(2)
+    if immersive_visible(cmd("shell", "dumpsys", "window", "windows")):
+        raise RuntimeError("Android immersive confirmation still intercepts game focus")
+    capture("00-after-system-preparation")
     wait_for("AHZA_FIELD_READY 0.14.7", timeout=150)
     time.sleep(2)
     capture("01-select")

@@ -12,3 +12,5 @@ description: Diagnose Android FIELD startup, CI failures and physical feedback w
 5. Publish distributable candidate only after actual runtime success; retain failure evidence separately. Keep draft and main unchanged until physical acceptance. Refresh exact HEAD and workflow state before reporting; distinguish queued, running, failed, passed, and user-tested.
 
 Regression incident: run 49046321812 failed before launching the app because cmd() did not forward timeout=90; require production launch-wrapper preflight.
+
+When actual Android startup times out, download and inspect the captured screenshots and WindowManager dump, not just filtered logs. Run 49046884173 proved a visible ImmersiveModeConfirmation system overlay intercepted focus. Prepare disposable emulator settings before launch, verify them, handle only confirmed system overlays, and keep all real application readiness/touch gates. Never treat system dismissal as gameplay success.
