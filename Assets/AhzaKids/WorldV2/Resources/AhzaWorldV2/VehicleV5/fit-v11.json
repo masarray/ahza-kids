@@ -1,0 +1,155 @@
+{
+  "schema": 1,
+  "vehicles": [
+    {
+      "id": "city",
+      "wheelRadius": 65,
+      "driverWidth": 145,
+      "seat": {
+        "x": 430,
+        "y": 116
+      },
+      "window": {
+        "x": 356,
+        "y": 52,
+        "z": 574,
+        "w": 137
+      }
+    },
+    {
+      "id": "rally",
+      "wheelRadius": 74,
+      "driverWidth": 128,
+      "seat": {
+        "x": 424,
+        "y": 119
+      },
+      "window": {
+        "x": 362,
+        "y": 57,
+        "z": 510,
+        "w": 140
+      }
+    },
+    {
+      "id": "speed",
+      "wheelRadius": 61,
+      "driverWidth": 105,
+      "seat": {
+        "x": 408,
+        "y": 143
+      },
+      "window": {
+        "x": 349,
+        "y": 96,
+        "z": 545,
+        "w": 158
+      }
+    },
+    {
+      "id": "pickup",
+      "wheelRadius": 67,
+      "driverWidth": 130,
+      "seat": {
+        "x": 477,
+        "y": 124
+      },
+      "window": {
+        "x": 412,
+        "y": 63,
+        "z": 585,
+        "w": 150
+      }
+    },
+    {
+      "id": "police",
+      "wheelRadius": 62,
+      "driverWidth": 115,
+      "seat": {
+        "x": 460,
+        "y": 151
+      },
+      "window": {
+        "x": 405,
+        "y": 99,
+        "z": 555,
+        "w": 170
+      }
+    },
+    {
+      "id": "ambulance",
+      "wheelRadius": 60,
+      "driverWidth": 132,
+      "seat": {
+        "x": 542,
+        "y": 141
+      },
+      "window": {
+        "x": 486,
+        "y": 78,
+        "z": 642,
+        "w": 166
+      }
+    },
+    {
+      "id": "fire",
+      "wheelRadius": 62,
+      "driverWidth": 125,
+      "seat": {
+        "x": 714,
+        "y": 156
+      },
+      "window": {
+        "x": 668,
+        "y": 99,
+        "z": 780,
+        "w": 183
+      }
+    },
+    {
+      "id": "garbage",
+      "wheelRadius": 62,
+      "driverWidth": 116,
+      "seat": {
+        "x": 732,
+        "y": 144
+      },
+      "window": {
+        "x": 680,
+        "y": 85,
+        "z": 795,
+        "w": 172
+      }
+    },
+    {
+      "id": "monster",
+      "wheelRadius": 106,
+      "driverWidth": 124,
+      "seat": {
+        "x": 475,
+        "y": 161
+      },
+      "window": {
+        "x": 410,
+        "y": 101,
+        "z": 590,
+        "w": 183
+      }
+    },
+    {
+      "id": "sports",
+      "wheelRadius": 64,
+      "driverWidth": 106,
+      "seat": {
+        "x": 457,
+        "y": 162
+      },
+      "window": {
+        "x": 393,
+        "y": 119,
+        "z": 582,
+        "w": 179
+      }
+    }
+  ]
+}

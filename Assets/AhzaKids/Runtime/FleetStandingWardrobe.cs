@@ -24,7 +24,7 @@ namespace AhzaKids
         public bool OutfitMatches(int c,int i)=>character==c&&look==i&&art.Matches(actor.sprite,c,i,0);
         public void Pose(float clock,float dt,bool closed){
             float action=reaction.Advance(dt);
-            var pose=art.Pose(character,look,0,closed,action>.25f);if(actor.sprite!=pose)actor.sprite=pose;
+            float delight=Mathf.Repeat(clock+.7f,7.3f);var pose=art.Pose(character,look,0,closed,action>.25f||(delight>4.8f&&delight<5.8f));if(actor.sprite!=pose)actor.sprite=pose;
             float stretch=1+.018f*Mathf.Sin(clock*2f)+.035f*action;
             actor.transform.localScale=new Vector3(1-(stretch-1)*.55f,stretch,1);
             actor.transform.localRotation=Quaternion.Euler(0,0,Mathf.Sin(clock*Mathf.PI)*.65f+2.2f*action);

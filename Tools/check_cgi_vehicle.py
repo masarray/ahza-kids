@@ -56,3 +56,30 @@ with Image.open(palm) as im:
     alpha=im.getchannel("A");assert alpha.getextrema()==(0,255) and sum(alpha.histogram()[128:])>150000
     assert all(alpha.getpixel(pt)==0 for pt in ((0,0),(619,0),(0,1023),(619,1023)))
 print("CGI palm registered alpha and 10 exterior/axle geometry checks PASS")
+
+# V11 fit is a separate presentation registration. Original V5 master and hashes remain immutable.
+fit=json.loads((root/"fit-v11.json").read_text())
+assert fit["schema"]==1 and len(fit["vehicles"])==len(c["vehicles"])
+for v,f in zip(c["vehicles"],fit["vehicles"]):
+    assert f["id"]==v["id"]
+    assert 60<=f["wheelRadius"]<=v["wheelRadius"],f
+    assert f["driverWidth"]>v["driverWidth"],f
+    w=f["window"];p=f["seat"]
+    assert w["x"]<p["x"]<w["z"] and w["y"]<p["y"]<w["w"],f
+    assert w["z"]-w["x"]>=60 and w["w"]-w["y"]>=35,f
+    ay=c["groundY"]+v["bodyLift"]-v["wheelRadius"]
+    exterior=ImageChops.lighter(ImageChops.lighter(imgs[v["id"],"body"].getchannel("A"),imgs[v["id"],"trim"].getchannel("A")),imgs[v["id"],"glass"].getchannel("A"))
+    for x in (v["rearX"],v["frontX"]):
+        crown=next((y for y in range(ay,max(0,ay-v["wheelRadius"]-45),-1) if exterior.getpixel((x,y))>=128),None)
+        assert crown is not None
+        if v["id"]!="monster": assert ay-f["wheelRadius"]>=crown+2,(v["id"],x,crown,ay-f["wheelRadius"])
+print("V11 per-car wheel crown clearance and cabin registration PASS")
+shop=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/boutique-exterior.png")
+data=shop.read_bytes()
+assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()=="ab31a7f7ea8c3e7d2c85afe0028906d27765fc69"
+with Image.open(shop) as im:
+    assert im.size==(1024,1024)
+    rgb=im.convert("RGB")
+    for pt in ((0,0),(1023,0),(0,1023),(1023,1023)):
+        rr,gg,bb=rgb.getpixel(pt);assert rr>180 and bb>180 and gg<70,(pt,rr,gg,bb)
+print("V11 exact-source boutique storefront master PASS")

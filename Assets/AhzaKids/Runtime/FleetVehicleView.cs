@@ -9,6 +9,10 @@ namespace AhzaKids
     {
         [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
         [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX,wheelRadius,bodyLift; public float driverWidth; public Vector2 seat,roof,decal,boost; }
+        [Serializable] sealed class FitCatalog { public int schema; public VehicleFit[] vehicles; }
+        [Serializable] sealed class VehicleFit { public string id;public int wheelRadius;public float driverWidth;public Vector2 seat;public Vector4 window; }
+        FitCatalog fitCatalog;
+        VehicleFit Fit=>index>=0&&CgiMaterialsActive?fitCatalog.vehicles[index]:null;
         sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted,premium,cgi; public Color32 coat; }
         const string ResourceRoot="AhzaFleet/",PremiumRoot="AhzaWorldV2/VehicleV3/",CgiRoot="AhzaWorldV2/VehicleV5/";
         // Ground shadows (-6/-5), unsprung wheel assembly (-4/-3/-2), then sprung exterior.
@@ -63,11 +67,14 @@ namespace AhzaKids
         public string SelectedName=>index<0?"":catalog.vehicles[index].name;
         public string VehicleIdAt(int i)=>catalog!=null&&i>=0&&i<Count?catalog.vehicles[i].id:"";
         public SpriteRenderer Body=>body;
-        public float WheelRadius=>index<0?.75f:(catalog.vehicles[index].wheelRadius>0?catalog.vehicles[index].wheelRadius:catalog.wheelRadius)/100f;
+        float SourceWheelRadius=>index<0?.75f:(catalog.vehicles[index].wheelRadius>0?catalog.vehicles[index].wheelRadius:catalog.wheelRadius)/100f;
+        public float WheelRadius=>Fit!=null?Fit.wheelRadius/100f:SourceWheelRadius;
         public float BodyLift=>index<0?0:catalog.vehicles[index].bodyLift/100f;
+        float RegistrationLift=>BodyLift+WheelRadius-SourceWheelRadius;
+        public Rect DriverAperture { get { var f=Fit;if(f==null)return new Rect();var w=f.window;return Rect.MinMaxRect((w.x-catalog.width*.5f)/100f,(catalog.height*.5f-w.w)/100f,(w.z-catalog.width*.5f)/100f,(catalog.height*.5f-w.y)/100f); } }
         public float RearAxleX=>index<0?0:(catalog.vehicles[index].rearX-catalog.width*.5f)/catalog.ppu;
         public float FrontAxleX=>index<0?0:(catalog.vehicles[index].frontX-catalog.width*.5f)/catalog.ppu;
-        public Vector3 BodyRestPosition=>catalog==null?Vector3.zero:Point(new Vector2(catalog.width*.5f,catalog.height*.5f))+Vector3.up*BodyLift;
+        public Vector3 BodyRestPosition=>catalog==null?Vector3.zero:Point(new Vector2(catalog.width*.5f,catalog.height*.5f))+Vector3.up*RegistrationLift;
         public Sprite PaintMask=>index<0?null:assets[index].mask;
         public Sprite[] CareSurfaces=>index<0?null:new[]{assets[index].body,assets[index].glass,assets[index].trim,assets[index].open};
         public bool HasServiceLight=>index>=0&&assets[index].serviceRed&&assets[index].serviceBlue;
@@ -78,7 +85,7 @@ namespace AhzaKids
             if(trim.sprite!=target)trim.sprite=target;
         }
         public Sprite DefaultWheel=>SelectedId=="monster"?monsterWheel:wheel;
-        public float DriverWidth=>index<0?.7f:catalog.vehicles[index].driverWidth/100f;
+        public float DriverWidth=>Fit!=null?Fit.driverWidth/100f:index<0?.7f:catalog.vehicles[index].driverWidth/100f;
         public bool CabinOpen=>index>=0&&(openWindow.enabled||string.IsNullOrEmpty(catalog.vehicles[index].openWindow));
         public void SetWheelStyle(Sprite sprite)
         {
@@ -150,19 +157,19 @@ namespace AhzaKids
         }
         public Transform RearWheel=>rear?rear.transform:null;
         public Transform FrontWheel=>front?front.transform:null;
-        public Vector3 Seat=>index<0?Vector3.zero:Point(catalog.vehicles[index].seat)+Vector3.up*BodyLift;
+        public Vector3 Seat=>index<0?Vector3.zero:Point(Fit!=null?Fit.seat:catalog.vehicles[index].seat)+Vector3.up*RegistrationLift;
         // Source-pixel hood/front fascia anchors measured from each V5 body alpha.
         static readonly Vector2[] HornPixels={new Vector2(718,106),new Vector2(736,107),new Vector2(726,133),new Vector2(733,105),new Vector2(726,134),new Vector2(721,120),new Vector2(805,54),new Vector2(822,108),new Vector2(748,123),new Vector2(713,132)};
         public Vector3 HornWorldPosition {
             get {
                 if(index<0)return transform.position;
-                var socket=CgiMaterialsActive?Point(HornPixels[index])+Vector3.up*BodyLift:new Vector3(Mathf.Max(FrontAxleX+.45f,Seat.x+.75f),Seat.y+.1f,0);
+                var socket=CgiMaterialsActive?Point(HornPixels[index])+Vector3.up*RegistrationLift:new Vector3(Mathf.Max(FrontAxleX+.45f,Seat.x+.75f),Seat.y+.1f,0);
                 return body.transform.TransformPoint(socket-BodyRestPosition);
             }
         }
-        public Vector3 RoofSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].roof)+Vector3.up*BodyLift;
-        public Vector3 DecalSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].decal)+Vector3.up*BodyLift;
-        public Vector3 BoostSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].boost)+Vector3.up*BodyLift;
+        public Vector3 RoofSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].roof)+Vector3.up*RegistrationLift;
+        public Vector3 DecalSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].decal)+Vector3.up*RegistrationLift;
+        public Vector3 BoostSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].boost)+Vector3.up*RegistrationLift;
         Vector3 Point(Vector2 px)=>new Vector3((px.x-catalog.width*.5f)/catalog.ppu,(catalog.groundY-px.y)/catalog.ppu,0);
         SpriteRenderer Layer(string name,int order)
         {
@@ -213,6 +220,10 @@ namespace AhzaKids
             monsterWheel=Premium("wheel-monster",300,300);if(!monsterWheel)monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/joy-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
             wheelShine=Resources.Load<Sprite>("AhzaWorldV2/wheel-studio-shine");if(!Registered(wheelShine,256,256,c.ppu))return false;
             LoadCgiWheels();catalog=c;wheel=WheelArt("wheel-road",w);monsterWheel=WheelArt("wheel-monster",monsterWheel);assets=new Art[Count];
+            var fitJson=Resources.Load<TextAsset>(CgiRoot+"fit-v11");if(!fitJson)return false;
+            fitCatalog=JsonUtility.FromJson<FitCatalog>(fitJson.text);
+            if(fitCatalog==null||fitCatalog.schema!=1||fitCatalog.vehicles==null||fitCatalog.vehicles.Length!=Count)return false;
+            for(int i=0;i<Count;i++){var f=fitCatalog.vehicles[i];if(f==null||f.id!=c.vehicles[i].id||f.wheelRadius<60||f.wheelRadius>112||f.driverWidth<90||f.driverWidth>160||f.window.x<0||f.window.y<0||f.window.z>c.width||f.window.w>c.height||f.window.z-f.window.x<60||f.window.w-f.window.y<35||f.seat.x<f.window.x||f.seat.x>f.window.z||f.seat.y<f.window.y||f.seat.y>f.window.w)return false;}
             var cgiJson=Resources.Load<TextAsset>(CgiRoot+"catalog");
             if(cgiJson){var candidate=JsonUtility.FromJson<Catalog>(cgiJson.text);if(candidate!=null&&candidate.schema==c.schema&&candidate.width==c.width&&candidate.height==c.height&&candidate.ppu==c.ppu&&candidate.axleY==c.axleY&&candidate.groundY==c.groundY&&candidate.vehicles!=null&&candidate.vehicles.Length==Count)cgiCatalog=candidate;}InitializeShadows(Premium("contact-shadow",512,96));
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);

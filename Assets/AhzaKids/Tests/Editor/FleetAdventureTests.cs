@@ -61,7 +61,7 @@ public sealed partial class BrightPlayAdmissionTests
             var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             bool Tap(Vector3 p)=>(bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(p)});
             a.Next();a.OpenWardrobe();a.Advance(.1f);
-            var actor=a.transform.Find("Standing character / dress-up/Complete standing look").GetComponent<SpriteRenderer>();
+            SpriteRenderer actor=null;foreach(var sr in a.GetComponentsInChildren<SpriteRenderer>(true))if(sr.name=="Complete standing look"){actor=sr;break;}Assert.That(actor,Is.Not.Null);
             Assert.That(Tap(actor.bounds.center),Is.True);Assert.That(a.CharacterReacting,Is.True);
             Assert.That(a.CharacterTouchEvents,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);
             a.Advance(.1f);a.Advance(.1f);Assert.That(actor.sprite.name,Is.EqualTo("look-0-0-standing-smile"));
@@ -89,6 +89,35 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.GardenWaterActive,Is.False);Assert.That(a.GardenWaterDrops,Is.Zero);
             Assert.That(a.DriverOutfitMatches,Is.True);
         }finally{Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);}
+    }
+    [Test] public void CityBoutiqueReverseAndCabinRegistration()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            for(int i=0;i<a.Fleet.Count;i++){
+                Assert.That(a.SelectVehicle(i),Is.True);Assert.That(a.DriverCabinMasked,Is.True);
+                Assert.That(a.Fleet.DriverAperture.width,Is.GreaterThan(.6f));Assert.That(a.Fleet.DriverWidth,Is.GreaterThan(1f));
+                Assert.That(a.Fleet.RearWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
+                Assert.That(a.Fleet.FrontWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
+            }
+            a.SelectVehicle(0);a.Next();a.Next();a.ChooseWorld(0);a.SetPedals(1,0);
+            for(int i=0;i<500&&a.RegionDistanceTravelled<75;i++){a.Advance(.02f);Assert.That(a.ShopNearby||a.BoutiqueVisible,Is.False);}
+            a.Enter(FleetAdventure.Stage.WorldSelect);a.ChooseWorld(1);a.SetPedals(1,0);
+            for(int i=0;i<1000&&a.RegionDistanceTravelled<70;i++)a.Advance(.02f);
+            Assert.That(a.RegionDistanceTravelled,Is.GreaterThanOrEqualTo(70));Assert.That(a.ShopNearby,Is.False);
+            a.SetPedals(0,1);
+            for(int i=0;i<250&&!a.Reversing;i++)a.Advance(.02f);
+            Assert.That(a.Reversing,Is.True);float before=a.RegionDistanceTravelled;int coins=a.Coins;
+            for(int i=0;i<600&&!a.ShopNearby;i++)a.Advance(.02f);
+            Assert.That(a.ShopNearby&&a.BoutiqueVisible,Is.True);Assert.That(a.RegionDistanceTravelled,Is.LessThan(before));Assert.That(a.SignedSpeed,Is.LessThan(0));Assert.That(a.Coins,Is.EqualTo(coins));
+            Assert.That(a.RequestShopStop(),Is.True);
+            for(int i=0;i<300&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
+            Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Shop));Assert.That(a.Speed,Is.Zero);
+            float stop=a.RegionDistanceTravelled;a.Next();Assert.That(a.RegionDistanceTravelled,Is.EqualTo(stop));Assert.That(a.Reversing,Is.False);
+            a.SetPedals(0,1);for(int i=0;i<1500&&a.ActiveRegion==1;i++)a.Advance(.02f);
+            Assert.That(a.ActiveRegion,Is.EqualTo(6));Assert.That(a.RouteBlend,Is.GreaterThan(.8f));
+        }finally{Object.DestroyImmediate(a.gameObject);}
     }
     [Test] public void FleetVisualWheelOcclusionAllVehicles()
     {
@@ -403,7 +432,7 @@ public sealed partial class BrightPlayAdmissionTests
                 climb|=a.FrontTravel>.3f&&a.Jumps==0;lag|=Mathf.Abs(a.BodyTravel-(a.FrontTravel+a.RearTravel)*.5f)>.025f;
                 if(!captured&&a.JumpHeight>.55f){Capture("M94Ramp");captured=true;}}
             Assert.That(dip&&climb&&lag&&captured,Is.True);Assert.That(a.Jumps,Is.GreaterThan(0));
-            a.SetPedals(0,1);for(int j=0;j<300;j++)a.Advance(.05f);
+            a.SetRunning(false);for(int j=0;j<300;j++)a.Advance(.05f);
             Assert.That(a.Speed,Is.Zero);Assert.That(a.NightAmount,Is.GreaterThan(.9f));Assert.That(a.PedalsVisible,Is.True);Assert.That(a.transform.Find("Driving World/Premium night sky").GetComponent<SpriteRenderer>().color.a,Is.GreaterThan(.8f));Capture("M94Night");
             a.Next();Assert.That(a.Dirty,Is.True);
             for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var q=a.WashPixel(x,y);a.Scrub(q,q);}
@@ -481,7 +510,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
             for(int i=0;i<600&&!a.Airborne;i++)a.Advance(.02f);
             Assert.That(a.Airborne,Is.True,"A real axle takeoff must occur");
-            a.SetPedals(0,1);
+            a.SetRunning(false);
             float maxCompression=0;
             for(int i=0;i<150;i++){
                 a.Advance(.02f);
@@ -601,7 +630,7 @@ public sealed partial class BrightPlayAdmissionTests
                     }
                     if(!mid&&a.RouteBlend>.4f&&a.RouteBlend<.7f){
                         mid=true;Capture("M10Transition"+k);
-                        if(k==0){a.SetPedals(0,1);for(int j=0;j<30;j++)a.Advance(.1f);
+                        if(k==0){a.SetRunning(false);for(int j=0;j<30;j++)a.Advance(.1f);
                             float blend=a.RouteBlend;double stopped=a.Distance;
                             for(int j=0;j<10;j++)a.Advance(.1f);
                             Assert.That(a.Distance,Is.EqualTo(stopped));Assert.That(a.RouteBlend,Is.EqualTo(blend));a.SetPedals(1,0);}
@@ -691,11 +720,11 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(standing.GetComponentsInChildren<SpriteRenderer>(true).Length,Is.EqualTo(1));
             Assert.That(seated.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true),Is.Empty);
             Assert.That(standing.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true),Is.Empty);
-            Assert.That(driver.sortingOrder,Is.EqualTo(6));Assert.That(full.sortingOrder,Is.EqualTo(6));
+            Assert.That(driver.sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(a.DriverCabinMasked,Is.True);Assert.That(full.sortingOrder,Is.EqualTo(6));
             Capture("M13WardrobeDefault");Assert.That(a.SelectLook(1),Is.False,"Unowned clothing must be purchased at roadside shop");
-            a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.ShopNearby,Is.False);a.SetPedals(1,0);
+            a.Next();a.Next();Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.ShopNearby,Is.False);a.SetPedals(1,0);
             for(int i=0;i<1600&&!a.ShopNearby;i++)a.Advance(.02f);
-            Assert.That(a.ShopNearby,Is.True);Assert.That(a.Distance,Is.InRange(39d,41d),"Shop should be discoverable before passing the sign");Assert.That(a.RequestShopStop(),Is.True);
+            Assert.That(a.ShopNearby,Is.True);Assert.That(a.Distance,Is.InRange(45d,47d),"City boutique should be discoverable as its building enters view");Assert.That(a.RequestShopStop(),Is.True);
             for(int i=0;i<180&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
             Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Shop));Assert.That(a.Speed,Is.Zero);Assert.That(a.StandingWardrobeVisible,Is.True);
             int balance=a.Coins;

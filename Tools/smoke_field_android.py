@@ -337,7 +337,7 @@ try:
     transition(-3.8, -.35, "AHZA_FIELD_CHARACTER_TOUCH", "03c-kitten-reaction")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "03d-garage")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
-    transition(-5.325, .88, "AHZA_FIELD_STAGE Ride", "05-ride")
+    transition(-1.775, .88, "AHZA_FIELD_STAGE Ride", "05-city-ride")
     balance = drive_to_shop()
     if balance < 4:
         raise RuntimeError("Insufficient starter coins at first boutique")

@@ -59,12 +59,17 @@ namespace AhzaKids
         readonly Transform root;
         readonly SpriteRenderer actor;
         readonly FleetLookArt art;
+        readonly SpriteMask cabinMask;
+        readonly Sprite maskSprite;
+        readonly Transform cabinParent;
+        Rect aperture;
         int character,look;
         FleetPoseResponse reaction;
         float lean,lift;
         public bool Reacting=>reaction.Active;
         public bool React()=>reaction.Trigger();
-        public bool Hit(Vector3 p)=>root.gameObject.activeInHierarchy&&actor.enabled&&actor.bounds.Contains(p);
+        public bool CabinMasked=>cabinMask.enabled&&actor.maskInteraction==SpriteMaskInteraction.VisibleInsideMask&&actor.sortingOrder==-1;
+        public bool Hit(Vector3 p)=>root.gameObject.activeInHierarchy&&actor.enabled&&actor.bounds.Contains(p)&&(!CabinMasked||aperture.Contains((Vector2)cabinParent.InverseTransformPoint(p)));
         public Transform Root=>root;
         public bool UsesCabinSteering=>true;
         public bool SteeringRegistered=>true;
@@ -76,24 +81,36 @@ namespace AhzaKids
         public static FleetDriverMotion Create(Transform parent,FleetLookArt art)=>art==null?null:new FleetDriverMotion(parent,art);
         FleetDriverMotion(Transform parent,FleetLookArt art)
         {
-            this.art=art;var g=new GameObject("Pengemudi / rig");root=g.transform;root.SetParent(parent,false);
+            this.art=art;cabinParent=parent;var g=new GameObject("Pengemudi / rig");root=g.transform;root.SetParent(parent,false);
+            var maskObject=new GameObject("Driver cabin aperture");maskObject.transform.SetParent(parent,false);
+            maskSprite=Sprite.Create(Texture2D.whiteTexture,new Rect(0,0,Texture2D.whiteTexture.width,Texture2D.whiteTexture.height),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            cabinMask=maskObject.AddComponent<SpriteMask>();cabinMask.sprite=maskSprite;cabinMask.alphaCutoff=.5f;cabinMask.isCustomRangeActive=true;cabinMask.backSortingOrder=-2;cabinMask.frontSortingOrder=0;cabinMask.enabled=false;
             // A complete look is one renderer: no native sorting-group registration to recycle on stage changes.
             var body=new GameObject("Complete driving look");body.transform.SetParent(root,false);
             actor=body.AddComponent<SpriteRenderer>();actor.sortingOrder=6;actor.sprite=art.Driving(0,0);
         }
-        public void Fit(Vector3 position,float width){root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);Reset();}
+        public void Fit(Vector3 position,float width,Rect window,bool masked){
+            root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);aperture=window;
+            cabinMask.transform.localPosition=new Vector3(window.center.x,window.center.y,0);
+            if(masked)cabinMask.transform.localScale=new Vector3(window.width/maskSprite.bounds.size.x,window.height/maskSprite.bounds.size.y,1);
+            cabinMask.enabled=masked;actor.sortingOrder=masked?-1:6;actor.maskInteraction=masked?SpriteMaskInteraction.VisibleInsideMask:SpriteMaskInteraction.None;Reset();
+        }
+        public void Dispose(){BrightPlayPaint.Release(maskSprite);}
         public void SetCabinSteering(bool baked){} // Vehicle art exclusively owns its steering wheel.
         public void Reset(){reaction.Reset();lean=lift=0;actor.transform.localRotation=Quaternion.identity;actor.transform.localPosition=Vector3.zero;}
         public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Driving(c,i);}
         public void Pose(float clock,float dt,float effort,float gas,float honk,float brake,bool airborne,bool closed)
         {
             float action=reaction.Advance(dt),smooth=1-Mathf.Exp(-dt*13f);
-            var pose=art.Pose(character,look,1,closed,action>.25f||honk>.4f||airborne);if(actor.sprite!=pose)actor.sprite=pose;
+            float delight=Mathf.Repeat(clock+.7f,7.3f);bool idleSmile=delight>4.8f&&delight<5.8f;
+            var pose=art.Pose(character,look,1,closed,action>.25f||honk>.4f||airborne||idleSmile);if(actor.sprite!=pose)actor.sprite=pose;
             lean=Mathf.Lerp(lean,-1.4f*gas+2.2f*brake+(airborne?-2f:0),smooth);
             lift=Mathf.Lerp(lift,airborne?.019f:0,smooth);
-            float angle=Mathf.Sin(clock*Mathf.PI)*1.1f+Mathf.Sin(clock*Mathf.PI*4)*.45f*effort-2f*honk+lean-1.8f*action;
+            // Restrained secondary action, not a replacement face.
+            float lookAside=Mathf.Sin(Mathf.PI*Mathf.Clamp01((Mathf.Repeat(clock,9.1f)-5.8f)/1.3f));
+            float angle=Mathf.Sin(clock*Mathf.PI)*1.3f+Mathf.Sin(clock*Mathf.PI*4)*.45f*effort-2f*honk+lean-2.5f*action+3.1f*lookAside;
             actor.transform.localRotation=Quaternion.Euler(0,0,angle);
-            actor.transform.localPosition=new Vector3(-.008f*gas+.009f*brake,Mathf.Sin(clock*3.1f)*.007f+lift+.018f*action,0);
+            actor.transform.localPosition=new Vector3(-.008f*gas+.009f*brake-.025f*lookAside,Mathf.Sin(clock*3.1f)*.009f+lift+.025f*action+(idleSmile?.006f*Mathf.Sin(clock*18f):0),0);
         }
     }
 }
