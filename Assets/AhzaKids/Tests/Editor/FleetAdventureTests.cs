@@ -194,6 +194,32 @@ public sealed partial class BrightPlayAdmissionTests
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Capture("M92CleanRide");for(int j=0;j<20;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero);
+            // Inspect the real production texture at the first deposition event and full coverage.
+            // Test both directions on the identical registered mask, then reset to clean for the full driving/wash loop.
+            var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            var stateArray=(System.Array)typeof(FleetAdventure).GetField("states",flags).GetValue(a);
+            var state=stateArray.GetValue(a.Fleet.SelectedIndex);
+            var surface=state.GetType().GetField("dirt").GetValue(state);
+            var deposit=surface.GetType().GetMethod("AccumulateRoadDirt");var flush=surface.GetType().GetMethod("Flush");var clear=surface.GetType().GetMethod("Clear");
+            SpriteRenderer dirtLayer=null;
+            foreach(var layer in a.Fleet.Body.GetComponentsInChildren<SpriteRenderer>(true))
+                if(layer.sortingOrder==a.Fleet.Body.sortingOrder+35&&layer.sprite)dirtLayer=layer;
+            Assert.That(dirtLayer,Is.Not.Null);
+            float Centroid(){
+                var texture=dirtLayer.sprite.texture;var pixels=texture.GetPixels32();double sum=0,weighted=0;
+                for(int i=0;i<pixels.Length;i++){sum+=pixels[i].a;weighted+=pixels[i].a*((i/texture.width+.5f)/texture.height);}
+                Assert.That(sum,Is.GreaterThan(0));return (float)(weighted/sum);
+            }
+            float First(float snow,string name){Assert.That((bool)deposit.Invoke(surface,new object[]{true,snow}),Is.True);flush.Invoke(surface,null);float center=Centroid();Capture(name);return center;}
+            float mudFirst=First(0f,"FIELD155MudFirst");
+            for(int i=0;i<26;i++)deposit.Invoke(surface,new object[]{true,0f});
+            flush.Invoke(surface,null);float full=Centroid();Assert.That(a.DirtLoad,Is.GreaterThan(.72f));
+            clear.Invoke(surface,null);
+            float snowFirst=First(1f,"FIELD155SnowFirst");
+            Assert.That(mudFirst,Is.LessThan(full-.025f),"Mud begins below the full silhouette centroid");
+            Assert.That(snowFirst,Is.GreaterThan(full+.025f),"Snow starts on upper body surfaces");
+            Assert.That(snowFirst-mudFirst,Is.GreaterThan(.12f));
+            clear.Invoke(surface,null);Assert.That(a.DirtLoad,Is.Zero);
             a.SetPedals(1,0);for(int j=0;j<400&&a.CleanDistanceRemaining>1.5f;j++){a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"First 60 units remain clean even over puddles");Assert.That(a.Fleet.WheelDirt,Is.Zero);}
             Assert.That(a.Distance,Is.GreaterThan(50));for(int j=0;j<120&&a.DirtLoad==0;j++)a.Advance(.05f);float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0));
             for(int j=0;j<300;j++)a.Advance(.05f);

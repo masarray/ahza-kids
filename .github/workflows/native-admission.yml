@@ -105,8 +105,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.15.4
-          androidVersionCode: 35
+          version: 0.15.5
+          androidVersionCode: 36
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |

@@ -815,7 +815,7 @@ namespace AhzaKids
             rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);
             float priorSpeed=speed;
             float traction=rearAirborne&&frontAirborne?0f:1f;
-            float acceleration=(brakeInput>0?-16f*brakeInput:gasInput>0?Mathf.Lerp(15f,5.5f,speed/MaxSpeed)*gasInput:-.62f)*traction-.10f*(1-traction);
+            float acceleration=(brakeInput>0?-16f*brakeInput:gasInput>0?Mathf.Lerp(17f,5.5f,speed/MaxSpeed)*gasInput:-.62f)*traction-.10f*(1-traction);
             speed=Mathf.Clamp(speed+acceleration*dt,0,MaxSpeed);
             float step=(priorSpeed+speed)*.5f*dt,old=phase;distance+=step;phase+=step;
             if(phase>=Period){phase-=Period;laps++;}
@@ -866,7 +866,7 @@ namespace AhzaKids
             // a short launch lead, not a permanent throttle-dependent screen offset.
             cameraFollowSpeed=Mathf.Lerp(cameraFollowSpeed,speed,1-Mathf.Exp(-dt/.65f));
             float priorLead=rideX-CarX;
-            float targetLead=Mathf.Clamp((speed-cameraFollowSpeed)*.20f,0,.90f);
+            float targetLead=Mathf.Clamp((speed-cameraFollowSpeed)*.23f,0,.90f);
             float lead=Mathf.SmoothDamp(priorLead,targetLead,ref cameraLeadVelocity,.32f,2.5f,dt);
             // Never scroll backward during launch; no screen shake, vertical bob or zoom.
             lead=Mathf.Clamp(lead,0,Mathf.Min(.90f,priorLead+step));
