@@ -19,11 +19,13 @@ for a in manifest["assets"]:
         assert im.mode == "RGBA", (p, im.mode)
         rgba = im.copy()
     lo, hi = rgba.getchannel("A").getextrema()
-    assert hi == 255, (p, lo, hi)
+    # The raster export can quantize solid pixels to alpha 254. Require
+    # near-opaque content and genuine fully transparent background.
+    assert hi >= 250, (p, lo, hi)
     if a["alpha"] == "alpha":
         assert lo == 0, (p, "missing transparent pixels")
     else:
-        assert lo == 255, (p, "unexpected transparent pixels")
+        assert lo >= 250, (p, "unexpected transparent pixels")
     images[a["name"]] = rgba
 
 # The art is not yet registered to the 1600x900 runtime strip. Report
