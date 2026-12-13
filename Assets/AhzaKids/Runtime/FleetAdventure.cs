@@ -401,8 +401,10 @@ namespace AhzaKids
             Button("Hias sopir",wardrobeEntry,4.95f,-1.98f,2.48f,work,OpenWardrobe);
             Button("Selesai",careGarage,6.52f,3.56f,2.40f,wardrobe,()=>Enter(Stage.Garage));
             if(wardrobeArt.CharacterCount==2){
-                characterChoices[0]=Button("Kitten",wardrobeArt.Portrait(0),-5.60f,3.48f,1.20f,wardrobe,()=>ChooseCharacter(0));
-                characterChoices[1]=Button("Musang",wardrobeArt.Portrait(1),-1.65f,3.48f,1.20f,wardrobe,()=>ChooseCharacter(1));
+                // Two independent identities: kitten girl (stable ID 0), musang boy (stable ID 1).
+                // Keep both portraits above the standing pose and left of the stage heading.
+                characterChoices[0]=Button("Kitten",wardrobeArt.Portrait(0),-5.65f,3.82f,1.20f,wardrobe,()=>ChooseCharacter(0));
+                characterChoices[1]=Button("Musang",wardrobeArt.Portrait(1),-4.05f,3.82f,1.20f,wardrobe,()=>ChooseCharacter(1));
             }
             for(int i=0;i<FleetWardrobeArt.Slots;i++){
                 int slot=i;float x=1.86f+(i%2)*3.28f,y=2.25f-(i/2)*1.54f;

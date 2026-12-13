@@ -33,6 +33,13 @@ public sealed partial class BrightPlayAdmissionTests
             Click("Next car");Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
             Click("Next");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
             Click("Hias sopir");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));
+            Bounds BoundsOf(string name){var t=a.transform.Find(name);Assert.That(t,Is.Not.Null);return t.GetComponent<SpriteRenderer>().bounds;}
+            var kitten=BoundsOf("Kitten");var musang=BoundsOf("Musang");
+            Assert.That(kitten.Intersects(musang),Is.False);
+            foreach(var name in new[]{"Home","Judul kegiatan","Selesai"}){
+                var bounds=BoundsOf(name);
+                Assert.That(kitten.Intersects(bounds)||musang.Intersects(bounds),Is.False,"Character portrait overlaps "+name);
+            }
             Click("Musang");Assert.That(a.CharacterChoice,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);
             Click("Kitten");Assert.That(a.CharacterChoice,Is.Zero);Click("Selesai");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
             Click("Jalan lagi");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.WorldSelect));
@@ -535,9 +542,27 @@ public sealed partial class BrightPlayAdmissionTests
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Assert.That(a.CharacterCount,Is.EqualTo(2));Assert.That(a.CharacterChoice,Is.Zero);
+            Sprite Part(Transform root,string path){
+                var t=root.Find(path);Assert.That(t,Is.Not.Null,path);
+                var sprite=t.GetComponent<SpriteRenderer>().sprite;Assert.That(sprite,Is.Not.Null,path);return sprite;
+            }
+            var seated=a.Fleet.Body.transform.Find("Pengemudi / rig");
+            var standing=a.transform.Find("Standing character / dress-up");
+            Assert.That(seated,Is.Not.Null);Assert.That(standing,Is.Not.Null);
+            Sprite[] Identity()=>new[]{Part(seated,"Badan"),Part(seated,"Leher/Kepala"),Part(seated,"Tangan dan setir/Tangan"),Part(standing,"Standing body and feet"),Part(standing,"Standing head pivot/Ekspresi")};
+            var kittenParts=Identity();
             Capture("M13WardrobeDefault");
             Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.CharacterChoice,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");
-            Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.CharacterChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Kitten");
+            var musangParts=Identity();
+            for(int i=0;i<kittenParts.Length;i++)Assert.That(musangParts[i],Is.Not.SameAs(kittenParts[i]),"Distinct character part "+i);
+            for(int variant=1;variant<=3;variant++){
+                for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.TryDressWardrobe(slot,variant,a.WardrobeTarget(slot)),Is.True);
+                Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
+                if(variant==2)Capture("FIELD158MusangDressed");
+            }
+            for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.SetWardrobe(slot,0),Is.True);
+            Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.CharacterChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);
+            CollectionAssert.AreEqual(kittenParts,Identity());Capture("FIELD158Kitten");
             for(int variant=1;variant<=3;variant++){
                 for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.TryDressWardrobe(slot,variant,a.WardrobeTarget(slot)),Is.True);
                 Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
@@ -561,6 +586,18 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.SetWardrobe(0,0),Is.False);a.SetPedals(1,0);
             for(int i=0;i<80;i++)a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13WardrobeRide");
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.WardrobeChoice(4),Is.EqualTo(3));
+            // Verify both registered characters survive each of the ten cabin fits.
+            a.Enter(FleetAdventure.Stage.Garage);
+            for(int car=0;car<a.Fleet.Count;car++){
+                Assert.That(a.SelectVehicle(car),Is.True);a.OpenWardrobe();
+                for(int character=0;character<2;character++){
+                    Assert.That(a.ChooseCharacter(character),Is.True);
+                    Assert.That(a.CharacterChoice,Is.EqualTo(character));Assert.That(a.DriverOutfitMatches,Is.True);
+                    Assert.That(Part(seated,"Tangan dan setir/Tangan"),Is.SameAs(character==0?kittenParts[2]:musangParts[2]));
+                    Assert.That(Part(standing,"Standing body and feet"),Is.SameAs(character==0?kittenParts[3]:musangParts[3]));
+                }
+                a.Next();
+            }
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
     [Test] public void FinalGarageCustomizationRoundTrip()
