@@ -14,7 +14,7 @@ namespace AhzaKids
         // Ground shadows (-6/-5), unsprung wheel assembly (-4/-3/-2), then sprung exterior.
         // The real alpha-cut fenders occlude the tire during compression.
         public const int WheelOrder=-4,WheelReflectionOrder=-3;
-        public const float SuspensionTravel=.27f,RelativePitchLimit=3.2f,RegistrationTravelLimit=.43f;
+        public const float SuspensionTravel=.27f,CompressionTravel=.43f,RelativePitchLimit=3.2f,RegistrationTravelLimit=.61f;
         Catalog catalog,cgiCatalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
@@ -109,7 +109,7 @@ namespace AhzaKids
             rearShine.transform.localPosition=rear.transform.localPosition;frontShine.transform.localPosition=front.transform.localPosition;
             // Allow limited spring heave and pitch relative to the axle chord; preserve tire/fender clearance.
             float relativePitch=Mathf.Clamp(pitch-axlePitch,-RelativePitchLimit,RelativePitchLimit);
-            float heave=Mathf.Clamp(bodyLift-mean,-SuspensionTravel,SuspensionTravel)+Mathf.Clamp(droop,0,.36f);
+            float heave=Mathf.Clamp(bodyLift-mean,-CompressionTravel,SuspensionTravel)+Mathf.Clamp(droop,0,.36f);
             var q=Quaternion.Euler(0,0,axlePitch+relativePitch);
             var center=axlePivot+Vector3.up*heave+q*(BodyRestPosition-restPivot);
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;

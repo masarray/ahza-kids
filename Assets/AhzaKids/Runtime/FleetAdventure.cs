@@ -32,11 +32,12 @@ namespace AhzaKids
         readonly SpriteRenderer[] stickerLayers=new SpriteRenderer[StickerCapacity];
         SpriteMask decalMask;
         public bool StickerClippingActive=>decalMask&&decalMask.sprite==fleet.PaintMask&&decalMask.isCustomRangeActive&&stickerLayers[0].maskInteraction==SpriteMaskInteraction.VisibleInsideMask;
-        SpriteRenderer workshopBackdrop,garageTrayBackground,stickerGhost,homeShadow,hornShadow;
+        SpriteRenderer workshopBackdrop,garageTrayBackground,showroomNameplate,stickerGhost,homeShadow,hornShadow;
         readonly SpriteRenderer[] garageTabs=new SpriteRenderer[3];
         sealed class GarageCell { public int category,index;public SpriteRenderer hit,art; }
         readonly List<GarageCell> garageCells=new List<GarageCell>(40);
-        Texture2D garageTileTexture,garagePanelTexture;Sprite garageTile,garagePanel;
+        Texture2D garageTileTexture,garagePanelTexture,garageColorTexture;Sprite garageTile,garagePanel,garageColor;
+        readonly List<Sprite> garageTabArt=new List<Sprite>(3);
         int garageCategory,stickerDrag=-1;
         bool paletteDrag;
         public int PaintOptionCount=>Palette.Length;
@@ -131,6 +132,8 @@ namespace AhzaKids
         const int WeatherCapacity=144;
         readonly SpriteRenderer[] weather=new SpriteRenderer[WeatherCapacity];
         Sprite weatherDot;Texture2D weatherTexture;float weatherClock;
+        struct WeatherDrop { public float x,y,depth,phase,speed,drift,size,opacity;public uint rng; }
+        readonly WeatherDrop[] weatherDrops=new WeatherDrop[WeatherCapacity];
         public int WeatherParticleCount{get{int count=0;foreach(var p in weather)if(p&&p.enabled)count++;return count;}}
         public bool LayerDepthActive=>farDepthMaterial&&middleDepthMaterial;
         MaterialPropertyBlock pedalProperties;
@@ -344,7 +347,7 @@ namespace AhzaKids
             Layer(garage,"Garage wall",garageBackground,-100,Vector3.zero,16);
             var workshopArt=NewArt("premium-workshop");if(!workshopArt)workshopArt=NewArt("workshop-garage");if(!workshopArt)return false;
             workshopBackdrop=Layer(garage,"Colorful workshop backdrop",workshopArt,-99,Vector3.zero,16);
-            Layer(garage,"Platform",platform,-10,new Vector3(0,-1.22f,0),8.5f);
+            // The premium floor and registered chassis/tire contact shadows support the vehicle directly.
             fleet=Group("Current vehicle").gameObject.AddComponent<FleetVehicleView>();
             if(!fleet.Initialize())return false;
             // Preserve the four established choices; append six registered wheel designs.
@@ -440,25 +443,69 @@ namespace AhzaKids
         {foreach(var c in controls)if(c.sprite==source&&c.shadow)return c.shadow;var shadow=Layer(source.transform,source.name+" depth shadow",source.sprite,source.sortingOrder-1,Vector3.zero,source.sprite.bounds.size.x);shadow.color=new Color(.08f,.16f,.22f,.32f);shadow.flipX=source.flipX;return shadow;}
         bool BuildGarageTray(int work)
         {
-            // Independent circular swatches and correctly proportioned rounded panel (no stretched corners).
+            // Generate a small set of reusable material sprites once, not per frame.
             const int n=96;garageTileTexture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Garage circular swatch",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var pixels=new Color32[n*n];for(int y=0;y<n;y++)for(int x=0;x<n;x++){
-                float dist=Mathf.Sqrt((x-47.5f)*(x-47.5f)+(y-47.5f)*(y-47.5f));pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(255*Mathf.Clamp01(46.5f-dist)));}
+                float u=(x-47.5f)/46.5f,v=(y-47.5f)/46.5f,r=Mathf.Sqrt(u*u+v*v);
+                float bevel=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.73f,.99f,r));
+                byte shade=(byte)Mathf.RoundToInt(255*Mathf.Clamp01(.78f+.15f*v+.10f*bevel+.05f*Mathf.Max(0,v)));
+                pixels[y*n+x]=new Color32(shade,shade,shade,(byte)Mathf.RoundToInt(255*Mathf.Clamp01((1-r)*46.5f)));}
             garageTileTexture.SetPixels32(pixels);garageTileTexture.Apply(false,true);garageTile=Sprite.Create(garageTileTexture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);garageTile.name="garage-circle";
+            garageColorTexture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Garage enamel color",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float u=(x-47.5f)/46.5f,v=(y-47.5f)/46.5f,r=Mathf.Sqrt(u*u+v*v);
+                float light=Mathf.Clamp01(.76f+.23f*v+.16f*Mathf.Sqrt(Mathf.Max(0,1-r*r)));
+                float glint=.31f*Mathf.Exp(-((u+.32f)*(u+.32f)*7f+(v-.55f)*(v-.55f)*25f));
+                byte shade=(byte)Mathf.RoundToInt(255*Mathf.Clamp01(light+glint));
+                pixels[y*n+x]=new Color32(shade,shade,shade,(byte)Mathf.RoundToInt(255*Mathf.Clamp01((1-r)*46.5f)));
+            }
+            garageColorTexture.SetPixels32(pixels);garageColorTexture.Apply(false,true);
+            garageColor=Sprite.Create(garageColorTexture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);garageColor.name="garage-enamel";
             const int pw=560,ph=80;garagePanelTexture=new Texture2D(pw,ph,TextureFormat.RGBA32,false){name="Garage inset tray",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var pp=new Color32[pw*ph];for(int y=0;y<ph;y++)for(int x=0;x<pw;x++){
-                float dx=Mathf.Max(0,Mathf.Abs(x-(pw-1)*.5f)-(pw*.5f-12)),dy=Mathf.Max(0,Mathf.Abs(y-(ph-1)*.5f)-(ph*.5f-12));float a=Mathf.Clamp01(11.5f-Mathf.Sqrt(dx*dx+dy*dy));byte shade=(byte)Mathf.Lerp(208,255,y/(float)(ph-1));pp[y*pw+x]=new Color32(shade,shade,shade,(byte)Mathf.RoundToInt(255*a));}
+                float dx=Mathf.Max(0,Mathf.Abs(x-(pw-1)*.5f)-(pw*.5f-12)),dy=Mathf.Max(0,Mathf.Abs(y-(ph-1)*.5f)-(ph*.5f-12));
+                float edge=11.5f-Mathf.Sqrt(dx*dx+dy*dy),a=Mathf.Clamp01(edge),v=y/(float)(ph-1);
+                float rim=1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(1,5,edge));
+                float light=.78f+.23f*v+.18f*rim*(.35f+.65f*v);
+                float sheen=.07f*Mathf.Exp(-Mathf.Pow((v-.92f)*13f,2));
+                pp[y*pw+x]=new Color32((byte)(32*light+48*rim),(byte)(65*light+45*rim),(byte)(80*light+43*rim),(byte)Mathf.RoundToInt(255*a*(.96f+sheen*.04f)));
+            }
             garagePanelTexture.SetPixels32(pp);garagePanelTexture.Apply(false,true);garagePanel=Sprite.Create(garagePanelTexture,new Rect(0,0,pw,ph),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);garagePanel.name="garage-tray";
             garageTrayBackground=Layer(transform,"Garage selection tray",garagePanel,301,new Vector3(0,-3.37f,0),13.8f);
-            garageTrayBackground.color=new Color32(50,83,108,248);
+            garageTrayBackground.color=Color.white;
+            showroomNameplate=Layer(transform,"Showroom vehicle nameplate",garagePanel,299,new Vector3(0,-2.48f,0),5.9f);
+            showroomNameplate.color=new Color(1,1,1,.93f);showroomNameplate.enabled=false;
             string[] tabs={"joy-workshop-tab-color","joy-workshop-tab-wheel","joy-workshop-tab-sticker"};
-            for(int i=0;i<3;i++){int c=i;var art=NewArt(tabs[i]);if(!art)return false;garageTabs[i]=Button("Garage category "+i,art,-4.95f+i*3.30f,-1.98f,2.48f,work,()=>SelectGarageCategory(c));}
-            for(int i=0;i<Palette.Length;i++)AddGarageCell(0,i,garageTile,(i%9-4)*1.32f,i<9?-2.89f:-3.80f,.79f,Palette[i]);
+            for(int i=0;i<3;i++){int c=i;var art=NewArt(tabs[i]);if(!art)return false;art=PolishGarageTab(art);garageTabs[i]=Button("Garage category "+i,art,-4.95f+i*3.30f,-1.98f,2.48f,work,()=>SelectGarageCategory(c));}
+            for(int i=0;i<Palette.Length;i++)AddGarageCell(0,i,garageColor,(i%9-4)*1.32f,i<9?-2.89f:-3.80f,.79f,Palette[i]);
             for(int i=0;i<WheelOptionCount;i++)AddGarageCell(1,i,i==0?fleet.DefaultWheel:wheelStyles[i-1],(i-5)*1.16f,-3.37f,1.00f,Color.white);
             // Keep stable sticker IDs for old saves. The rejected original yellow bolt is not offered.
             for(int i=2;i<=StickerOptionCount;i++)AddGarageCell(2,i,decals[i-1],(i-4)*2.12f,-3.37f,1.23f,Color.white);
             stickerGhost=Layer(transform,"Held sticker preview",null,330,Vector3.zero,1);stickerGhost.enabled=false;
             return true;
+        }
+        Sprite PolishGarageTab(Sprite source)
+        {
+            // Preserve the admitted Indonesian lettering and silhouette; add directional material depth.
+            var rect=source.rect;int w=(int)rect.width,h=(int)rect.height;
+            var rt=RenderTexture.GetTemporary(source.texture.width,source.texture.height,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Default);
+            var previous=RenderTexture.active;Texture2D tex=null;
+            try{
+                Graphics.Blit(source.texture,rt);RenderTexture.active=rt;
+                tex=new Texture2D(w,h,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,name=source.name+" enamel"};
+                tex.ReadPixels(rect,0,0);var px=tex.GetPixels32();
+                for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                    int i=y*w+x;var c=px[i];if(c.a==0)continue;
+                    int high=Mathf.Max(c.r,Mathf.Max(c.g,c.b)),low=Mathf.Min(c.r,Mathf.Min(c.g,c.b));
+                    if(high-low<35&&low>180)continue; // white label
+                    float v=y/(float)Mathf.Max(1,h-1),light=.77f+.27f*v+.11f*Mathf.Exp(-Mathf.Pow((v-.91f)*13f,2));
+                    px[i]=new Color32((byte)Mathf.Min(255,c.r*light),(byte)Mathf.Min(255,c.g*light),(byte)Mathf.Min(255,c.b*light),c.a);
+                }
+                tex.SetPixels32(px);tex.Apply(false,true);
+                var result=Sprite.Create(tex,new Rect(0,0,w,h),new Vector2(source.pivot.x/w,source.pivot.y/h),source.pixelsPerUnit,0,SpriteMeshType.FullRect);
+                result.name=source.name;garageTabArt.Add(result);return result;
+            }catch{BrightPlayPaint.Release(tex);return source;}
+            finally{RenderTexture.active=previous;RenderTexture.ReleaseTemporary(rt);}
         }
         void AddGarageCell(int category,int index,Sprite sprite,float x,float y,float size,Color tint)
         {
@@ -472,14 +519,15 @@ namespace AhzaKids
         {
             if(!ready||garageTrayBackground==null)return;
             bool visible=Mode==Stage.Garage;garageTrayBackground.enabled=visible;
-            if(workshopBackdrop)workshopBackdrop.enabled=visible;
+            if(workshopBackdrop)workshopBackdrop.enabled=visible||Mode==Stage.Select||Mode==Stage.Wash;
+            if(showroomNameplate)showroomNameplate.enabled=Mode==Stage.Select;
             for(int i=0;i<garageTabs.Length;i++){garageTabs[i].enabled=visible;garageTabs[i].color=i==garageCategory?Color.white:new Color(.82f,.82f,.82f,1);}
             var s=states[fleet.SelectedIndex];
             foreach(var c in garageCells){
                 bool show=visible&&c.category==garageCategory;c.hit.enabled=c.art.enabled=show;
                 if(c.category==1&&c.index==0){c.art.sprite=fleet.DefaultWheel;FitWardrobeIcon(c.art,.79f,.79f);}
                 bool selected=c.category==0?c.index==s.paint:c.category==1?c.index==s.wheel:c.index==s.sticker;
-                c.hit.color=selected?new Color32(255,223,95,255):new Color32(240,249,249,255);
+                c.hit.color=selected?new Color32(255,229,132,255):new Color32(175,200,208,255);
             }
         }
         void ActivateControl(SpriteRenderer sr){foreach(var c in controls)if(c.sprite==sr){c.pulse=.17f;ButtonPressEvents++;break;}feedback?.PlayClick();}
@@ -636,6 +684,7 @@ namespace AhzaKids
             stageHeading.enabled=stage==Stage.Select||stage==Stage.Garage||stage==Stage.Wash||stage==Stage.Wardrobe;
             if(stageHeading.enabled){stageHeading.sprite=stage==Stage.Wardrobe?wardrobeEntry:stageTitles[stage==Stage.Select?0:stage==Stage.Garage?1:2];Fit(stageHeading,stage==Stage.Wardrobe?3.9f:6.5f);}
             carLabel.enabled=stage==Stage.Select;
+            if(carLabel.enabled)Fit(carLabel,5.0f);
             if(stage==Stage.Wash){EnsureDirt();var s=states[fleet.SelectedIndex];s.dirt.BeginWash();foam=new BrightPlayPaint(fleet.Body,fleet.PaintMask,36,s.dirt,foamCells);var rear=fleet.RearWheel.GetComponent<SpriteRenderer>();var front=fleet.FrontWheel.GetComponent<SpriteRenderer>();rearFoam=new BrightPlayPaint(rear,rear.sprite,2,null,foamCells,true);frontFoam=new BrightPlayPaint(front,front.sprite,2,null,foamCells,true);SetWashTool(WashTool.Sponge);}
             if(ride){EnsureDirt();UpdateWorld();ApplyLighting();UpdateWeather(0);
                 float r=fleet.WheelRadius*RideScale;
@@ -773,25 +822,46 @@ namespace AhzaKids
             const int n=32;weatherTexture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Weather soft particle",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             var px=new Color32[n*n];for(int y=0;y<n;y++)for(int x=0;x<n;x++){float dx=(x-15.5f)/15.5f,dy=(y-15.5f)/15.5f;float a=1-Mathf.Clamp01(Mathf.Sqrt(dx*dx+dy*dy));px[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(255*Mathf.SmoothStep(0,1,a)));}
             weatherTexture.SetPixels32(px);weatherTexture.Apply(false,true);weatherDot=Sprite.Create(weatherTexture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);weatherDot.name="Weather particle";
-            for(int i=0;i<weather.Length;i++){weather[i]=Layer(outdoor,"Weather "+i,weatherDot,-11,Vector3.zero,.1f);weather[i].enabled=false;}
+            for(int i=0;i<weather.Length;i++){
+                weatherDrops[i].rng=unchecked(0x9e3779b9u*(uint)(i+1)^0x7f4a7c15u);
+                ResetWeatherDrop(ref weatherDrops[i],i<WeatherCapacity/2,true);
+                weather[i]=Layer(outdoor,"Weather "+i,weatherDot,i%3==0?42:-11,Vector3.zero,.1f);weather[i].enabled=false;
+            }
         }
         static Color ClimateSky(int region)=>region==4?new Color(.91f,.95f,1):region==5?new Color(.63f,.72f,.82f):region==6?new Color(1,.90f,.66f):Color.white;
         float ClimateSnow=>(ActiveRegion==4?1-routeBlend:0)+(IncomingRegion==4?routeBlend:0);
         float ClimateRain=>(ActiveRegion==5?1-routeBlend:0)+(IncomingRegion==5?routeBlend:0);
+        static float WeatherRandom(ref uint state){
+            state^=state<<13;state^=state>>17;state^=state<<5;
+            return (state&0x00ffffffu)/16777216f;
+        }
+        static void ResetWeatherDrop(ref WeatherDrop p,bool flake,bool initial){
+            p.x=Mathf.Lerp(-9f,9f,WeatherRandom(ref p.rng));
+            p.y=initial?Mathf.Lerp(-5.1f,5.1f,WeatherRandom(ref p.rng)):Mathf.Lerp(4.65f,5.4f,WeatherRandom(ref p.rng));
+            p.depth=Mathf.Lerp(.55f,1.35f,WeatherRandom(ref p.rng));
+            p.phase=WeatherRandom(ref p.rng)*6.2831853f;
+            p.speed=(flake?Mathf.Lerp(.65f,1.75f,WeatherRandom(ref p.rng)):Mathf.Lerp(5.2f,8.8f,WeatherRandom(ref p.rng)))*p.depth;
+            p.drift=flake?Mathf.Lerp(-.55f,.18f,WeatherRandom(ref p.rng)):-p.speed*Mathf.Lerp(.16f,.29f,WeatherRandom(ref p.rng));
+            p.size=(flake?Mathf.Lerp(.07f,.16f,WeatherRandom(ref p.rng)):Mathf.Lerp(.018f,.038f,WeatherRandom(ref p.rng)))*p.depth;
+            p.opacity=Mathf.Lerp(.40f,.88f,WeatherRandom(ref p.rng));
+        }
         void UpdateWeather(float dt)
         {
-            weatherClock=Mathf.Repeat(weatherClock+dt,180f);
+            weatherClock+=dt;
             float snow=ClimateSnow,rain=ClimateRain;
             for(int i=0;i<weather.Length;i++){
                 var p=weather[i];if(!p)continue;bool flake=i<WeatherCapacity/2;float strength=flake?snow:rain;
                 if(strength<.01f){p.enabled=false;continue;}p.enabled=true;
-                float seed=Mathf.Repeat(i*.618034f,1),rate=flake?.09f+.05f*seed:.52f+.18f*seed;
-                float x=Mathf.Repeat(seed-weatherClock*(flake?.035f:.12f)+Mathf.Sin(weatherClock*.7f+i)*.012f,1)*16-8;
-                float y=4.5f-9*Mathf.Repeat(i*.381966f+weatherClock*rate,1);
-                p.transform.localPosition=new Vector3(x,y,0);
-                float width=flake?.10f+.10f*seed:.034f;float height=flake?width:.38f+.25f*seed;
-                p.transform.localScale=new Vector3(width/.32f,height/.32f,1);p.transform.localRotation=Quaternion.Euler(0,0,flake?0:18);
-                p.color=new Color(.88f,.96f,1,strength*(flake?.85f:.76f)*(1-.25f*nightAmount));
+                ref var drop=ref weatherDrops[i];
+                float drift=drop.drift+(flake?.28f*Mathf.Sin(weatherClock*.8f+drop.phase):.10f*Mathf.Sin(weatherClock*1.7f+drop.phase));
+                drop.x+=drift*dt;drop.y-=drop.speed*dt;
+                if(drop.y< -5.1f)ResetWeatherDrop(ref drop,flake,false);
+                if(drop.x< -9f)drop.x+=18f;else if(drop.x>9f)drop.x-=18f;
+                p.transform.localPosition=new Vector3(drop.x,drop.y,0);
+                float width=drop.size,height=flake?width:Mathf.Clamp(drop.speed*.046f,.19f,.60f);
+                p.transform.localScale=new Vector3(width/.32f,height/.32f,1);
+                p.transform.localRotation=Quaternion.Euler(0,0,flake?0:Mathf.Atan2(drift,drop.speed)*Mathf.Rad2Deg);
+                p.color=new Color(.89f,.96f,1,strength*drop.opacity*(1-.25f*nightAmount));
             }
         }
         void ApplyLighting()
@@ -872,11 +942,17 @@ namespace AhzaKids
             float rearGround=AdvanceAxle(phase+rearOffset,radius,dt,rearLaunch,priorSpeed,ref rearTravel,ref rearVerticalSpeed,ref rearAirborne);
             float frontGround=AdvanceAxle(phase+frontOffset,radius,dt,frontLaunch,priorSpeed,ref frontTravel,ref frontVerticalSpeed,ref frontAirborne);
             float landingSpeed=Mathf.Max(wasRearAirborne&&!rearAirborne?Mathf.Max(0,-rearFall+Gravity*dt):0,wasFrontAirborne&&!frontAirborne?Mathf.Max(0,-frontFall+Gravity*dt):0);
-            if(landingSpeed>.05f)PlayLandingImpact(landingSpeed);
+            if(landingSpeed>.05f){
+                PlayLandingImpact(landingSpeed);
+                // Transfer impact momentum to the sprung mass rather than only playing a sound.
+                bodyVelocity=Mathf.Min(bodyVelocity,0)-Mathf.Min(4.6f,landingSpeed*.82f);
+                if(wasFrontAirborne&&!frontAirborne)pitchVelocity-=Mathf.Min(18f,landingSpeed*3f);
+                if(wasRearAirborne&&!rearAirborne)pitchVelocity+=Mathf.Min(18f,landingSpeed*3f);
+            }
             float mean=(rearTravel+frontTravel)*.5f;
             // A damped sprung chassis follows the two unsprung wheel contacts. Landing compresses then rebounds.
-            bodyVelocity+=(52f*(mean-bodyTravel)-8.5f*bodyVelocity)*dt;bodyTravel+=bodyVelocity*dt;
-            if(bodyTravel<mean-FleetVehicleView.SuspensionTravel*RideScale){bodyTravel=mean-FleetVehicleView.SuspensionTravel*RideScale;bodyVelocity=Mathf.Max(0,bodyVelocity);}
+            bodyVelocity+=(40f*(mean-bodyTravel)-6.5f*bodyVelocity)*dt;bodyTravel+=bodyVelocity*dt;
+            if(bodyTravel<mean-FleetVehicleView.CompressionTravel*RideScale){bodyTravel=mean-FleetVehicleView.CompressionTravel*RideScale;bodyVelocity=Mathf.Max(0,bodyVelocity);}
             float axlePitch=Mathf.Asin(Mathf.Clamp((frontTravel-rearTravel)/(frontOffset-rearOffset),-.95f,.95f))*Mathf.Rad2Deg;
             float desiredPitch=axlePitch;
             desiredPitch+=Mathf.Clamp((speed-priorSpeed)/dt,-16f,15f)*.48f;
@@ -890,10 +966,11 @@ namespace AhzaKids
                 if(x>=-RampWidth*.5f&&x<=RampWidth*.5f)bodyTravel=Mathf.Max(bodyTravel,RampSurface(x)-clearance-offset*slope);
             }
                         // Extend only in flight, preserving the established grounded fender registration.
-            airDroop=Mathf.MoveTowards(airDroop,rearAirborne&&frontAirborne?.36f:0f,dt*(rearAirborne&&frontAirborne?2.8f:4.5f));
+            airDroop=Mathf.MoveTowards(airDroop,rearAirborne&&frontAirborne?.36f:0f,dt*(rearAirborne&&frontAirborne?2.8f:9.5f));
             float travelLimit=FleetVehicleView.SuspensionTravel*RideScale;
             if(bodyTravel>mean+travelLimit){bodyTravel=mean+travelLimit;bodyVelocity=Mathf.Min(0,bodyVelocity);}
-            if(bodyTravel<mean-travelLimit){bodyTravel=mean-travelLimit;bodyVelocity=Mathf.Max(0,bodyVelocity);}
+            float compressionLimit=FleetVehicleView.CompressionTravel*RideScale;
+            if(bodyTravel<mean-compressionLimit){bodyTravel=mean-compressionLimit;bodyVelocity=Mathf.Max(0,bodyVelocity);}
             // One virtual camera origin for scenery and physical track. Velocity lag creates
             // a short launch lead, not a permanent throttle-dependent screen offset.
             cameraFollowSpeed=Mathf.Lerp(cameraFollowSpeed,speed,1-Mathf.Exp(-dt/.65f));
@@ -1143,7 +1220,7 @@ namespace AhzaKids
         }
         void OnDestroy()
         {
-            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);
+            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
             foam?.Dispose();DisposeWheelFoam();washEffects?.Dispose();BrightPlayPaint.Release(impactClip);BrightPlayPaint.Release(landingClip);BrightPlayPaint.Release(skidClip);feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }

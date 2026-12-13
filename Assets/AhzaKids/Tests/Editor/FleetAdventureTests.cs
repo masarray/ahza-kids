@@ -27,6 +27,10 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);
         try{
             Assert.That(a.Initialize(),Is.True);Assert.That(a.StartupReady&&a.SelectScreenReady()&&a.StickerClippingActive,Is.True);
+            Assert.That(a.transform.Find("Fleet Garage/Platform"),Is.Null,"No floating yellow platform");
+            Assert.That(a.transform.Find("Fleet Garage/Colorful workshop backdrop").GetComponent<SpriteRenderer>().enabled,Is.True);
+            Assert.That(a.transform.Find("Showroom vehicle nameplate").GetComponent<SpriteRenderer>().enabled,Is.True);
+            Assert.That(a.Fleet.PremiumGroundShadowActive,Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             void Click(string name){var b=a.transform.Find(name);Assert.That(b,Is.Not.Null);Assert.That(b.GetComponent<SpriteRenderer>().enabled,Is.True);Assert.That((bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(b.position)}),Is.True);a.Advance(.1f);}
@@ -382,7 +386,9 @@ public sealed partial class BrightPlayAdmissionTests
             for(int i=0;i<600&&!a.Airborne;i++)a.Advance(.02f);
             Assert.That(a.Airborne,Is.True,"A real axle takeoff must occur");
             a.SetPedals(0,1);
-            for(int i=0;i<150;i++)a.Advance(.02f);
+            float maxCompression=0;
+            for(int i=0;i<150;i++){a.Advance(.02f);if(a.LandingImpactEvents>0)maxCompression=Mathf.Max(maxCompression,(a.FrontTravel+a.RearTravel)*.5f-a.BodyTravel);}
+            Assert.That(maxCompression,Is.GreaterThan(.06f),"Landing transfers momentum into sprung chassis compression");
             Assert.That(a.Speed,Is.Zero);
             Assert.That(a.Airborne,Is.False,"Gravity must resolve flight even when horizontal speed is zero");Assert.That(a.LandingImpactEvents,Is.GreaterThan(0));Assert.That(a.LastLandingStrength,Is.GreaterThan(0));
             float stable=a.JumpHeight;
@@ -460,7 +466,13 @@ public sealed partial class BrightPlayAdmissionTests
                         var sa=world.Find("Strip "+layer+" A").GetComponent<SpriteRenderer>();var sb=world.Find("Strip "+layer+" B").GetComponent<SpriteRenderer>();
                         Assert.That(sa.sprite.name,Is.EqualTo(expected));Assert.That(sb.sprite,Is.SameAs(sa.sprite));Assert.That(sa.sprite.rect.size,Is.EqualTo(new Vector2(1600,900)));
                     }Capture("PremiumWorld"+route[k]);
-                }if(route[k]>=4){a.Advance(.05f);Assert.That(a.WeatherParticleCount,Is.EqualTo(route[k]==6?0:72));Capture("M144Climate"+route[k]);}
+                }if(route[k]>=4){a.Advance(.05f);Assert.That(a.WeatherParticleCount,Is.EqualTo(route[k]==6?0:72));Capture("M144Climate"+route[k]);
+                    if(route[k]!=6){
+                        var root=a.transform.Find("Driving World");var positions=new System.Collections.Generic.HashSet<Vector2>();
+                        for(int q=0;q<144;q++){var particle=root.Find("Weather "+q).GetComponent<SpriteRenderer>();if(particle.enabled)positions.Add((Vector2)particle.transform.localPosition);}
+                        Assert.That(positions.Count,Is.EqualTo(72),"Independent particle positions");
+                    }
+                }
                 bool mid=false,climateChecked=false;float climateStart=a.SnowDirtFraction;
                 for(int i=0;i<400&&a.ActiveRegion==route[k];i++){
                     double before=a.Distance;a.Advance(.1f);
