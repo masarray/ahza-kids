@@ -655,9 +655,10 @@ namespace AhzaKids
         }
         void DepositContact(Vector3 point,bool splash)
         {
-            if(speed<.35f)return;
+            if(speed<.35f||ClimateSnow>.5f)return;
             EnsureDirt();var s=states[fleet.SelectedIndex];
-            // Snowfall is independent; a wet pothole always contributes local road grime.
+            // In snow country the surface is snow-covered: precipitation alone adds snow.
+            // Road-contact mud resumes on non-snow road; physical impact/splash FX remain independent.
             float strength=Mathf.Lerp(.35f,1f,Mathf.Clamp01(speed/MaxSpeed));
             if(!splash)strength*=Mathf.Lerp(.75f,1f,ClimateRain);
             s.dirt.DepositAt(point,splash,strength);s.dirtContacts++;

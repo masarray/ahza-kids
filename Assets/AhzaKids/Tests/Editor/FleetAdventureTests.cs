@@ -254,6 +254,18 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(snowFirst,Is.GreaterThan(full+.025f),"Snow starts on upper body surfaces");
             Assert.That(snowFirst-mudFirst,Is.GreaterThan(.12f));
             clear.Invoke(surface,null);Assert.That(a.DirtLoad,Is.Zero);
+            // Stationary snowfall must be time-driven, top-first and bounded; no axle movement.
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(4),Is.True);
+            double snowStart=a.Distance;
+            for(int j=0;j<10;j++)a.Advance(.05f);
+            Assert.That(a.DirtLoad,Is.Zero,"Sub-second snow exposure must not apply a blanket");
+            for(int j=0;j<60;j++){float before=a.DirtLoad;a.Advance(.05f);Assert.That(a.DirtLoad-before,Is.LessThanOrEqualTo(10f/255f+.00001f));}
+            Assert.That(a.Distance,Is.EqualTo(snowStart));Assert.That(a.DirtContactEvents,Is.Zero);
+            Assert.That(a.DirtLoad,Is.GreaterThan(0).And.LessThan(.08f));
+            Assert.That(Centroid(),Is.GreaterThan(mudFirst+.12f));
+            Capture("FIELD160ParkedSnow");
+            clear.Invoke(surface,null);
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(0),Is.True);
             // Every dry-road increase must be explained by one or more actual wheel contacts.
             a.SetPedals(1,0);
             for(int j=0;j<160&&a.DirtContactEvents==0;j++){float before=a.DirtLoad;int contacts=a.DirtContactEvents;a.Advance(.05f);if(a.DirtContactEvents==contacts)Assert.That(a.DirtLoad,Is.EqualTo(before));}
