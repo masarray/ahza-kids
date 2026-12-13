@@ -32,6 +32,9 @@ public sealed partial class BrightPlayAdmissionTests
             void Click(string name){var b=a.transform.Find(name);Assert.That(b,Is.Not.Null);Assert.That(b.GetComponent<SpriteRenderer>().enabled,Is.True);Assert.That((bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(b.position)}),Is.True);a.Advance(.1f);}
             Click("Next car");Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
             Click("Next");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
+            Click("Hias sopir");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));
+            Click("Musang");Assert.That(a.CharacterChoice,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);
+            Click("Kitten");Assert.That(a.CharacterChoice,Is.Zero);Click("Selesai");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
             Click("Jalan lagi");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.WorldSelect));
             Click("Destination 0");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
             Click("Garasi");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
@@ -580,7 +583,7 @@ public sealed partial class BrightPlayAdmissionTests
             b=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());Assert.That(b.Initialize(),Is.True);
             Assert.That(b.RestoreCustomization(snapshot),Is.True);Assert.That(b.WheelChoice,Is.Zero);
             Assert.That((Color32)b.Fleet.Body.color,Is.EqualTo((Color32)a.Fleet.Body.color));
-            Assert.That(b.SelectVehicle(3),Is.True);Assert.That(b.WheelChoice,Is.EqualTo(10));Assert.That(b.StickerChoice,Is.EqualTo(6));
+            Assert.That(b.SelectVehicle(3),Is.True);Assert.That(b.CharacterChoice,Is.EqualTo(1));Assert.That(b.WheelChoice,Is.EqualTo(10));Assert.That(b.StickerChoice,Is.EqualTo(6));
             Assert.That(b.PlacedStickerCount,Is.EqualTo(1));Assert.That(Vector3.Distance(b.StickerLocalPosition(0),local),Is.LessThan(.0001f));
             Assert.That((Color32)b.Fleet.Body.color,Is.EqualTo(color));Assert.That(b.DriverOutfitMatches,Is.True);
             for(int i=0;i<b.WardrobeSlotCount;i++)Assert.That(b.WardrobeChoice(i),Is.EqualTo(i%3+1));

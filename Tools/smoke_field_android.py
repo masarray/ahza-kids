@@ -246,6 +246,10 @@ try:
     for vehicle in ("rally", "speed", "pickup", "police", "ambulance", "fire", "garbage", "monster", "sports", "city", "rally"):
         transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "fleet-" + vehicle + "-" + str(len(steps)))
     transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "03-garage")
+    transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "03a-wardrobe")
+    transition(-1.65, 3.48, "AHZA_FIELD_CHARACTER 1", "03b-musang")
+    transition(-5.60, 3.48, "AHZA_FIELD_CHARACTER 0", "03c-kitten")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "03d-garage")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
     transition(-5.325, .88, "AHZA_FIELD_STAGE Ride", "05-ride")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "06-return-garage")
