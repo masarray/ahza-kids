@@ -181,7 +181,7 @@
       "id": "city",
       "name": "Mobil Kota",
       "rearX": 206,
-      "frontX": 675,
+      "frontX": 670,
       "seat": {
         "x": 441,
         "y": 113
@@ -199,15 +199,15 @@
         "y": 256
       },
       "driverWidth": 82,
-      "wheelRadius": 75,
+      "wheelRadius": 77,
       "bodyLift": 0,
       "openWindow": ""
     },
     {
       "id": "rally",
       "name": "Mobil Jip",
-      "rearX": 229,
-      "frontX": 712,
+      "rearX": 239,
+      "frontX": 688,
       "seat": {
         "x": 434,
         "y": 108
@@ -225,14 +225,14 @@
         "y": 257
       },
       "driverWidth": 82,
-      "wheelRadius": 75,
+      "wheelRadius": 79,
       "bodyLift": 0,
       "openWindow": ""
     },
     {
       "id": "speed",
       "name": "Mobil Balap",
-      "rearX": 200,
+      "rearX": 201,
       "frontX": 678,
       "seat": {
         "x": 424,
@@ -251,7 +251,7 @@
         "y": 258
       },
       "driverWidth": 66,
-      "wheelRadius": 75,
+      "wheelRadius": 79,
       "bodyLift": 0,
       "openWindow": ""
     },
@@ -259,7 +259,7 @@
       "id": "pickup",
       "name": "Mobil Pikap",
       "rearX": 215,
-      "frontX": 691,
+      "frontX": 685,
       "seat": {
         "x": 498,
         "y": 113
@@ -277,7 +277,7 @@
         "y": 258
       },
       "driverWidth": 75,
-      "wheelRadius": 75,
+      "wheelRadius": 77,
       "bodyLift": 0,
       "openWindow": ""
     },
@@ -303,7 +303,7 @@
         "y": 257
       },
       "driverWidth": 76,
-      "wheelRadius": 75,
+      "wheelRadius": 72,
       "bodyLift": 0,
       "openWindow": ""
     },
@@ -329,7 +329,7 @@
         "y": 262
       },
       "driverWidth": 70,
-      "wheelRadius": 75,
+      "wheelRadius": 69,
       "bodyLift": 0,
       "openWindow": ""
     },
@@ -355,7 +355,7 @@
         "y": 259
       },
       "driverWidth": 66,
-      "wheelRadius": 75,
+      "wheelRadius": 69,
       "bodyLift": 0,
       "openWindow": ""
     },
@@ -381,7 +381,7 @@
         "y": 259
       },
       "driverWidth": 66,
-      "wheelRadius": 75,
+      "wheelRadius": 69,
       "bodyLift": 0,
       "openWindow": ""
     },
@@ -407,15 +407,15 @@
         "y": 276
       },
       "driverWidth": 75,
-      "wheelRadius": 112,
+      "wheelRadius": 106,
       "bodyLift": 52,
       "openWindow": ""
     },
     {
       "id": "sports",
       "name": "Mobil Sport",
-      "rearX": 196,
-      "frontX": 675,
+      "rearX": 181,
+      "frontX": 665,
       "seat": {
         "x": 467,
         "y": 152
@@ -433,7 +433,7 @@
         "y": 264
       },
       "driverWidth": 66,
-      "wheelRadius": 75,
+      "wheelRadius": 79,
       "bodyLift": 0,
       "openWindow": ""
     }

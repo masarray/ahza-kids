@@ -246,7 +246,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(snowFirst,Is.GreaterThan(full+.025f),"Snow starts on upper body surfaces");
             Assert.That(snowFirst-mudFirst,Is.GreaterThan(.12f));
             clear.Invoke(surface,null);Assert.That(a.DirtLoad,Is.Zero);
-            a.SetPedals(1,0);for(int j=0;j<400&&a.CleanDistanceRemaining>1.5f;j++){a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"First 60 units remain clean even over puddles");Assert.That(a.Fleet.WheelDirt,Is.Zero);}
+            a.SetPedals(1,0);for(int j=0;j<400&&a.CleanDistanceRemaining>1.5f;j++){a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"First 72 units remain clean even over puddles");Assert.That(a.Fleet.WheelDirt,Is.Zero);}
             Assert.That(a.Distance,Is.GreaterThan(50));for(int j=0;j<120&&a.DirtLoad==0;j++)a.Advance(.05f);float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0));
             for(int j=0;j<300;j++)a.Advance(.05f);
             Assert.That(a.DirtLoad,Is.GreaterThan(.72f),"Long trip reaches dense mud");Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));Assert.That(a.Fleet.WheelDirt,Is.GreaterThan(0));float dirty=a.DirtLoad;
@@ -281,15 +281,16 @@ public sealed partial class BrightPlayAdmissionTests
                 }
             }
             foreach(float load in new[]{.35f,.000028114482f,.00001f,0f}){
-                a.Fleet.SetWheelDirt(load);CheckWheelDirt(Mathf.Clamp01(load*2.6f));
+                a.Fleet.SetWheelDirt(load);CheckWheelDirt(Mathf.Clamp01(load*1.45f));
             }
             a.Next();a.Paint(5);a.CycleWheel();var coat=(Color32)a.Fleet.Body.color;
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
-            for(int j=0;j<280;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.DirtLoad,Is.GreaterThan(.45f),"Wash starts with substantial accumulated grime");
+            for(int j=0;j<380;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.DirtLoad,Is.GreaterThan(.45f),"Wash starts with substantial accumulated grime");
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.WashAudioClips,Is.EqualTo(3));
+            Assert.That(a.DirtCapacity,Is.GreaterThan(10000));Assert.That(a.BodyFoamCapacity,Is.EqualTo(a.DirtCapacity));Assert.That(a.DriverUsesCabinSteering,Is.True);
             var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;var press=typeof(FleetAdventure).GetMethod("Press",flags);var move=typeof(FleetAdventure).GetMethod("Move",flags);var release=typeof(FleetAdventure).GetMethod("ReleasePointer",flags);
             Vector2 Screen(Vector3 point)=>(Vector2)cam.WorldToScreenPoint(point);
             Assert.That((bool)press.Invoke(a,new object[]{Screen(a.transform.Find("Spons").position)}),Is.True);Assert.That(a.WashToolHeld,Is.True);var contact=a.WashPixel(450,120);move.Invoke(a,new object[]{Screen(contact)});Assert.That(a.FoamPixels,Is.GreaterThan(0));release.Invoke(a,new object[]{Screen(contact)});Assert.That(a.WashToolHeld,Is.False);float unwashed=a.DirtLoad;a.SetWashTool(FleetAdventure.WashTool.Rinse);for(int y=0;y<400;y+=20)for(int x=0;x<900;x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}Assert.That(a.Dirty,Is.True);Assert.That(a.DirtLoad,Is.LessThan(unwashed).And.GreaterThan(0));Assert.That(a.WashCompletions,Is.Zero);a.SetWashTool(FleetAdventure.WashTool.Sponge);
@@ -319,7 +320,7 @@ public sealed partial class BrightPlayAdmissionTests
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
-            Assert.That(a.Fleet.WheelRadius,Is.EqualTo(1.12f).Within(.001f));Assert.That(a.Fleet.BodyLift,Is.GreaterThan(.4f));Capture("M94Monster");
+            Assert.That(a.Fleet.WheelRadius,Is.EqualTo(1.06f).Within(.001f));Assert.That(a.Fleet.BodyLift,Is.GreaterThan(.4f));Capture("M94Monster");
             Assert.That(a.SelectVehicle(9),Is.True);Assert.That(a.MaxSpeed,Is.EqualTo(13));Capture("M94Sports");
             a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.PedalsVisible,Is.True);Capture("M94Day");
             a.SetPedals(1,0);for(int j=0;j<20;j++)a.Advance(.05f);

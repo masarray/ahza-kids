@@ -48,7 +48,7 @@ namespace AhzaKids
         // an epsilon cache can retain a nonzero shader value forever after the final rinse.
         public void SetWheelDirt(float load,float snow=0)
         {
-            float next=Mathf.Clamp01(load*2.6f),nextSnow=next==0?0:Mathf.Clamp01(snow);
+            float next=Mathf.Clamp01(load*1.45f),nextSnow=next==0?0:Mathf.Clamp01(snow);
             if(next==wheelDirt&&nextSnow==wheelSnow)return;
             wheelDirt=next;wheelSnow=nextSnow;
             ApplyWheelSurface();
@@ -69,6 +69,7 @@ namespace AhzaKids
         public float FrontAxleX=>index<0?0:(catalog.vehicles[index].frontX-catalog.width*.5f)/catalog.ppu;
         public Vector3 BodyRestPosition=>catalog==null?Vector3.zero:Point(new Vector2(catalog.width*.5f,catalog.height*.5f))+Vector3.up*BodyLift;
         public Sprite PaintMask=>index<0?null:assets[index].mask;
+        public Sprite[] CareSurfaces=>index<0?null:new[]{assets[index].body,assets[index].glass,assets[index].trim,assets[index].open};
         public bool HasServiceLight=>index>=0&&assets[index].serviceRed&&assets[index].serviceBlue;
         public bool ServiceLightBlue=>HasServiceLight&&trim.sprite==assets[index].serviceBlue;
         public void SetServicePhase(bool blue)
@@ -195,7 +196,7 @@ namespace AhzaKids
         {
             if(cgiCatalog==null)return null;
             var old=catalog.vehicles[i];var v=cgiCatalog.vehicles[i];
-            if(v==null||v.id!=old.id||v.rearX<0||v.frontX>=catalog.width||v.frontX-v.rearX<350||v.frontX-v.rearX>550||v.driverWidth<=50||v.driverWidth>120||v.bodyLift!=old.bodyLift||v.wheelRadius!=(old.wheelRadius>0?old.wheelRadius:catalog.wheelRadius))return null;
+            if(v==null||v.id!=old.id||v.rearX<0||v.frontX>=catalog.width||v.frontX-v.rearX<350||v.frontX-v.rearX>550||v.driverWidth<=50||v.driverWidth>120||v.bodyLift!=old.bodyLift||v.wheelRadius<60||v.wheelRadius>120)return null;
             foreach(var point in new[]{v.seat,v.roof,v.decal,v.boost})if(point.x<0||point.x>=catalog.width||point.y<0||point.y>=catalog.height)return null;
             string p=CgiRoot+v.id+"/";
             Sprite LayerArt(string key){var sp=Resources.Load<Sprite>(p+key);return Registered(sp,catalog.width,catalog.height,catalog.ppu)?sp:null;}

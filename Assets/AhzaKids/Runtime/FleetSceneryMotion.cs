@@ -22,12 +22,14 @@ namespace AhzaKids
             var c=JsonUtility.FromJson<Catalog>(json.text);if(c==null||c.trees==null||c.trees.Length!=7)return null;
             var items=new Item[c.trees.Length];int meadow=0,coast=0;
             var premiumTree=Resources.Load<Sprite>("AhzaWorldV2/premium-motion-tree");
+            var premiumPalm=Resources.Load<Sprite>("AhzaWorldV2/premium-motion-palm");
             for(int i=0;i<items.Length;i++){
                 var t=c.trees[i];if(t.world==0)meadow++;else if(t.world==2)coast++;else return null;
                 var s=Resources.Load<Sprite>("AhzaWorldV2/"+t.key);
                 if(!s||s.rect.size!=new Vector2(t.width,t.height)||s.pivot!=new Vector2(t.width*.5f,t.height*.5f)||!Mathf.Approximately(s.pixelsPerUnit,100))return null;
-                bool premium=t.world==0&&premiumTree&&premiumTree.rect.size==new Vector2(520,560)&&Mathf.Approximately(premiumTree.pixelsPerUnit,100);
-                items[i]=new Item{data=t,sprite=premium?premiumTree:s,premium=premium};
+                var candidate=t.world==0?premiumTree:premiumPalm;
+                bool premium=candidate&&candidate.rect.size==(t.world==0?new Vector2(520,560):new Vector2(620,1024))&&Mathf.Approximately(candidate.pixelsPerUnit,100);
+                items[i]=new Item{data=t,sprite=premium?candidate:s,premium=premium};
             }
             if(meadow!=4||coast!=3)return null;return new FleetSceneryMotion(a,b,items);
         }
@@ -48,7 +50,7 @@ namespace AhzaKids
                     p.localPosition=new Vector3((t.x+t.pivotX-800)*.01f,(450-t.y-t.pivotY)*.01f,0);
                     p.localRotation=Quaternion.identity;
                     s.transform.localScale=item.premium?Vector3.one*(t.height/item.sprite.rect.height):Vector3.one;
-                    s.transform.localPosition=item.premium?new Vector3(0,t.height*.0047f,0):new Vector3((t.width*.5f-t.pivotX)*.01f,(t.pivotY-t.height*.5f)*.01f,0);
+                    s.transform.localPosition=item.premium?new Vector3(0,t.height*(t.world==2?.0048f:.0047f),0):new Vector3((t.width*.5f-t.pivotX)*.01f,(t.pivotY-t.height*.5f)*.01f,0);
                     p.gameObject.SetActive(true);
                 }count++;
             }

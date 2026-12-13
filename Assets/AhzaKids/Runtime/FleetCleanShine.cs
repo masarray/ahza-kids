@@ -29,10 +29,10 @@ namespace AhzaKids
         {
             if(count==0)return;age+=dt;
             for(int i=0;i<count;i++){
-                float t=(age-i*.095f)/.95f;var s=stars[i];
+                float t=(age-i*.085f)/1.12f;var s=stars[i];
                 if(t<0||t>=1){s.enabled=false;continue;}
                 float e=Mathf.Sin(Mathf.PI*t);s.enabled=true;s.transform.localPosition=anchors[i];
-                s.transform.localScale=Vector3.one*((.42f+.36f*(i%3)/2f)*e+.04f);
+                s.transform.localScale=Vector3.one*((.62f+.44f*(i%3)/2f)*e+.04f);
                 s.transform.localRotation=Quaternion.Euler(0,0,12*i+35*t);
                 s.color=new Color(1,1,1,Mathf.Clamp01(e*1.3f));
             }

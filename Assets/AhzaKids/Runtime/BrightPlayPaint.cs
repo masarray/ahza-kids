@@ -14,7 +14,8 @@ namespace AhzaKids
         Color32[] dirtSeed;
         byte[] splatterField; // immutable, continuous organic deposition propensity
         byte[] waterFloor;int dirtEvents;
-        int dirtSeedCount,dirtSeedAlpha,dirtAlpha;
+        int dirtSeedCount,dirtSeedAlpha,dirtAlpha,washStartAlpha;
+        public bool FinishableDirt=>dirtAlpha>0&&washStartAlpha>0&&dirtAlpha<=Mathf.Max(1,Mathf.RoundToInt(washStartAlpha*.035f));
         float snowFraction;
         public float SnowFraction=>dirtAlpha==0?0:snowFraction;
         public float DirtLoad=>isCoat||maskCount==0?0:dirtAlpha/(255f*maskCount);
@@ -31,7 +32,7 @@ namespace AhzaKids
         public int Capacity=>maskCount;
         public Color32 Target=>target;
         public int Count {get;private set;}
-        public BrightPlayPaint(SpriteRenderer body,Sprite source,int sortOffset=1,BrightPlayPaint sharedMask=null,Color32[] foamCells=null,bool overlayOnly=false)
+        public BrightPlayPaint(SpriteRenderer body,Sprite source,int sortOffset=1,BrightPlayPaint sharedMask=null,Color32[] foamCells=null,bool overlayOnly=false,Sprite[] coverage=null)
         {
             this.body=body;foamMaterial=foamCells!=null&&foamCells.Length==128*128?foamCells:null;originalBody=body.sprite;originalTint=body.color;coatMask=source;isCoat=sharedMask==null&&!overlayOnly;
             width=(int)body.sprite.rect.width;height=(int)body.sprite.rect.height;
@@ -44,6 +45,12 @@ namespace AhzaKids
                 Graphics.Blit(source.texture,rt);RenderTexture.active=rt;
                 read=new Texture2D(width,height,TextureFormat.RGBA32,false,true);
                 read.ReadPixels(new Rect(0,0,width,height),0,0);read.Apply(false,false);mask=read.GetPixels32();
+                if(coverage!=null)foreach(var layer in coverage){
+                    if(!layer)continue;
+                    if(layer.rect.size!=source.rect.size||layer.pivot!=source.pivot)throw new InvalidOperationException("Surface registration");
+                    Graphics.Blit(layer.texture,rt);RenderTexture.active=rt;read.ReadPixels(new Rect(0,0,width,height),0,0);read.Apply(false,false);
+                    var part=read.GetPixels32();for(int i=0;i<mask.Length;i++)if(part[i].a>mask[i].a)mask[i].a=part[i].a;
+                }
             }finally{RenderTexture.active=previous;RenderTexture.ReleaseTemporary(rt);Release(read);}
             }
             foreach(var px in mask)if(px.a>=128)maskCount++;
@@ -208,7 +215,7 @@ namespace AhzaKids
         }
         public bool Scrub(Vector3 from,Vector3 to)=>Brush(from,to,48,false);
         public bool Rinse(Vector3 from,Vector3 to)=>Brush(from,to,64,false);
-        public void BeginWash(){if(pixels==null||waterFloor!=null)return;waterFloor=new byte[pixels.Length];for(int i=0;i<pixels.Length;i++)waterFloor[i]=(byte)Mathf.CeilToInt(pixels[i].a*.56f);}
+        public void BeginWash(){if(pixels==null||waterFloor!=null)return;washStartAlpha=dirtAlpha;waterFloor=new byte[pixels.Length];for(int i=0;i<pixels.Length;i++)waterFloor[i]=(byte)Mathf.CeilToInt(pixels[i].a*.56f);}
         public bool RinseDirt(Vector3 from,Vector3 to,BrightPlayPaint soap){if(waterFloor==null)BeginWash();return Brush(from,to,64,false,soap);}
         bool Brush(Vector3 from,Vector3 to,int radius,bool foam,BrightPlayPaint soap=null,BrightPlayPaint dirtToLather=null)
         {
@@ -242,7 +249,7 @@ namespace AhzaKids
         }
         public bool Integrity(){if(isCoat)return Count==0?body.sprite==originalBody:Count==maskCount&&body.sprite==coatMask;for(int i=0;i<pixels.Length;i++)if(pixels[i].a>mask[i].a||(mask[i].a<128&&pixels[i].a!=0))return false;return true;}
         public void Flush(){if(!dirty)return;texture.SetPixels32(pixels);texture.Apply(false,false);dirty=false;}
-        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);waterFloor=null;Count=0;dirtAlpha=0;dirtEvents=0;snowFraction=0;dirty=true;Flush();}
+        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);waterFloor=null;Count=0;dirtAlpha=0;washStartAlpha=0;dirtEvents=0;snowFraction=0;dirty=true;Flush();}
         public void Dispose(){Release(overlay);Release(sprite);Release(texture);}
         internal static void Release(UnityEngine.Object o){if(!o)return;if(Application.isPlaying)UnityEngine.Object.Destroy(o);else UnityEngine.Object.DestroyImmediate(o);}
     }

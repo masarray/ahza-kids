@@ -116,8 +116,8 @@ namespace AhzaKids
         }
         public void Complete(Vector3 point)
         {
-            EventCount++;cooldown=.43f;StopStream();
-            if(Application.isPlaying){source.Stop();source.clip=clips[2];source.Play();}
+            EventCount++;cooldown=.43f;StopStream();water.Stop();sponge.Stop();water.volume=sponge.volume=0;
+            if(Application.isPlaying){source.Stop();source.priority=32;source.volume=.95f;source.clip=clips[2];source.Play();}
             for(int j=0;j<10;j++){float a=j*Mathf.PI*.2f;Spawn(point,0,.30f+.14f*Random01(),.8f,new Vector3(Mathf.Cos(a)*1.4f,Mathf.Sin(a)*.75f+.8f,0));}
         }
         public void StopStream(){jetLife=0;jetClock=0;visualCooldown=0;jet.enabled=false;waterHold=0;scrubHold=0;}

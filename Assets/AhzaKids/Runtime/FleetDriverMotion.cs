@@ -10,7 +10,8 @@ namespace AhzaKids
         readonly Transform root,neck,grip;
         readonly SpriteRenderer face,torso,steering,paw;
         readonly Vector3 steeringContact=Pixel(101,73);
-        public bool SteeringRegistered=>steering&&steering.flipX&&(steering.transform.localPosition+new Vector3(-steeringContact.x,steeringContact.y,0)*steering.transform.localScale.x).sqrMagnitude<.000001f;
+        public bool UsesCabinSteering=>steering&&!steering.enabled;
+        public bool SteeringRegistered=>UsesCabinSteering||steering&&steering.flipX&&(steering.transform.localPosition+new Vector3(-steeringContact.x,steeringContact.y,0)*steering.transform.localScale.x).sqrMagnitude<.000001f;
         readonly SpriteRenderer[] accessories=new SpriteRenderer[4];
         Sprite originalTorso;
         readonly FleetWardrobeArt wardrobe;
@@ -59,6 +60,7 @@ namespace AhzaKids
             // Mirror around the actual steering contact, not the centre of the 120x110 canvas.
             steering=Part(grip,"Setir",parts[3],7,new Vector3(steeringContact.x,-steeringContact.y,0)*1.35f);steering.transform.localScale=Vector3.one*1.35f;steering.flipX=true;paw=Part(grip,"Tangan",parts[4],8,-p);
         }
+        public void SetCabinSteering(bool baked){steering.enabled=!baked;}
         public void Fit(Vector3 position,float width){root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);Reset();}
         public void Reset(){neck.localRotation=grip.localRotation=Quaternion.identity;ApplyFace(false);}
         void ApplyFace(bool closed){blinking=closed;face.sprite=closed?blink:expression==0||wardrobe==null?happy:wardrobe.Get(4,expression);}
