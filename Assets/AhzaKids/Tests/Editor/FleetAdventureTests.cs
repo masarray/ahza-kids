@@ -346,11 +346,31 @@ public sealed partial class BrightPlayAdmissionTests
             int[] route={1,0,3,2,4,5,6,1};
             for(int k=0;k<route.Length-1;k++){
                 Assert.That(a.ActiveRegion,Is.EqualTo(route[k]));if(route[k]>=4){a.Advance(.05f);Assert.That(a.WeatherParticleCount,Is.EqualTo(route[k]==6?0:72));Capture("M144Climate"+route[k]);}
-                bool mid=false;
+                bool mid=false,climateChecked=false;
                 for(int i=0;i<400&&a.ActiveRegion==route[k];i++){
                     double before=a.Distance;a.Advance(.1f);
                     Assert.That(a.Distance,Is.GreaterThanOrEqualTo(before));Assert.That(a.RoadTileSpacing,Is.EqualTo(16).Within(.001f));
                     Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
+                    if(!climateChecked&&(route[k]==4||route[k]==5)&&a.RegionDistanceTravelled>60f&&a.ActiveRegion==route[k]){
+                        // Enter climate with fully accumulated mud; material must still change at saturation.
+                        Assert.That(a.DirtLoad,Is.GreaterThan(.72f));
+                        if(route[k]==4)Assert.That(a.SnowDirtFraction,Is.GreaterThan(.90f),"Snow blankets already-saturated mud");
+                        else Assert.That(a.SnowDirtFraction,Is.LessThan(.10f),"Rain replaces snow with mud");
+                        var block=new MaterialPropertyBlock();
+                        foreach(var wheel in new[]{a.Fleet.RearWheel,a.Fleet.FrontWheel}){
+                            wheel.GetComponent<SpriteRenderer>().GetPropertyBlock(block);
+                            Assert.That(block.GetFloat("_WheelSnow"),Is.EqualTo(a.SnowDirtFraction).Within(.0001f));
+                        }
+                        // Multiple runtime paint layers exist; identify the dirt surface by its actual registered sort order.
+                        SpriteRenderer dirt=null;
+                        foreach(var layer in a.Fleet.Body.GetComponentsInChildren<SpriteRenderer>(true))
+                            if(layer.sortingOrder==a.Fleet.Body.sortingOrder+35&&layer.sprite)dirt=layer;
+                        Assert.That(dirt,Is.Not.Null);
+                        var pixels=dirt.sprite.texture.GetPixels32();int opaque=0,matching=0;
+                        foreach(var px in pixels)if(px.a>=180){opaque++;if(route[k]==4?px.r>200&&px.g>200&&px.b>200:px.r<150&&px.g<120&&px.b<100)matching++;}
+                        Assert.That(opaque,Is.GreaterThan(0));Assert.That(matching/(float)opaque,Is.GreaterThan(.9f),"Rendered dirt material must follow weather");
+                        Capture("FIELD1410ClimateDirt"+route[k]);climateChecked=true;
+                    }
                     if(!mid&&a.RouteBlend>.4f&&a.RouteBlend<.7f){
                         mid=true;Capture("M10Transition"+k);
                         if(k==0){a.SetPedals(0,1);for(int j=0;j<30;j++)a.Advance(.1f);
@@ -359,7 +379,7 @@ public sealed partial class BrightPlayAdmissionTests
                             Assert.That(a.Distance,Is.EqualTo(stopped));Assert.That(a.RouteBlend,Is.EqualTo(blend));a.SetPedals(1,0);}
                     }
                 }
-                Assert.That(mid,Is.True);Assert.That(a.ActiveRegion,Is.EqualTo(route[k+1]));Assert.That(a.Speed,Is.GreaterThan(0));
+                Assert.That(mid,Is.True);if(route[k]==4||route[k]==5)Assert.That(climateChecked,Is.True);Assert.That(a.ActiveRegion,Is.EqualTo(route[k+1]));Assert.That(a.Speed,Is.GreaterThan(0));
                 if(k==1)Capture("M10Mountain");
             }
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}

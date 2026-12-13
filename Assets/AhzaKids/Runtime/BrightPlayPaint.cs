@@ -116,17 +116,29 @@ namespace AhzaKids
         // The immutable seed caps opacity; no generated textures, allocations or GPU readback while moving.
         public bool AccumulateRoadDirt(bool splash,float snow=0)
         {
-            if(isCoat||dirtSeed==null||dirtAlpha>=dirtSeedAlpha)return false;
-            bool changed=false;dirtEvents++;waterFloor=null;snowFraction=Mathf.Lerp(snowFraction,Mathf.Clamp01(snow),splash?.25f:.14f);
+            if(isCoat||dirtSeed==null)return false;
+            // Saturation limits thickness, not the deposited material. Snow can blanket existing mud.
+            float target=Mathf.Clamp01(snow),next=Mathf.Lerp(snowFraction,target,splash?.25f:.14f);
+            if(Mathf.Abs(next-target)<.005f)next=target;
+            bool recolor=next!=snowFraction;
+            if(dirtAlpha>=dirtSeedAlpha&&!recolor)return false;
+            snowFraction=next;bool changed=false;dirtEvents++;waterFloor=null;
             for(int i=0;i<pixels.Length;i++){
-                var seed=dirtSeed[i];var old=pixels[i];if(old.a>=seed.a)continue;
+                var seed=dirtSeed[i];var old=pixels[i];
+                if(old.a>=seed.a){
+                    if(recolor&&old.a>0){
+                        var existingTint=Color32.Lerp(seed,new Color32(237,245,255,255),snowFraction);existingTint.a=old.a;
+                        if(!existingTint.Equals(old)){pixels[i]=existingTint;changed=true;}
+                    }
+                    continue;
+                }
                 int cell=(i%width)/34+((i/width)/29)*31;if((cell+dirtEvents)% (splash?3:5)!=0&&old.a==0)continue;
                 float vertical=(i/width)/(float)height,lower=1-Mathf.SmoothStep(.18f,.85f,vertical);
                 float progress=Mathf.Clamp01(dirtEvents/8f);float rate=(splash?.38f:.20f)*Mathf.Lerp(.30f,1f,progress)*Mathf.Lerp(.36f,1f,Mathf.Max(lower,progress));
                 int increment=Mathf.Max(1,Mathf.RoundToInt(seed.a*rate));
                 byte alpha=(byte)Mathf.Min(seed.a,old.a+increment);
                 if(old.a==0)Count++;
-                dirtAlpha+=alpha-old.a;var tint=(Color32)Color.Lerp((Color)seed,new Color(.93f,.96f,1f,1f),snowFraction);tint.a=alpha;pixels[i]=tint;changed=true;
+                dirtAlpha+=alpha-old.a;var tint=Color32.Lerp(seed,new Color32(237,245,255,255),snowFraction);tint.a=alpha;pixels[i]=tint;changed=true;
             }
             dirty|=changed;return changed;
         }

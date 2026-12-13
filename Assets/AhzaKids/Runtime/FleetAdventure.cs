@@ -257,6 +257,7 @@ namespace AhzaKids
         public int MudHits=>mudHits;
         public int Jumps=>jumps;
         public float DirtLoad=>ready?states[fleet.SelectedIndex].dirt?.DirtLoad??0:0;
+        public float SnowDirtFraction=>ready?states[fleet.SelectedIndex].dirt?.SnowFraction??0:0;
         public int DirtPixels=>ready?states[fleet.SelectedIndex].dirt?.Count??0:0;
         public bool Dirty=>DirtPixels>0;
         public bool MudIntegrity=>!ready||states[fleet.SelectedIndex].dirt==null||states[fleet.SelectedIndex].dirt.Integrity();
