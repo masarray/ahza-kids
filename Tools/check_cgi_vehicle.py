@@ -31,6 +31,13 @@ for v in c["vehicles"]:
     r,g,b,_=layers["paint-mask"].split()
     assert ImageChops.difference(r,g).getbbox() is None and ImageChops.difference(r,b).getbbox() is None,i
     ay=c["groundY"]+v["bodyLift"]-v["wheelRadius"]
+    exterior=ImageChops.lighter(ImageChops.lighter(a["body"],a["trim"]),a["glass"])
+    assert sum(exterior.histogram()[128:])>sum(a["paint-mask"].histogram()[128:]),(i,"care mask must include nonpainted parts")
+    for x in (v["rearX"],v["frontX"]):
+        # Tire crown must be within 12 px of actual fender arch; compare source geometry, not runtime self-consistency.
+        top=ay-v["wheelRadius"]
+        arch=next((y for y in range(ay,max(0,top-40),-1) if exterior.getpixel((x,y))>=128),None)
+        assert arch is not None and abs(top-arch)<=12,(i,x,top,arch)
     assert 350<v["frontX"]-v["rearX"]<550,i
     for x in (v["rearX"],v["frontX"]):
         for k in ("body","glass","trim"):assert a[k].getpixel((x,ay))==0,(i,k,x,ay)
@@ -41,3 +48,11 @@ for v in c["vehicles"]:
         assert d and d[2]-d[0]<=178 and d[3]<=v["roof"]["y"]+28,(i,d)
     print(i,"CGI registered mask, separate material, axle and trim PASS")
 print("Full CGI V5: 53 exact layer assets PASS")
+
+palm=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-motion-palm.png")
+data=palm.read_bytes();assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()=="427638552d370e728a23c7ceb762a7a31dbe158b"
+with Image.open(palm) as im:
+    assert im.size==(620,1024) and im.mode=="RGBA"
+    alpha=im.getchannel("A");assert alpha.getextrema()==(0,255) and sum(alpha.histogram()[128:])>150000
+    assert all(alpha.getpixel(pt)==0 for pt in ((0,0),(619,0),(0,1023),(619,1023)))
+print("CGI palm registered alpha and 10 exterior/axle geometry checks PASS")

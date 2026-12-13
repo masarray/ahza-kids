@@ -243,6 +243,7 @@ namespace AhzaKids
         public bool DriverUsesCabinSteering=>driver!=null&&driver.UsesCabinSteering;
         public int DirtCapacity=>ready?states[fleet.SelectedIndex].dirt?.Capacity??0:0;
         public int BodyFoamCapacity=>foam?.Capacity??0;
+        public int PaintCapacity=>ready?states[fleet.SelectedIndex].mask?.Capacity??0:0;
         public bool SpongeScrubActive=>washEffects!=null&&washEffects.ScrubActive;
         int gear=0;
         public int EngineGear=>gear;
