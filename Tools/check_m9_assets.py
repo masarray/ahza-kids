@@ -190,3 +190,16 @@ print("FIELD 0.14.5: 43 additive artwork hashes/dimensions PASS")
 if Path("docs/premium-raster-v1.json").exists():
     import runpy
     runpy.run_path("Tools/check_premium_raster.py", run_name="__main__")
+
+# V9 complete looks: each pose is a complete registered sprite, with transparent cell margins.
+for character in ("kitten","musang"):
+    im=Image.open(root/"LookV9"/(character+".png")).convert("RGBA")
+    assert im.size==(768,1152)
+    for row in range(3):
+        for col in range(2):
+            alpha=im.crop((col*384,row*384,(col+1)*384,(row+1)*384)).getchannel("A")
+            bbox=alpha.getbbox()
+            assert bbox and bbox[0]>0 and bbox[1]>0 and bbox[2]<384 and bbox[3]<=367,(character,row,col,bbox)
+            assert alpha.getextrema()==(0,255) and sum(alpha.histogram()[128:])>14000,(character,row,col)
+assert Image.open(root/"LookV9"/"boutique.png").size==(1280,720)
+print("V9 complete character looks and boutique asset gates PASS")

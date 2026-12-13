@@ -207,8 +207,8 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(8));
             a.SetPedals(1,0);for(int j=0;j<5;j++)a.Advance(.05f);
             Assert.That(Mathf.Abs(a.SceneryAngle),Is.GreaterThan(.1f));Assert.That(Mathf.Abs(a.DriverHeadAngle),Is.GreaterThan(.1f));
-            a.Honk();a.Advance(.1f);Assert.That(Mathf.Abs(a.DriverGripAngle),Is.GreaterThan(.1f));Capture("M91MotionPose");
-            bool blink=false;for(int j=0;j<90;j++){a.Advance(.05f);blink|=a.DriverBlink;}Assert.That(blink,Is.True);
+            a.Honk();a.Advance(.1f);Assert.That(a.DriverGripAngle,Is.Zero,"No separate hand or steering rig");Capture("M91MotionPose");
+            for(int j=0;j<90;j++){a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);}
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.MovingSceneryCount,Is.Zero);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(6));
             a.Advance(.1f);Capture("M91CoastMotion");a.Next();Assert.That(a.VisibleStageTitle,Is.EqualTo("joy-stage-wash"));Capture("M91WashID");
@@ -640,87 +640,33 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
-            Assert.That(a.Initialize(),Is.True);a.Next();a.OpenWardrobe();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wardrobe));Assert.That(a.WardrobeSlotCount,Is.EqualTo(8));Assert.That(a.StandingWardrobeVisible,Is.True);Assert.That(a.CgiCharacterActive,Is.True);
+            Assert.That(a.Initialize(),Is.True);a.Next();a.OpenWardrobe();
+            Assert.That(a.StandingWardrobeVisible&&a.DriverOutfitMatches,Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
-            Assert.That(a.CharacterCount,Is.EqualTo(2));Assert.That(a.CharacterChoice,Is.Zero);
-            Sprite Part(Transform root,string path){
-                var t=root.Find(path);Assert.That(t,Is.Not.Null,path);
-                var sprite=t.GetComponent<SpriteRenderer>().sprite;Assert.That(sprite,Is.Not.Null,path);return sprite;
-            }
-            // Transform.Find treats '/' as a hierarchy separator, even inside a literal object name.
-            // Resolve the actual immediate children (including inactive rigs) by exact name.
-            Transform DirectChild(Transform parent,string name){
-                Transform found=null;
-                foreach(Transform child in parent){
-                    if(child.name!=name)continue;
-                    Assert.That(found,Is.Null,"Duplicate rig: "+name);found=child;
-                }
-                Assert.That(found,Is.Not.Null,"Missing rig: "+name);return found;
-            }
-            var seated=DirectChild(a.Fleet.Body.transform,"Pengemudi / rig");
-            var standing=DirectChild(a.transform,"Standing character / dress-up");
-            Sprite[] Identity()=>new[]{Part(seated,"Badan"),Part(seated,"Leher/Kepala"),Part(seated,"Tangan dan setir/Tangan"),Part(standing,"Standing body and feet"),Part(standing,"Standing head pivot/Ekspresi")};
-            var kittenParts=Identity();
-            Assert.That(kittenParts[1].pixelsPerUnit,Is.EqualTo(300));Assert.That(kittenParts[4].pixelsPerUnit,Is.EqualTo(300));
-            Capture("M13WardrobeDefault");
-            Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.CharacterChoice,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");
-            var musangParts=Identity();Assert.That(musangParts[1].pixelsPerUnit,Is.EqualTo(300));
-            for(int i=0;i<kittenParts.Length;i++)Assert.That(musangParts[i],Is.Not.SameAs(kittenParts[i]),"Distinct character part "+i);
-            for(int variant=1;variant<=3;variant++){
-                for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.TryDressWardrobe(slot,variant,a.WardrobeTarget(slot)),Is.True);
-                Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
-                Assert.That(Part(standing,"Baju").name,Is.EqualTo("anatomical-1-0-"+variant));
-                Assert.That(Part(standing,"Celana").name,Is.EqualTo("anatomical-1-1-"+variant));
-                Assert.That(Part(standing,"Sepatu").name,Is.EqualTo("fitted-shoes-1-"+variant+"-"+variant));
-                Assert.That(Part(seated,"Badan").name,Is.EqualTo("fitted-driver-1-"+(16+variant)));
-                Assert.That(standing.Find("Standing body and feet").GetComponent<SpriteRenderer>().enabled,Is.False);
-                if(variant==2)Capture("FIELD158MusangDressed");
-            }
-            for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.SetWardrobe(slot,0),Is.True);
-            Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.CharacterChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);
-            CollectionAssert.AreEqual(kittenParts,Identity());Capture("FIELD158Kitten");
-            for(int variant=1;variant<=3;variant++){
-                for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.TryDressWardrobe(slot,variant,a.WardrobeTarget(slot)),Is.True);
-                Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
-                Assert.That(Part(standing,"Baju").name,Is.EqualTo("anatomical-0-0-"+variant));
-                Assert.That(Part(standing,"Celana").name,Is.EqualTo("anatomical-0-1-"+variant));
-                Assert.That(Part(standing,"Sepatu").name,Is.EqualTo("fitted-shoes-0-"+variant+"-"+variant));
-                Assert.That(Part(seated,"Badan").name,Is.EqualTo("fitted-driver-0-"+(16+variant)));
-                Capture("M13Wardrobe"+variant);
-            }
-            // Each shoe fit must follow the actual lower body, not merely the selected footwear ID.
-            Assert.That(a.SetWardrobe(7,2),Is.True);
-            for(int lower=0;lower<4;lower++){Assert.That(a.SetWardrobe(6,lower),Is.True);Assert.That(Part(standing,"Sepatu").name,Is.EqualTo("fitted-shoes-0-"+lower+"-2"));Assert.That(a.DriverOutfitMatches,Is.True);}
-            // Mixed outfit uses identical registration; exercise all three top variants
-            // against independently selected trousers, shoes and wearing layers.
-            for(int variant=1;variant<=3;variant++){
-                for(int slot=0;slot<a.WardrobeSlotCount;slot++)
-                    Assert.That(a.TryDressWardrobe(slot,(variant+slot-1)%3+1,a.WardrobeTarget(slot)),Is.True);
-                a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);
-                if(variant==2)Capture("M14WardrobeMixed");
-            }
-            for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.SetWardrobe(slot,3),Is.True);
-            Assert.That(a.TryDressWardrobe(7,1,a.WardrobeTarget(1)),Is.False);Assert.That(a.WardrobeChoice(7),Is.EqualTo(3));
-            a.CycleWardrobe(1,1);Assert.That(a.WardrobeChoice(1),Is.Zero);Assert.That(a.DriverAccessoryCount,Is.EqualTo(3));a.CycleWardrobe(1,-1);Assert.That(a.WardrobeChoice(1),Is.EqualTo(3));
-            Assert.That(a.SetWardrobe(-1,1),Is.False);Assert.That(a.SetWardrobe(0,4),Is.False);
-            a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));int index=a.Fleet.SelectedIndex;
-            Assert.That(a.SelectVehicle((index+1)%a.Fleet.Count),Is.True);Assert.That(a.WardrobeChoice(1),Is.Zero);Assert.That(a.DriverAccessoryCount,Is.Zero);
-            Assert.That(a.SelectVehicle(index),Is.True);Assert.That(a.WardrobeChoice(1),Is.EqualTo(3));Assert.That(a.DriverOutfitMatches,Is.True);
-            a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.SetWardrobe(0,0),Is.False);a.SetPedals(1,0);
-            for(int i=0;i<80;i++)a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13WardrobeRide");
-            a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.WardrobeChoice(4),Is.EqualTo(3));
-            // Verify both registered characters survive each of the ten cabin fits.
-            a.Enter(FleetAdventure.Stage.Garage);
+            Transform Direct(Transform parent,string name){foreach(Transform child in parent)if(child.name==name)return child;Assert.Fail("Missing "+name);return null;}
+            var seated=Direct(a.Fleet.Body.transform,"Pengemudi / rig");var standing=Direct(a.transform,"Standing character / dress-up");
+            var driver=seated.GetComponentInChildren<SpriteRenderer>(true);var full=standing.GetComponentInChildren<SpriteRenderer>(true);
+            Assert.That(seated.GetComponentsInChildren<SpriteRenderer>(true).Length,Is.EqualTo(1));
+            Assert.That(standing.GetComponentsInChildren<SpriteRenderer>(true).Length,Is.EqualTo(1));
+            Capture("M13WardrobeDefault");Assert.That(a.SelectLook(1),Is.False,"Unowned clothing must be purchased at roadside shop");
+            a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
+            for(int i=0;i<1600&&!a.ShopNearby;i++)a.Advance(.02f);
+            Assert.That(a.ShopNearby,Is.True);Assert.That(a.RequestShopStop(),Is.True);
+            for(int i=0;i<180&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
+            Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Shop));Assert.That(a.Speed,Is.Zero);Assert.That(a.StandingWardrobeVisible,Is.True);
+            int balance=a.Coins;Assert.That(a.SelectLook(1),Is.True);Assert.That(a.Coins,Is.EqualTo(balance-4));Assert.That(a.OwnsLook(0,1),Is.True);
+            Assert.That(a.SelectLook(1),Is.True);Assert.That(a.Coins,Is.EqualTo(balance-4),"No duplicate charge");
+            Assert.That(driver.sprite.name,Is.EqualTo("look-0-1-driving"));Assert.That(full.sprite.name,Is.EqualTo("look-0-1-standing"));Capture("M13Wardrobe1");
+            Assert.That(a.SelectLook(2),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13Wardrobe2");
+            Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.LookChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");Capture("M13Wardrobe3");
+            Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);Capture("M14WardrobeMixed");
+            double stopped=a.Distance;a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Distance,Is.EqualTo(stopped));Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13WardrobeRide");
+            a.ReturnToGarage();if(a.Mode==FleetAdventure.Stage.Wash)a.OpenWorkshop();
             for(int car=0;car<a.Fleet.Count;car++){
                 Assert.That(a.SelectVehicle(car),Is.True);a.OpenWardrobe();
-                for(int character=0;character<2;character++){
-                    Assert.That(a.ChooseCharacter(character),Is.True);
-                    Assert.That(a.CharacterChoice,Is.EqualTo(character));Assert.That(a.DriverOutfitMatches,Is.True);
-                    Assert.That(Part(seated,"Tangan dan setir/Tangan"),Is.SameAs(character==0?kittenParts[2]:musangParts[2]));
-                    Assert.That(Part(standing,"Standing body and feet"),Is.SameAs(character==0?kittenParts[3]:musangParts[3]));
-                }
+                for(int character=0;character<2;character++){Assert.That(a.ChooseCharacter(character),Is.True);Assert.That(a.SelectLook(0),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);}
                 a.Next();
             }
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
