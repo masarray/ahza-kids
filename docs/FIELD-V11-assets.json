@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "assets": [
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/driver-kitten-v11.png",
+      "sha": "4f118bd73ea216ba24111898a80724bc53c63d61",
+      "width": 1280,
+      "height": 960,
+      "figmaNode": "167:7116",
+      "cells": "4x3, 320 px; neutral, blink, laugh, glance; three existing outfits"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/driver-musang-v11.png",
+      "sha": "c85b6e534bcdf33aa94fae7b593c2d3dd833937d",
+      "width": 1280,
+      "height": 960,
+      "figmaNode": "167:7117",
+      "cells": "4x3, 320 px; neutral, blink, laugh, glance; three existing outfits"
+    }
+  ]
+}

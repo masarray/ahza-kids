@@ -219,6 +219,9 @@ namespace AhzaKids
         public float DriverHeadAngle=>driver?.HeadAngle??0;
         public float DriverGripAngle=>driver?.GripAngle??0;
         public bool DriverBlink=>driver!=null&&driver.IsBlinking;
+        public bool DriverLaugh=>driver!=null&&driver.IsLaughing;
+        public bool DriverGlance=>driver!=null&&driver.IsGlancing;
+        public bool AllDrivingExpressionsAvailable=>lookArt!=null&&lookArt.HasDrivingExpressions;
         public bool StandingBlink=>wardrobePreview!=null&&wardrobePreview.IsBlinking;
         public bool CharacterExpressionsAvailable=>lookArt!=null&&lookArt.HasExpressions;
         public int MovingSceneryCount=>scenery?.ActiveCount??0;
@@ -1083,7 +1086,7 @@ namespace AhzaKids
             AdvanceRoute(step);ApplyLighting();
             routeTravel+=step;double earned=Math.Max(0,routeTravel-routeHighWater);routeHighWater=Math.Max(routeHighWater,routeTravel);
             coinProgress+=(float)earned;if(coinProgress>=CoinInterval){coinProgress-=CoinInterval;if(coins<999)coins++;MarkCustomizationChanged();}
-            if(shopStopping&&speed<=.035f&&!Airborne){if(ShopNearby){Enter(Stage.Shop);return;}shopStopping=false;}UpdateShopStop();
+            if(shopStopping&&speed<=.035f&&!Airborne){if(ShopNearby){Enter(Stage.Shop);return;}shopStopping=false;}
             var care=states[fleet.SelectedIndex];
             // Only snowfall can accumulate while parked; dry/wet asphalt never creates dirt by distance.
             float snowfall=ClimateSnow;
@@ -1308,8 +1311,10 @@ namespace AhzaKids
             if(Dressing&&wardrobePreview.Hit(p)){
                 if(wardrobePreview.React()){CharacterTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_CHARACTER_TOUCH",this);}return true;
             }
+            if((Mode==Stage.Select||Mode==Stage.Garage||Mode==Stage.Ride)&&driver.Hit(p)){
+                if(driver.React()){CharacterTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_DRIVER_TOUCH",this);}return true;
+            }
             if(Mode==Stage.Ride){
-                if(driver.Hit(p)){if(driver.React()){CharacterTouchEvents++;feedback.PlayClick();}return true;}
                 if(!fleet.Body.bounds.Contains(p)){
                     if(ShopNearby&&BoutiqueVisible&&shopSign.bounds.Contains(p)){RequestShopStop();return true;}
                     bool useIncoming=routeBlend>=.5f;var trees=useIncoming?incomingScenery:scenery;

@@ -219,3 +219,18 @@ for row in range(2):
         if col: assert ImageChops.difference(im.crop((0,row*384,384,(row+1)*384)).convert("RGB"),cell.convert("RGB")).getbbox(),(row,col)
     assert max(b[3] for b in boxes)-min(b[3] for b in boxes)<=2,(row,boxes)
 print("V10 registered neutral/blink/smile expression atlas PASS")
+
+# V11 expression masters: exact source art; editor importer removes connected matte and registers frames before GPU compression.
+manifest=json.loads(Path("docs/FIELD-V11-assets.json").read_text())
+assert len(manifest["assets"])==2
+for entry in manifest["assets"]:
+    p=Path(entry["path"]);data=p.read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==entry["sha"],p
+    with Image.open(p) as im:
+        assert im.size==(1280,960),p
+        rgb=im.convert("RGB")
+        for row in range(3):
+            neutral=rgb.crop((0,row*320,320,(row+1)*320))
+            for col in range(1,4):
+                assert ImageChops.difference(neutral,rgb.crop((col*320,row*320,(col+1)*320,(row+1)*320))).getbbox(),(p,row,col)
+print("V11 24 exact-source driving expression frames PASS")

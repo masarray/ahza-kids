@@ -119,6 +119,52 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.ActiveRegion,Is.EqualTo(6));Assert.That(a.RouteBlend,Is.GreaterThan(.8f));
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
+    [Test] public void FleetDrivingExpressionsAndApertureRaster()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(800,450,24);var tex=new Texture2D(800,450,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.AllDrivingExpressionsAvailable,Is.True);
+            var save=a.CaptureCustomization().Replace("\"kittenOwned\":1","\"kittenOwned\":7").Replace("\"musangOwned\":1","\"musangOwned\":7");
+            Assert.That(a.RestoreCustomization(save),Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            SpriteRenderer driver=null;foreach(var sr in a.GetComponentsInChildren<SpriteRenderer>(true))if(sr.name=="Complete driving look"){driver=sr;break;}Assert.That(driver,Is.Not.Null);
+            Directory.CreateDirectory("Qualification/out");
+            Color32[] Render(string name=null){
+                cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,800,450),0,0);tex.Apply();
+                if(name!=null)File.WriteAllBytes("Qualification/out/"+name+".png",tex.EncodeToPNG());
+                return tex.GetPixels32();
+            }
+            for(int c=0;c<2;c++)for(int i=0;i<3;i++){
+                a.Enter(FleetAdventure.Stage.Garage);a.OpenWardrobe();Assert.That(a.ChooseCharacter(c),Is.True);Assert.That(a.SelectLook(i),Is.True);a.Enter(FleetAdventure.Stage.Select);
+                bool blink=false,laugh=false,glance=false;
+                for(int j=0;j<360;j++){
+                    a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);
+                    if(a.DriverBlink&&!blink){blink=true;Render("V11Driver-"+c+"-"+i+"-blink");}
+                    if(a.DriverLaugh&&!laugh){laugh=true;Render("V11Driver-"+c+"-"+i+"-laugh");}
+                    if(a.DriverGlance&&!glance){glance=true;Render("V11Driver-"+c+"-"+i+"-glance");}
+                    if(blink&&laugh&&glance)break;
+                }
+                Assert.That(blink&&laugh&&glance,Is.True,"Every driving outfit needs three genuine expression frames: "+c+"/"+i);
+            }
+            for(int i=0;i<a.Fleet.Count;i++){
+                Assert.That(a.SelectVehicle(i),Is.True);a.Fleet.SetSuspension(0,0,0,0);
+                Assert.That(a.DriverCabinMasked,Is.True);var f=a.Fleet;var w=f.DriverAperture;
+                var lo=cam.WorldToScreenPoint(f.Body.transform.TransformPoint(new Vector3(w.xMin,w.yMin,0)));
+                var hi=cam.WorldToScreenPoint(f.Body.transform.TransformPoint(new Vector3(w.xMax,w.yMax,0)));
+                var visible=Render("V11Cabin-"+f.SelectedId);driver.enabled=false;
+                Color32[] hidden;try{hidden=Render();}finally{driver.enabled=true;}
+                int inside=0,outside=0;
+                for(int y=0;y<450;y++)for(int x=0;x<800;x++){
+                    var p=visible[y*800+x];var q=hidden[y*800+x];
+                    if(Mathf.Max(Mathf.Abs(p.r-q.r),Mathf.Max(Mathf.Abs(p.g-q.g),Mathf.Abs(p.b-q.b)))<10)continue;
+                    if(x>=lo.x-2&&x<=hi.x+2&&y>=lo.y-2&&y<=hi.y+2)inside++;else outside++;
+                }
+                Assert.That(inside,Is.GreaterThan(20),f.SelectedId+" visible driver");
+                Assert.That(outside,Is.Zero,f.SelectedId+" driver must not cover paint or door");
+            }
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
     [Test] public void FleetVisualWheelOcclusionAllVehicles()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
@@ -732,7 +778,7 @@ public sealed partial class BrightPlayAdmissionTests
             void TapOutfitAction(int i){var plate=Direct(a.transform,"Outfit action plate "+i);Assert.That(plate.GetComponent<SpriteRenderer>().enabled,Is.True);Assert.That((bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(plate.position)}),Is.True);a.Advance(.1f);}
             TapOutfitAction(1);Assert.That(a.Coins,Is.EqualTo(balance-4));Assert.That(a.OwnsLook(0,1),Is.True);
             TapOutfitAction(1);Assert.That(a.Coins,Is.EqualTo(balance-4),"No duplicate charge");
-            Assert.That(driver.sprite.name,Is.EqualTo("look-0-1-driving"));Assert.That(full.sprite.name,Is.EqualTo("look-0-1-standing"));Capture("M13Wardrobe1");
+            Assert.That(driver.sprite.name,Does.StartWith("look-0-1-driving"));Assert.That(full.sprite.name,Is.EqualTo("look-0-1-standing"));Capture("M13Wardrobe1");
             Assert.That(a.SelectLook(2),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13Wardrobe2");
             Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.LookChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");Capture("M13Wardrobe3");
             Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);Capture("M14WardrobeMixed");

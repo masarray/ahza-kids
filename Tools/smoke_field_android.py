@@ -328,6 +328,7 @@ try:
     wait_for("AHZA_FIELD_READY " + expected_version, timeout=150)
     time.sleep(2)
     capture("01-select-city")
+    transition(-.18, 1.43, "AHZA_FIELD_DRIVER_TOUCH", "01a-driver-reaction")
     for vehicle in ("rally", "speed", "pickup", "police", "ambulance", "fire", "garbage", "monster", "sports", "city", "rally"):
         transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "fleet-" + vehicle + "-" + str(len(steps)))
     transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "03-garage")
@@ -345,6 +346,13 @@ try:
     transition(3.45, -1.32, bought, "05c-purchase-floral-look")
     transition(3.45, -1.32, bought, "05d-reselect-without-charge")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05e-resume-with-look")
+    previous = logs()
+    w, h = capture("05f-before-reverse")
+    scale = min(w / 16, h / 9)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    cmd("shell", "input", "swipe", str(bx), str(by), str(bx), str(by), "1600")
+    wait_for("AHZA_FIELD_REVERSE", previous, 20)
+    capture("05g-reversed")
     # Return directly to Select; driving through mud can legitimately make Garage go via Wash.
     transition(-7.05, 3.56, "AHZA_FIELD_STAGE Select", "06-return-select")
     transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "06a-return-garage")
