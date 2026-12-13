@@ -21,8 +21,8 @@ subprocess.run([str(bt/"apksigner"),"verify","--verbose",str(apk)],check=True)
 badging=subprocess.check_output([str(bt/"aapt"),"dump","badging",str(apk)],text=True)
 assert "package: name='com.masarray.ahzakids'" in badging, "Incorrect package"
 assert "launchable-activity:" in badging, "No launcher activity"
-assert "versionName=\'0.14.9\'" in badging, "Incorrect FIELD version"
-assert "versionCode=\'30\'" in badging, "Incorrect FIELD code"
+assert "versionName=\'0.14.10\'" in badging, "Incorrect FIELD version"
+assert "versionCode=\'31\'" in badging, "Incorrect FIELD code"
 (apk.parent/"FIELD-badging.txt").write_text(badging)
 assert "sdkVersion:'25'" in badging, "Unexpected minSdk; expected API 25 (Unity 6.3 floor)"
 assert "targetSdkVersion:'35'" in badging, "Unexpected target SDK"
