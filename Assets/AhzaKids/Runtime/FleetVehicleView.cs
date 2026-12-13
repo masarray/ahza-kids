@@ -18,6 +18,26 @@ namespace AhzaKids
         Catalog catalog,cgiCatalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
+        // The V6 pack is admitted atomically; missing/invalid art retains the complete previous wheel family.
+        static readonly string[] CgiWheelKeys={"wheel-road","wheel-monster","joy-wheel-sport","joy-wheel-offroad","joy-wheel-candy","joy-wheel-star","wheel-studio-turbo","wheel-studio-rally","wheel-studio-mesh","wheel-studio-trail","wheel-studio-aero","wheel-studio-royal"};
+        static readonly float[] CgiRims={0.355f,0.255f,0.371f,0.288f,0.354f,0.365f,0.365f,0.357f,0.373f,0.303f,0.357f,0.366f};
+        static readonly float[] CgiDiameters={244f,244f,245f,244f,247f,245f,244f,244f,244f,246f,243f,242f};
+        Sprite[] cgiWheels;
+        public bool CgiWheelActive=>cgiWheels!=null&&rear&&Array.IndexOf(cgiWheels,rear.sprite)>=0;
+        public Sprite WheelArt(string key,Sprite fallback)
+        {
+            int i=Array.IndexOf(CgiWheelKeys,key);
+            return cgiWheels!=null&&i>=0?cgiWheels[i]:fallback;
+        }
+        void LoadCgiWheels()
+        {
+            var candidate=new Sprite[CgiWheelKeys.Length];
+            for(int i=0;i<candidate.Length;i++){
+                candidate[i]=Resources.Load<Sprite>("AhzaWorldV2/WheelV6/"+CgiWheelKeys[i]);
+                if(!Registered(candidate[i],256,256,100))return;
+            }
+            cgiWheels=candidate;
+        }
         SpriteRenderer chassisShadow,rearContact,frontContact;
         public bool PremiumMaterialsActive=>index>=0&&assets[index].premium;
         public bool CgiMaterialsActive=>index>=0&&assets[index].cgi;
@@ -62,12 +82,14 @@ namespace AhzaKids
         public void SetWheelStyle(Sprite sprite)
         {
             if(!rear||!front)return;sprite=sprite?sprite:DefaultWheel;rear.sprite=front.sprite=sprite;
-            rimRadius=sprite==wheel?.3125f:(sprite==monsterWheel||sprite.name=="joy-wheel-offroad")?.3367f:sprite.name.StartsWith("wheel-studio-",StringComparison.Ordinal)?.3516f:.3533f;ApplyWheelSurface();
-            float scale=sprite==wheel&&Mathf.Approximately(WheelRadius,.75f)?1f:(2*WheelRadius*(sprite==monsterWheel?1.014f:1f))/Mathf.Max(.01f,sprite.bounds.size.x);
+            int cgiIndex=cgiWheels==null?-1:Array.IndexOf(cgiWheels,sprite);
+            rimRadius=cgiIndex>=0?CgiRims[cgiIndex]:sprite==wheel?.3125f:(sprite==monsterWheel||sprite.name=="joy-wheel-offroad")?.3367f:sprite.name.StartsWith("wheel-studio-",StringComparison.Ordinal)?.3516f:.3533f;ApplyWheelSurface();
+            float scale=cgiIndex>=0?2*WheelRadius/(CgiDiameters[cgiIndex]*.01f):sprite==wheel&&Mathf.Approximately(WheelRadius,.75f)?1f:(2*WheelRadius*(sprite==monsterWheel?1.014f:1f))/Mathf.Max(.01f,sprite.bounds.size.x);
             rear.transform.localScale=front.transform.localScale=Vector3.one*scale;
             // World-facing reflection is a sibling, not a child of the spinning rim.
             float shineScale=2*WheelRadius/Mathf.Max(.01f,wheelShine.bounds.size.x);
             rearShine.transform.localScale=frontShine.transform.localScale=Vector3.one*shineScale;
+            rearShine.color=frontShine.color=new Color(1,1,1,cgiIndex>=0?.22f:1f);
             rearShine.enabled=frontShine.enabled=true;
         }
         public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch,float rearGround=float.NaN,float frontGround=float.NaN,float droop=0)
@@ -158,7 +180,7 @@ namespace AhzaKids
             var w=Premium("wheel-road",160,160);if(!w)w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
             monsterWheel=Premium("wheel-monster",300,300);if(!monsterWheel)monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/joy-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
             wheelShine=Resources.Load<Sprite>("AhzaWorldV2/wheel-studio-shine");if(!Registered(wheelShine,256,256,c.ppu))return false;
-            catalog=c;wheel=w;assets=new Art[Count];
+            LoadCgiWheels();catalog=c;wheel=WheelArt("wheel-road",w);monsterWheel=WheelArt("wheel-monster",monsterWheel);assets=new Art[Count];
             var cgiJson=Resources.Load<TextAsset>(CgiRoot+"catalog");
             if(cgiJson){var candidate=JsonUtility.FromJson<Catalog>(cgiJson.text);if(candidate!=null&&candidate.schema==c.schema&&candidate.width==c.width&&candidate.height==c.height&&candidate.ppu==c.ppu&&candidate.axleY==c.axleY&&candidate.groundY==c.groundY&&candidate.vehicles!=null&&candidate.vehicles.Length==Count)cgiCatalog=candidate;}InitializeShadows(Premium("contact-shadow",512,96));
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);

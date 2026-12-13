@@ -23,6 +23,7 @@ jobs:
       - run: if test -f docs/FIELD-0.14.4-assets.json; then python Tools/check_m9_assets.py; fi
       - run: if test -f docs/premium-vehicle-v3.json; then python Tools/check_fleet_assets.py && python Tools/check_premium_vehicle.py; fi
       - run: if test -f docs/premium-cgi-v5.json; then python Tools/check_cgi_vehicle.py; fi
+      - run: if test -f docs/premium-wheel-v6.json; then python Tools/check_cgi_wheels.py; fi
       - run: if test -f Tools/qualify_audio.py; then python Tools/qualify_audio.py; fi
       - uses: actions/upload-artifact@v4
         if: always()

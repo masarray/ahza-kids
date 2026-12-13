@@ -300,8 +300,8 @@ namespace AhzaKids
             if(attempted)return ready;attempted=true;
             if(!view||!garageBackground||!platform||!home||!next||!Valid(paintIcons,6)||!Valid(wheelStyles,4)||!Valid(decals,2)||!Valid(upgrades,2))return false;
             // Preserve the four established choices; append six registered wheel designs.
-            var cleanedWheels=new[]{NewArt("joy-wheel-sport"),NewArt("joy-wheel-offroad"),NewArt("joy-wheel-candy"),NewArt("joy-wheel-star")};if(!Valid(cleanedWheels,4))return false;wheelStyles=cleanedWheels;
-            var extraWheels=new[]{NewArt("wheel-studio-turbo"),NewArt("wheel-studio-rally"),NewArt("wheel-studio-mesh"),NewArt("wheel-studio-trail"),NewArt("wheel-studio-aero"),NewArt("wheel-studio-royal")};
+            var cleanedWheels=new[]{fleet.WheelArt("joy-wheel-sport",NewArt("joy-wheel-sport")),fleet.WheelArt("joy-wheel-offroad",NewArt("joy-wheel-offroad")),fleet.WheelArt("joy-wheel-candy",NewArt("joy-wheel-candy")),fleet.WheelArt("joy-wheel-star",NewArt("joy-wheel-star"))};if(!Valid(cleanedWheels,4))return false;wheelStyles=cleanedWheels;
+            var extraWheels=new[]{fleet.WheelArt("wheel-studio-turbo",NewArt("wheel-studio-turbo")),fleet.WheelArt("wheel-studio-rally",NewArt("wheel-studio-rally")),fleet.WheelArt("wheel-studio-mesh",NewArt("wheel-studio-mesh")),fleet.WheelArt("wheel-studio-trail",NewArt("wheel-studio-trail")),fleet.WheelArt("wheel-studio-aero",NewArt("wheel-studio-aero")),fleet.WheelArt("wheel-studio-royal",NewArt("wheel-studio-royal"))};
             if(!Valid(extraWheels,6))return false;
             var expandedWheels=new Sprite[wheelStyles.Length+extraWheels.Length];Array.Copy(wheelStyles,expandedWheels,wheelStyles.Length);Array.Copy(extraWheels,0,expandedWheels,wheelStyles.Length,extraWheels.Length);wheelStyles=expandedWheels;
             var extraStickers=new[]{SceneArt("sticker-studio-star"),SceneArt("sticker-studio-cloud"),SceneArt("sticker-studio-bolt-coral"),SceneArt("sticker-studio-rainbow-pastel")};

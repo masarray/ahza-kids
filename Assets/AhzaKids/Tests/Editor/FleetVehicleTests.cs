@@ -20,6 +20,8 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(f.CgiMaterialsActive&&f.PremiumMaterialsActive&&f.PremiumGroundShadowActive,Is.True,ids[i]);
                 Assert.That(f.PaintMask,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/paint-mask")));
                 Assert.That(f.DefaultWheel.name,Is.EqualTo(i==8?"wheel-monster":"wheel-road"));
+                Assert.That(f.CgiWheelActive,Is.True);Assert.That(f.DefaultWheel,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/WheelV6/"+f.DefaultWheel.name)));
+                Assert.That(f.FrontWheel.GetComponent<SpriteRenderer>().sprite,Is.SameAs(f.DefaultWheel));
                 var coat=f.transform.Find("Shading").GetComponent<SpriteRenderer>().sprite;
                 Assert.That(coat,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/coat")));
                 var glass=f.transform.Find("Glass").GetComponent<SpriteRenderer>().sprite;

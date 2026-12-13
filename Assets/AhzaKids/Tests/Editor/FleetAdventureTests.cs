@@ -475,10 +475,10 @@ public sealed partial class BrightPlayAdmissionTests
             a.Paint(17);Assert.That(a.SelectGarageCategory(1),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(11));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageWheel");
             Assert.That(a.SelectGarageCategory(2),Is.True);Assert.That(a.VisibleGarageChoices,Is.EqualTo(5));Assert.That(a.GarageControlsDisjoint,Is.True);Capture("M144GarageSticker");Assert.That(a.SelectSticker(1),Is.False);
             Assert.That(a.SelectGarageCategory(1),Is.True);
-            string[] legacy={"sport","offroad","candy","star"};for(int i=0;i<legacy.Length;i++){Assert.That(a.SelectWheel(i+1),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("joy-wheel-"+legacy[i]));a.Fleet.SetWheelAngle(95);Assert.That(a.Fleet.WheelShineStationary,Is.True);}
+            string[] legacy={"sport","offroad","candy","star"};for(int i=0;i<legacy.Length;i++){Assert.That(a.SelectWheel(i+1),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("joy-wheel-"+legacy[i]));Assert.That(a.Fleet.CgiWheelActive,Is.True);a.Fleet.SetWheelAngle(95);Assert.That(a.Fleet.WheelShineStationary,Is.True);}
             string[] names={"turbo","rally","mesh","trail","aero","royal"};
             for(int i=0;i<names.Length;i++){
-                Assert.That(a.SelectWheel(i+5),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("wheel-studio-"+names[i]));Assert.That(a.Fleet.WheelShineStationary,Is.True);
+                Assert.That(a.SelectWheel(i+5),Is.True);Assert.That(a.Fleet.WheelStyleId,Is.EqualTo("wheel-studio-"+names[i]));Assert.That(a.Fleet.CgiWheelActive,Is.True);Assert.That(a.Fleet.WheelShineStationary,Is.True);
                 Capture("M11Wheel"+i);
             }
             a.CycleWheel();Assert.That(a.WheelChoice,Is.Zero);
