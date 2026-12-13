@@ -15,12 +15,14 @@
     },
     {
       "name": "premium-meadow-middle",
-      "node": "123:7104",
+      "node": "136:7116",
       "width": 1600,
       "height": 900,
       "alpha": "alpha",
-      "sha": "d982289b43e3695a6bbaa873304630057855b88d",
-      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-meadow-middle.png"
+      "sha": "f8d19564607c71202f955266b11676d93eebf17f",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-meadow-middle.png",
+      "previousSha": "d982289b43e3695a6bbaa873304630057855b88d",
+      "seam": "Single unblended source segment reflected at open terrain; no crossfade of canopy silhouettes."
     },
     {
       "name": "premium-city-far",
@@ -149,5 +151,6 @@
       "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-desert-middle.png"
     }
   ],
-  "figmaV2Version": "2432246628393113897"
+  "figmaV2Version": "2432246628393113897",
+  "figmaV4Version": "2432328259557471473"
 }

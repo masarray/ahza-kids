@@ -9,6 +9,7 @@ Shader "AhzaKids/WheelSurface" {
  _WheelAngle ("Wheel rotation radians", Float) = 0
  _RimRadius ("Rim UV radius", Float) = .3125
  _WheelDirt ("Road dirt", Range(0,1)) = 0
+ _WheelSnow ("Snow fraction", Range(0,1)) = 0
  }
  SubShader {
  Tags { "Queue"="Transparent" "IgnoreProjector"="True" "RenderType"="Transparent" "CanUseSpriteAtlas"="False" }
@@ -20,7 +21,7 @@ Shader "AhzaKids/WheelSurface" {
  #pragma fragment Frag
  #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
  #include "UnitySprites.cginc"
- float _WheelAngle,_RimRadius,_WheelDirt;
+ float _WheelAngle,_RimRadius,_WheelDirt,_WheelSnow;
  fixed4 Frag(v2f IN):SV_Target {
  float2 p=IN.texcoord-.5;float sn,cs;sincos(_WheelAngle,sn,cs);
  float2 fixedUV=float2(cs*p.x-sn*p.y,sn*p.x+cs*p.y)+.5;
@@ -28,8 +29,8 @@ Shader "AhzaKids/WheelSurface" {
  float edge=smoothstep(_RimRadius-.006,_RimRadius+.006,length(p));fixed4 c=lerp(rim,tire,edge)*IN.color;
  float2 dirtUV=lerp(IN.texcoord,fixedUV,edge);
  float grain=.55+.20*sin(dirtUV.x*41+dirtUV.y*23)+.17*cos(dirtUV.x*73-dirtUV.y*31);
- float grime=saturate(_WheelDirt*(.36+.42*edge+.24*grain));
- c.rgb=lerp(c.rgb,float3(.43,.27,.15)*(.82+.28*grain),grime);c.rgb*=c.a;return c;
+ float grime=saturate(_WheelDirt*(.80+.12*edge+.08*grain));
+ c.rgb=lerp(c.rgb,lerp(float3(.34,.19,.10),float3(.94,.97,1),_WheelSnow)*(.86+.16*grain),grime);c.rgb*=c.a;return c;
  }
  ENDCG
  }

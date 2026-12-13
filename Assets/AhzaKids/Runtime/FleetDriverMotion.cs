@@ -9,7 +9,7 @@ namespace AhzaKids
     {
         readonly Transform root,neck,grip;
         readonly SpriteRenderer face,torso,steering;
-        readonly Vector3 steeringContact=Pixel(100,73);
+        readonly Vector3 steeringContact=Pixel(101,73);
         public bool SteeringRegistered=>steering&&steering.flipX&&(steering.transform.localPosition+new Vector3(-steeringContact.x,steeringContact.y,0)*steering.transform.localScale.x).sqrMagnitude<.000001f;
         readonly SpriteRenderer[] accessories=new SpriteRenderer[4];
         readonly Sprite originalTorso;
@@ -53,9 +53,9 @@ namespace AhzaKids
             happy=parts[1];blink=parts[2];face=Part(neck,"Kepala",happy,1,-p);
             accessories[0]=Part(neck,"Topi",null,4,-p);accessories[1]=Part(neck,"Kacamata",null,5,-p);accessories[2]=Part(neck,"Kumis",null,6,-p);
             accessories[3]=Part(root,"Aksesori leher",null,2,Vector3.zero);foreach(var r in accessories)r.enabled=false;
-            p=Pixel(93,78);grip=Joint(root,"Tangan dan setir",p);
+            p=Pixel(94,79);grip=Joint(root,"Tangan dan setir",p);
             // Mirror around the actual steering contact, not the centre of the 120x110 canvas.
-            steering=Part(grip,"Setir",parts[3],7,new Vector3(steeringContact.x,-steeringContact.y,0));steering.flipX=true;Part(grip,"Tangan",parts[4],8,-p);
+            steering=Part(grip,"Setir",parts[3],7,new Vector3(steeringContact.x,-steeringContact.y,0)*1.35f);steering.transform.localScale=Vector3.one*1.35f;steering.flipX=true;Part(grip,"Tangan",parts[4],8,-p);
         }
         public void Fit(Vector3 position,float width){root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);Reset();}
         public void Reset(){neck.localRotation=grip.localRotation=Quaternion.identity;ApplyFace(false);}

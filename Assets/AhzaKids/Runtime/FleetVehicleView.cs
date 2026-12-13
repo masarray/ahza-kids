@@ -21,15 +21,15 @@ namespace AhzaKids
         SpriteRenderer chassisShadow,rearContact,frontContact;
         public bool PremiumMaterialsActive=>index>=0&&assets[index].premium;
         public bool PremiumGroundShadowActive=>chassisShadow&&rearContact&&frontContact;
-        Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f,wheelDirt;
+        Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f,wheelDirt,wheelSnow;
         public float WheelDirt=>wheelDirt;
         // Dirt is derived from the canonical surface load. Do not discard small transitions:
         // an epsilon cache can retain a nonzero shader value forever after the final rinse.
-        public void SetWheelDirt(float load)
+        public void SetWheelDirt(float load,float snow=0)
         {
-            float next=Mathf.Clamp01(load*2.6f);
-            if(next==wheelDirt)return;
-            wheelDirt=next;
+            float next=Mathf.Clamp01(load*2.6f),nextSnow=next==0?0:Mathf.Clamp01(snow);
+            if(next==wheelDirt&&nextSnow==wheelSnow)return;
+            wheelDirt=next;wheelSnow=nextSnow;
             ApplyWheelSurface();
         }
         public bool WheelMaterialSeparated=>wheelMaterial&&rear.sharedMaterial==wheelMaterial&&front.sharedMaterial==wheelMaterial;
@@ -69,7 +69,7 @@ namespace AhzaKids
             rearShine.transform.localScale=frontShine.transform.localScale=Vector3.one*shineScale;
             rearShine.enabled=frontShine.enabled=true;
         }
-        public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch,float rearGround=float.NaN,float frontGround=float.NaN)
+        public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch,float rearGround=float.NaN,float frontGround=float.NaN,float droop=0)
         {
             if(index<0)return;
             // The axle pair owns the wheelbase. Pitch about the axle midpoint, never the image centre.
@@ -85,7 +85,7 @@ namespace AhzaKids
             rearShine.transform.localPosition=rear.transform.localPosition;frontShine.transform.localPosition=front.transform.localPosition;
             // Allow limited spring heave and pitch relative to the axle chord; preserve tire/fender clearance.
             float relativePitch=Mathf.Clamp(pitch-axlePitch,-2f,2f);
-            float heave=Mathf.Clamp(bodyLift-mean,-.12f,.12f);
+            float heave=Mathf.Clamp(bodyLift-mean,-.12f,.12f)+Mathf.Clamp(droop,0,.36f);
             var q=Quaternion.Euler(0,0,axlePitch+relativePitch);
             var center=axlePivot+Vector3.up*heave+q*(BodyRestPosition-restPivot);
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
@@ -205,7 +205,7 @@ namespace AhzaKids
             if(index<0)return;var a=assets[index];color.a=255;a.coat=color;a.painted=true;body.sprite=a.mask;body.color=color;
         }
         public void ClearPaint(){if(index<0)return;var a=assets[index];a.painted=false;body.sprite=a.body;body.color=Color.white;}
-        void ApplyWheelSurface(){if(wheelProps==null)return;wheelProps.Clear();wheelProps.SetFloat("_WheelAngle",wheelDegrees*Mathf.Deg2Rad);wheelProps.SetFloat("_RimRadius",rimRadius);wheelProps.SetFloat("_WheelDirt",wheelDirt);rear.SetPropertyBlock(wheelProps);front.SetPropertyBlock(wheelProps);}
+        void ApplyWheelSurface(){if(wheelProps==null)return;wheelProps.Clear();wheelProps.SetFloat("_WheelAngle",wheelDegrees*Mathf.Deg2Rad);wheelProps.SetFloat("_RimRadius",rimRadius);wheelProps.SetFloat("_WheelDirt",wheelDirt);wheelProps.SetFloat("_WheelSnow",wheelSnow);rear.SetPropertyBlock(wheelProps);front.SetPropertyBlock(wheelProps);}
         void OnDestroy(){BrightPlayPaint.Release(wheelMaterial);}
         public void SetWheelAngle(float degrees)
         {

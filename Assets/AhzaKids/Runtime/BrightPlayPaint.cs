@@ -14,6 +14,8 @@ namespace AhzaKids
         Color32[] dirtSeed;
         byte[] waterFloor;int dirtEvents;
         int dirtSeedCount,dirtSeedAlpha,dirtAlpha;
+        float snowFraction;
+        public float SnowFraction=>dirtAlpha==0?0:snowFraction;
         public float DirtLoad=>isCoat||maskCount==0?0:dirtAlpha/(255f*maskCount);
         readonly int width,height;
         readonly Sprite originalBody,coatMask;
@@ -90,7 +92,7 @@ namespace AhzaKids
             for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                 int i=y*width+x;byte ma=mask[i].a;if(ma<128)continue;
                 float u=x/(float)width,v=y/(float)height,p=0;if(v>maxYFraction)continue;
-                if(roadWear){int gx=x/34,gy=y/29;uint h=unchecked((uint)(gx*374761393+gy*668265263));h=unchecked((h^(h>>13))*1274126177u);float sx=7+(h&15),sy=6+((h>>4)&15);float dx=x%34-sx,dy=y%29-sy;float rx=3+((h>>8)&7),ry=2+((h>>11)&5);float q=dx*dx/(rx*rx)+dy*dy/(ry*ry);float lower=1-Mathf.SmoothStep(.18f,.82f,v);float veil=lower*(.48f+.10f*Mathf.Sin(u*31+v*19)+.07f*Mathf.Cos(u*79-v*43));float blot=lower*Mathf.Clamp01((1-q)*2.2f);byte a=(byte)Mathf.Min(ma,Mathf.RoundToInt(255*Mathf.Clamp01(veil+.48f*blot)));if(a==0)continue;dirtSeed[i]=new Color32((byte)(126+(h&15)),(byte)(79+((h>>5)&15)),(byte)(45+((h>>9)&15)),a);dirtSeedCount++;dirtSeedAlpha+=a;continue;}
+                if(roadWear){int gx=x/34,gy=y/29;uint h=unchecked((uint)(gx*374761393+gy*668265263));h=unchecked((h^(h>>13))*1274126177u);float lower=1-Mathf.SmoothStep(.20f,.86f,v);float texture=.5f+.25f*Mathf.Sin(u*31+v*19)+.25f*Mathf.Cos(u*79-v*43);byte a=(byte)Mathf.Min(ma,Mathf.RoundToInt(255*(.89f+.08f*lower+.03f*texture)));uint fine=unchecked((uint)(x*197891+y*83492791));fine=unchecked((fine^(fine>>13))*1274126177u);float grain=(fine&255)/255f;float material=.58f*texture+.24f*grain+.18f*((h&255)/255f);dirtSeed[i]=new Color32((byte)(69+64*material),(byte)(39+43*material),(byte)(21+32*material),a);dirtSeedCount++;dirtSeedAlpha+=a;continue;}
                 for(int k=0;k<7;k++){
                     float dx=(u-cx[k])*invX[k],dy=(v-cy[k])*invY[k],r=dx*dx+dy*dy;
                     // Even the maximum edge perturbation cannot reach this pixel.
@@ -112,17 +114,31 @@ namespace AhzaKids
         }
         // Accumulate only at distance events, not every frame. A partly washed area can get dirty again.
         // The immutable seed caps opacity; no generated textures, allocations or GPU readback while moving.
-        public bool AccumulateRoadDirt(bool splash)
+        public bool AccumulateRoadDirt(bool splash,float snow=0)
         {
-            if(isCoat||dirtSeed==null||dirtAlpha>=dirtSeedAlpha)return false;
-            bool changed=false;dirtEvents++;waterFloor=null;
+            if(isCoat||dirtSeed==null)return false;
+            // Saturation limits thickness, not the deposited material. Snow can blanket existing mud.
+            float target=Mathf.Clamp01(snow),next=Mathf.Lerp(snowFraction,target,splash?.25f:.14f);
+            if(Mathf.Abs(next-target)<.005f)next=target;
+            bool recolor=next!=snowFraction;
+            if(dirtAlpha>=dirtSeedAlpha&&!recolor)return false;
+            snowFraction=next;bool changed=false;dirtEvents++;waterFloor=null;
             for(int i=0;i<pixels.Length;i++){
-                var seed=dirtSeed[i];var old=pixels[i];if(old.a>=seed.a)continue;
+                var seed=dirtSeed[i];var old=pixels[i];
+                if(old.a>=seed.a){
+                    if(recolor&&old.a>0){
+                        var existingTint=Color32.Lerp(seed,new Color32(237,245,255,255),snowFraction);existingTint.a=old.a;
+                        if(!existingTint.Equals(old)){pixels[i]=existingTint;changed=true;}
+                    }
+                    continue;
+                }
                 int cell=(i%width)/34+((i/width)/29)*31;if((cell+dirtEvents)% (splash?3:5)!=0&&old.a==0)continue;
-                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.34f)):Mathf.Max(1,Mathf.RoundToInt(seed.a*.13f));
+                float vertical=(i/width)/(float)height,lower=1-Mathf.SmoothStep(.18f,.85f,vertical);
+                float progress=Mathf.Clamp01(dirtEvents/8f);float rate=(splash?.38f:.20f)*Mathf.Lerp(.30f,1f,progress)*Mathf.Lerp(.36f,1f,Mathf.Max(lower,progress));
+                int increment=Mathf.Max(1,Mathf.RoundToInt(seed.a*rate));
                 byte alpha=(byte)Mathf.Min(seed.a,old.a+increment);
                 if(old.a==0)Count++;
-                dirtAlpha+=alpha-old.a;seed.a=alpha;pixels[i]=seed;changed=true;
+                dirtAlpha+=alpha-old.a;var tint=Color32.Lerp(seed,new Color32(237,245,255,255),snowFraction);tint.a=alpha;pixels[i]=tint;changed=true;
             }
             dirty|=changed;return changed;
         }
@@ -173,7 +189,7 @@ namespace AhzaKids
         }
         public bool Integrity(){if(isCoat)return Count==0?body.sprite==originalBody:Count==maskCount&&body.sprite==coatMask;for(int i=0;i<pixels.Length;i++)if(pixels[i].a>mask[i].a||(mask[i].a<128&&pixels[i].a!=0))return false;return true;}
         public void Flush(){if(!dirty)return;texture.SetPixels32(pixels);texture.Apply(false,false);dirty=false;}
-        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);waterFloor=null;Count=0;dirtAlpha=0;dirty=true;Flush();}
+        public void Clear(){if(isCoat){body.sprite=originalBody;body.color=originalTint;Count=0;coatTime=coatDuration=0;target=default;return;}Array.Clear(pixels,0,pixels.Length);waterFloor=null;Count=0;dirtAlpha=0;dirtEvents=0;snowFraction=0;dirty=true;Flush();}
         public void Dispose(){Release(overlay);Release(sprite);Release(texture);}
         internal static void Release(UnityEngine.Object o){if(!o)return;if(Application.isPlaying)UnityEngine.Object.Destroy(o);else UnityEngine.Object.DestroyImmediate(o);}
     }

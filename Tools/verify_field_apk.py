@@ -24,8 +24,8 @@ assert "launchable-activity:" in badging, "No launcher activity"
 import re
 icons=re.findall(r"^application-icon-\d+:'([^']+)'",badging,re.M)
 assert icons and any(p in names for p in icons), "Missing packaged launcher icon resources"
-assert "versionName=\'0.15.2\'" in badging, "Incorrect FIELD version"
-assert "versionCode=\'33\'" in badging, "Incorrect FIELD code"
+assert "versionName=\'0.15.3\'" in badging, "Incorrect FIELD version"
+assert "versionCode=\'34\'" in badging, "Incorrect FIELD code"
 (apk.parent/"FIELD-badging.txt").write_text(badging)
 assert "sdkVersion:'25'" in badging, "Unexpected minSdk; expected API 25 (Unity 6.3 floor)"
 assert "targetSdkVersion:'35'" in badging, "Unexpected target SDK"

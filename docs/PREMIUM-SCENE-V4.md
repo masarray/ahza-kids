@@ -1,0 +1,5 @@
+# FIELD 0.15.3 / Premium Scene V4
+
+User screenshot: ghost canopy was baked into the old meadow crossfade at the center, not a proven renderer overlap. Retain approved far sky, road and original landscape source; use an unblended 800px terrain segment mirrored to 1600px at terrain gaps. Tradeoff: symmetric repeat, no transparent double tree. Check wrap and center join.
+
+Figma version 2432328259557471473; board 138:7116; realistic pothole and muddy water sprites; 15 new UI/sticker/pedal/thumbnail exports. Obstacles keep prior spacing and hit physics; appearance variants use existing scale and flip. Material color adds fine deterministic grain during existing dirt preparation, retains alpha, weather material blend and cleaning semantics. Preserve every sticker ID and wheel choice. Two gameplay commits from 9328618888693906315cc73b6780c3317221f092 merged without dropping the V3 terrain-contact shadow calculation. New icon included. Full vehicle redesign remains open: photorealistic garbage reference 137:7116 is not a registered runtime rig. Source integration is not physical acceptance.
