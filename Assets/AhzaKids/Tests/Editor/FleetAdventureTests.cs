@@ -367,6 +367,7 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);a.Next();Assert.That(a.WheelOptionCount,Is.EqualTo(11));Assert.That(a.GarageWorkshopVisible,Is.True);
+            var backdrop=a.transform.Find("Fleet Garage/Colorful workshop backdrop");Assert.That(backdrop,Is.Not.Null);var art=backdrop.GetComponent<SpriteRenderer>().sprite;Assert.That(art.name,Is.EqualTo("premium-workshop"));Assert.That(art.rect.size,Is.EqualTo(new Vector2(1536,864)));
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}

@@ -185,3 +185,8 @@ for a in joy:
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
     im=Image.open(p).convert("RGBA");assert im.size==(a["width"],a["height"]) and im.getbbox(),p
 print("FIELD 0.14.5: 43 additive artwork hashes/dimensions PASS")
+
+# The independent art candidate retains all legacy gates and adds raster validation.
+if Path("docs/premium-raster-v1.json").exists():
+    import runpy
+    runpy.run_path("Tools/check_premium_raster.py", run_name="__main__")

@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "figmaFile": "0tragGxvcEVEny6odT6Gml",
+  "figmaVersion": "2432236805756695041",
+  "provenance": "Full-size isolated raster-frame PNG exports from Figma generated image masters; not byte-identical original image service downloads.",
+  "assets": [
+    {
+      "name": "premium-workshop",
+      "node": "120:7098",
+      "width": 1536,
+      "height": 864,
+      "sha": "9d3bf25ae2fb9961b6fe8bc8c50957028587b9d5",
+      "alpha": "opaque",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-workshop.png",
+      "runtime": true
+    },
+    {
+      "name": "meadow-far",
+      "node": "120:7099",
+      "width": 1792,
+      "height": 768,
+      "sha": "ff3791cd2f7ffc774df69ba563224ea9f35e63a1",
+      "alpha": "opaque",
+      "path": "ArtSource/PremiumRaster/meadow-far.png",
+      "runtime": false
+    },
+    {
+      "name": "meadow-mid",
+      "node": "120:7100",
+      "width": 1792,
+      "height": 768,
+      "sha": "983845fbe077e17d2bc374c6e50c2127e443b957",
+      "alpha": "alpha",
+      "path": "ArtSource/PremiumRaster/meadow-mid.png",
+      "runtime": false
+    },
+    {
+      "name": "meadow-props",
+      "node": "120:7101",
+      "width": 1536,
+      "height": 1024,
+      "sha": "f1659bcdc55bee16b547a64fef1f6dbd512432a3",
+      "alpha": "alpha",
+      "path": "ArtSource/PremiumRaster/meadow-props.png",
+      "runtime": false
+    },
+    {
+      "name": "garage-tools",
+      "node": "120:7102",
+      "width": 1920,
+      "height": 640,
+      "sha": "dd34421705020161cfc5eec2e648fda1b9329cfe",
+      "alpha": "alpha",
+      "path": "ArtSource/PremiumRaster/garage-tools.png",
+      "runtime": false
+    },
+    {
+      "name": "city-far",
+      "node": "120:7103",
+      "width": 1792,
+      "height": 768,
+      "sha": "6b5adbca73f69573efdff573ad4343d11b2da8a5",
+      "alpha": "opaque",
+      "path": "ArtSource/PremiumRaster/city-far.png",
+      "runtime": false
+    },
+    {
+      "name": "city-mid",
+      "node": "120:7104",
+      "width": 1792,
+      "height": 768,
+      "sha": "3d7b621256e9be3cc716d560c4a27f0ac51069dd",
+      "alpha": "alpha",
+      "path": "ArtSource/PremiumRaster/city-mid.png",
+      "runtime": false
+    },
+    {
+      "name": "coast-far",
+      "node": "120:7105",
+      "width": 1792,
+      "height": 768,
+      "sha": "4187271cac7b83f6c62c5937ade7992195a2e691",
+      "alpha": "opaque",
+      "path": "ArtSource/PremiumRaster/coast-far.png",
+      "runtime": false
+    },
+    {
+      "name": "coast-mid",
+      "node": "120:7106",
+      "width": 1792,
+      "height": 768,
+      "sha": "be4534d06740ef843580fe2a67640a571cf5b114",
+      "alpha": "alpha",
+      "path": "ArtSource/PremiumRaster/coast-mid.png",
+      "runtime": false
+    },
+    {
+      "name": "garage-foreground",
+      "node": "120:7107",
+      "width": 1920,
+      "height": 640,
+      "sha": "f8f8516d0a5070567eb287769f0b33307f2d84c9",
+      "alpha": "alpha",
+      "path": "ArtSource/PremiumRaster/garage-foreground.png",
+      "runtime": false
+    }
+  ]
+}

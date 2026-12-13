@@ -322,7 +322,7 @@ namespace AhzaKids
             for(int i=0;i<potholes.Length;i++){potholes[i]=Layer(outdoor,"Jalan berlubang "+i,holeArt[i%3],-21,Vector3.zero,HoleWidths[i]);var s=potholes[i].transform.localScale;s.y*=i%2==0?1f:.68f;potholes[i].transform.localScale=s;potholes[i].flipX=(i%2)==1;}
             worldLighting=outdoor.GetComponentsInChildren<SpriteRenderer>(true);InitializeWeather();
             Layer(garage,"Garage wall",garageBackground,-100,Vector3.zero,16);
-            var workshopArt=NewArt("workshop-garage");if(!workshopArt)return false;
+            var workshopArt=NewArt("premium-workshop");if(!workshopArt)workshopArt=NewArt("workshop-garage");if(!workshopArt)return false;
             workshopBackdrop=Layer(garage,"Colorful workshop backdrop",workshopArt,-99,Vector3.zero,16);
             Layer(garage,"Platform",platform,-10,new Vector3(0,-1.22f,0),8.5f);
             fleet=Group("Current vehicle").gameObject.AddComponent<FleetVehicleView>();
