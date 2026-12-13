@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "figmaFile": "0tragGxvcEVEny6odT6Gml",
+  "master": "130:7116",
+  "preview": "130:7123",
+  "exportSize": 512,
+  "assets": [
+    {
+      "key": "launcher",
+      "node": "130:7116",
+      "sha": "dd7eea155893e2ecffc6f87e33622b38286e599c",
+      "path": "Assets/AhzaKids/Branding/launcher.png",
+      "guid": "ac1c0000dd7eea155893e2ecffc6f87e"
+    },
+    {
+      "key": "adaptive-background",
+      "node": "131:7116",
+      "sha": "bb8be77f6ef864f65d28dccd4b983fdcc590276d",
+      "path": "Assets/AhzaKids/Branding/adaptive-background.png",
+      "guid": "ac1c0001bb8be77f6ef864f65d28dccd"
+    },
+    {
+      "key": "adaptive-foreground",
+      "node": "131:7121",
+      "sha": "c966cddff46c24a6ef46699e2f382553da12b551",
+      "path": "Assets/AhzaKids/Branding/adaptive-foreground.png",
+      "guid": "ac1c0002c966cddff46c24a6ef46699e"
+    }
+  ]
+}

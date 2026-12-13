@@ -21,6 +21,9 @@ subprocess.run([str(bt/"apksigner"),"verify","--verbose",str(apk)],check=True)
 badging=subprocess.check_output([str(bt/"aapt"),"dump","badging",str(apk)],text=True)
 assert "package: name='com.masarray.ahzakids'" in badging, "Incorrect package"
 assert "launchable-activity:" in badging, "No launcher activity"
+import re
+icons=re.findall(r"^application-icon-\d+:'([^']+)'",badging,re.M)
+assert icons and any(p in names for p in icons), "Missing packaged launcher icon resources"
 assert "versionName=\'0.15.2\'" in badging, "Incorrect FIELD version"
 assert "versionCode=\'33\'" in badging, "Incorrect FIELD code"
 (apk.parent/"FIELD-badging.txt").write_text(badging)
