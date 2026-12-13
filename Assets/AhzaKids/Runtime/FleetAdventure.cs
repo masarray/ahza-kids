@@ -930,7 +930,7 @@ namespace AhzaKids
             if(!ready||Mode!=Stage.Wash||foam==null)return false;
             bool rinse=washTool==WashTool.Rinse;
             bool dirtChanged=rinse&&RemoveDirt(from,to,true);
-            bool foamChanged=rinse?foam.Rinse(from,to):foam.FoamStroke(from,to);
+            bool foamChanged=rinse?foam.Rinse(from,to):foam.FoamStroke(from,to,states[fleet.SelectedIndex].dirt);
             if(rearFoam!=null)foamChanged|=rinse?rearFoam.Rinse(from,to):rearFoam.FoamStroke(from,to);
             if(frontFoam!=null)foamChanged|=rinse?frontFoam.Rinse(from,to):frontFoam.FoamStroke(from,to);
             if(rinse&&foamChanged){ClearTinyFoam(foam);ClearTinyFoam(rearFoam);ClearTinyFoam(frontFoam);}

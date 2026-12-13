@@ -208,7 +208,8 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(hit,Is.True);a.Advance(.05f);Assert.That(a.WashJetVisible&&a.RinseStreamActive,Is.True);Assert.That(a.FoamPixels,Is.LessThanOrEqualTo(before));Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Assert.That(a.WashSplashCount,Is.GreaterThan(0));Capture("M93Rinse");
             a.Advance(.1f);Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Capture("M14Runoff");
             for(int y=0;y<400&&(a.Dirty||a.FoamPixels>0);y+=20)for(int x=0;x<900&&(a.Dirty||a.FoamPixels>0);x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
-            Assert.That(a.Dirty,Is.False);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WheelFoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
+            Assert.That(a.Dirty,Is.False,$"Full soap/rinse must remove dense dirt: remaining {a.DirtPixels} pixels, load {a.DirtLoad}, foam {a.FoamPixels}");
+            Assert.That(a.Fleet.WheelDirt,Is.Zero);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WheelFoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
             a.Advance(.05f);Capture("M93Clean");Assert.That(a.CleanGlints,Is.GreaterThan(0));
             a.Advance(.30f);Capture("M14CleanShine");Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));
             for(int j=0;j<30;j++)a.Advance(.05f);Assert.That(a.WashParticles,Is.Zero);Assert.That(a.WashJetVisible,Is.False);

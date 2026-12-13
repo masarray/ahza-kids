@@ -126,12 +126,22 @@ namespace AhzaKids
             }
             dirty|=changed;return changed;
         }
-        public bool FoamStroke(Vector3 from,Vector3 to)=>Brush(from,to,48,true);
+        // Soap action belongs to the dirt surface, not the lifetime of its visual bubbles.
+        // Record it during the existing bounded brush pass, including partially transparent edges.
+        public bool FoamStroke(Vector3 from,Vector3 to,BrightPlayPaint dirtToLather=null)
+        {
+            if(dirtToLather!=null){
+                if(dirtToLather.width!=width||dirtToLather.height!=height||dirtToLather.body!=body)
+                    throw new InvalidOperationException("Soap/dirt registration");
+                dirtToLather.BeginWash();
+            }
+            return Brush(from,to,48,true,null,dirtToLather);
+        }
         public bool Scrub(Vector3 from,Vector3 to)=>Brush(from,to,48,false);
         public bool Rinse(Vector3 from,Vector3 to)=>Brush(from,to,64,false);
         public void BeginWash(){if(pixels==null||waterFloor!=null)return;waterFloor=new byte[pixels.Length];for(int i=0;i<pixels.Length;i++)waterFloor[i]=(byte)Mathf.CeilToInt(pixels[i].a*.56f);}
         public bool RinseDirt(Vector3 from,Vector3 to,BrightPlayPaint soap){if(waterFloor==null)BeginWash();return Brush(from,to,64,false,soap);}
-        bool Brush(Vector3 from,Vector3 to,int radius,bool foam,BrightPlayPaint soap=null)
+        bool Brush(Vector3 from,Vector3 to,int radius,bool foam,BrightPlayPaint soap=null,BrightPlayPaint dirtToLather=null)
         {
             if(isCoat)return false;
             var a=Pixel(from);var b=Pixel(to);
@@ -148,11 +158,12 @@ namespace AhzaKids
                     float dx=x+.5f-p.x,dy=y+.5f-p.y,d2=dx*dx+dy*dy;if(d2>=radius*radius)continue;
                     byte alpha;
                     if(foam){
-                        if(c.a>=230)continue;
+                        if(c.a>=230){if(dirtToLather!=null)dirtToLather.waterFloor[idx]=0;continue;}
                         float edge=Mathf.Clamp01((radius-Mathf.Sqrt(d2))/8);
                         float variation=foamMaterial!=null?Mathf.Lerp(.68f,1f,foamMaterial[(y&127)*128+(x&127)].a/255f):.78f+.13f*Mathf.Sin(x*.19f+y*.13f)+.07f*Mathf.Cos(x*.31f-y*.22f);
                         alpha=(byte)Mathf.Max(c.a,Mathf.Min(mask[idx].a,Mathf.RoundToInt(230*variation*edge)));
-                    }else if(soap!=null){bool lather=soap.pixels[idx].a>8;int floor=lather?0:Mathf.Min(c.a,waterFloor[idx]);float edge=Mathf.Clamp01((radius-Mathf.Sqrt(d2))/6);alpha=(byte)Mathf.Max(floor,lather?Mathf.FloorToInt(c.a*(1-edge)):Mathf.FloorToInt(c.a-edge*Mathf.Max(1,c.a*.22f)));if(lather)waterFloor[idx]=0;}else alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
+                        if(alpha>0&&dirtToLather!=null)dirtToLather.waterFloor[idx]=0;
+                    }else if(soap!=null){bool lather=waterFloor[idx]==0||soap.pixels[idx].a>0;int floor=lather?0:Mathf.Min(c.a,waterFloor[idx]);float edge=Mathf.Clamp01((radius-Mathf.Sqrt(d2))/6);alpha=(byte)Mathf.Max(floor,lather?Mathf.FloorToInt(c.a*(1-edge)):Mathf.FloorToInt(c.a-edge*Mathf.Max(1,c.a*.22f)));if(lather)waterFloor[idx]=0;}else alpha=(byte)Mathf.FloorToInt(c.a*Mathf.Clamp01((Mathf.Sqrt(d2)-radius+6)/6));
                     if(alpha==c.a)continue;if(c.a==0)Count++;if(alpha==0)Count--;dirtAlpha+=alpha-c.a;
                     if(foam){c=foamMaterial!=null?foamMaterial[(y&127)*128+(x&127)]:new Color32(239,253,255,255);c.a=alpha;}else c.a=alpha;
                     pixels[idx]=c;changed=true;
