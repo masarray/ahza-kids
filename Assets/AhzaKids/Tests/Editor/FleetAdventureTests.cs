@@ -21,6 +21,57 @@ public sealed partial class BrightPlayAdmissionTests
             Click("Garasi");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
         }finally{Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);}
     }
+    [Test] public void FleetVisualWheelOcclusionAllVehicles()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);
+        var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);
+        var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            Color32[] Render(string name=null){
+                cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();
+                if(name!=null)File.WriteAllBytes("Qualification/out/"+name+".png",tex.EncodeToPNG());
+                return tex.GetPixels32();
+            }
+            void VerifyWheels(string pose){
+                var f=a.Fleet;var rr=f.RearWheel.GetComponent<SpriteRenderer>();var fr=f.FrontWheel.GetComponent<SpriteRenderer>();
+                Assert.That(rr.sortingOrder,Is.EqualTo(FleetVehicleView.WheelOrder));Assert.That(fr.sortingOrder,Is.EqualTo(FleetVehicleView.WheelOrder));
+                Assert.That(f.WheelShineStationary,Is.True);
+                var visible=Render("FIELD148-"+f.SelectedId+"-"+pose);
+                var changed=new System.Collections.Generic.List<SpriteRenderer>();
+                Color32[] reference;
+                try{
+                    foreach(var sr in f.GetComponentsInChildren<SpriteRenderer>(true)){
+                        if(sr.enabled&&sr!=rr&&sr!=fr&&sr.sortingOrder!=FleetVehicleView.WheelReflectionOrder){sr.enabled=false;changed.Add(sr);}
+                    }
+                    reference=Render();
+                }finally{foreach(var sr in changed)sr.enabled=true;}
+                foreach(var wheel in new[]{f.RearWheel,f.FrontWheel}){
+                    var center=cam.WorldToScreenPoint(wheel.position);
+                    float radius=f.WheelRadius*f.transform.lossyScale.x*.86f;
+                    float pixels=Mathf.Abs(cam.WorldToScreenPoint(wheel.position+Vector3.right*radius).x-center.x);
+                    int n=0,bad=0;
+                    for(int y=Mathf.CeilToInt(center.y-pixels);y<=Mathf.FloorToInt(center.y+pixels);y+=2)
+                    for(int x=Mathf.CeilToInt(center.x-pixels);x<=Mathf.FloorToInt(center.x+pixels);x+=2){
+                        if(x<0||x>=1600||y<0||y>=900||(x-center.x)*(x-center.x)+(y-center.y)*(y-center.y)>pixels*pixels)continue;
+                        var u=visible[y*1600+x];var v=reference[y*1600+x];n++;
+                        if(Mathf.Max(Mathf.Abs(u.r-v.r),Mathf.Max(Mathf.Abs(u.g-v.g),Mathf.Abs(u.b-v.b)))>8)bad++;
+                    }
+                    Assert.That(n,Is.GreaterThan(500),f.SelectedId+" wheel raster coverage");
+                    Assert.That(bad,Is.LessThanOrEqualTo(n/100),f.SelectedId+" "+pose+" body/stripe/trim occludes wheel interior");
+                }
+            }
+            for(int i=0;i<a.Fleet.Count;i++){
+                Assert.That(a.SelectVehicle(i),Is.True);
+                a.Fleet.SetSuspension(0,0,0,0);a.Fleet.SetServicePhase(false);VerifyWheels("rest");
+                if(a.Fleet.HasServiceLight){a.Fleet.SetServicePhase(true);VerifyWheels("blue");}
+                a.Fleet.SetSuspension(.04f,.34f,.25f,6f);a.Fleet.SetWheelAngle(45);VerifyWheels("suspension");
+            }
+        }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
+    }
     [Test] public void FleetAdventureContinuityAndLoop()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
