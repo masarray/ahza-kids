@@ -1,0 +1,57 @@
+name: P0 Exact APK Android Recovery
+on:
+  push:
+    branches: [m8-fleet-v1]
+    paths: ['.github/workflows/p0-runtime-recovery.yml', 'Tools/p0_runtime_recovery.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ahza-p0-runtime-recovery
+  cancel-in-progress: false
+jobs:
+  exact-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reuse exact 0.14.7 signed APK (no Unity build)
+        uses: actions/download-artifact@v4
+        with:
+          name: AhzaKids-Android-FIELD
+          run-id: 49044751577
+          github-token: ${{ github.token }}
+          path: build/Android
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Actual Android startup and touch with failure diagnostics
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: python3 Tools/p0_runtime_recovery.py
+      - name: Retain startup and touch evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: P0-runtime-evidence
+          path: build/Android/runtime-smoke/
+          if-no-files-found: error
+      - name: Publish qualified exact-source FIELD only after successful runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: AhzaKids-Android-FIELD-0.14.7-runtime-qualified
+          path: |
+            build/Android/AhzaKids-FIELD.apk
+            build/Android/FIELD-evidence.json
+            build/Android/runtime-smoke/result.json
+          if-no-files-found: error
+          compression-level: 0
