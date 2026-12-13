@@ -13,7 +13,7 @@ out = root / "runtime-smoke"
 out.mkdir(parents=True, exist_ok=True)
 pkg = "com.masarray.ahzakids"
 expected_commit = os.environ.get("GITHUB_SHA", "")
-expected_version = "0.15.5"
+expected_version = "0.15.6"
 steps = []
 state = {"commit": expected_commit, "apk_sha256": None, "status": "FAIL", "steps": steps}
 

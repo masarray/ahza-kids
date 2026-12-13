@@ -8,7 +8,7 @@ public sealed partial class BrightPlayAdmissionTests
         var go=new GameObject("Fleet proof");
         try{
             var f=go.AddComponent<FleetVehicleView>();Assert.That(f.Initialize(),Is.True);Assert.That(f.Count,Is.EqualTo(10));
-            string[] ids={"city","rally","speed","pickup","police","ambulance","fire","garbage","monster","sports"};float[] wb={4.85f,4.80f,4.84f,4.97f,4.85f,4.85f,4.97f,4.97f,4.97f,4.84f};
+            string[] ids={"city","rally","speed","pickup","police","ambulance","fire","garbage","monster","sports"};float[] wb={4.69f,4.83f,4.78f,4.76f,4.54f,4.36f,4.08f,4.16f,4.92f,4.79f};
             var tint=new Color32(170,120,245,255);f.SetPaint(tint);
             for(int i=0;i<10;i++){
                 Assert.That(f.Select(i),Is.True);Assert.That(f.SelectedId,Is.EqualTo(ids[i]));
@@ -17,11 +17,16 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(f.RearWheel.localPosition.y,Is.EqualTo(i==8?1.12f:.75f).Within(.001f));
                 Assert.That(f.Seat.y,Is.GreaterThan(1.9f));Assert.That(go.transform.childCount,Is.EqualTo(9));Assert.That(f.WheelShineStationary,Is.True);Assert.That(f.CabinOpen,Is.True);Assert.That(f.DriverWidth,Is.GreaterThan(.5f));
                 Assert.That((Color32)f.Body.color,Is.EqualTo(i==0?tint:new Color32(255,255,255,255)));
-                Assert.That(f.PremiumMaterialsActive&&f.PremiumGroundShadowActive,Is.True,ids[i]);
-                Assert.That(f.PaintMask,Is.SameAs(Resources.Load<Sprite>("AhzaFleet/"+ids[i]+"/paint-mask")));
+                Assert.That(f.CgiMaterialsActive&&f.PremiumMaterialsActive&&f.PremiumGroundShadowActive,Is.True,ids[i]);
+                Assert.That(f.PaintMask,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/paint-mask")));
                 Assert.That(f.DefaultWheel.name,Is.EqualTo(i==8?"wheel-monster":"wheel-road"));
                 var coat=f.transform.Find("Shading").GetComponent<SpriteRenderer>().sprite;
-                Assert.That(coat.name,Is.EqualTo(ids[i]+"-coat"));
+                Assert.That(coat,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/coat")));
+                var glass=f.transform.Find("Glass").GetComponent<SpriteRenderer>().sprite;
+                Assert.That(glass,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/glass")));
+                var trim=f.transform.Find("Trim").GetComponent<SpriteRenderer>();
+                Assert.That(trim.sprite,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/trim")));
+                if(f.HasServiceLight){f.SetServicePhase(true);Assert.That(trim.sprite,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/service-blue")));f.SetServicePhase(false);}
                 f.SetPaint(new Color32(20,180,255,255));Assert.That(f.Body.sprite,Is.SameAs(f.PaintMask));
                 Assert.That(f.transform.Find("Shading").GetComponent<SpriteRenderer>().sprite,Is.SameAs(coat));
                 if(i==0)f.SetPaint(tint);else f.ClearPaint();

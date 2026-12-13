@@ -9,17 +9,18 @@ namespace AhzaKids
     {
         [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
         [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX,wheelRadius,bodyLift; public float driverWidth; public Vector2 seat,roof,decal,boost; }
-        sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted,premium; public Color32 coat; }
-        const string ResourceRoot="AhzaFleet/",PremiumRoot="AhzaWorldV2/VehicleV3/";
+        sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted,premium,cgi; public Color32 coat; }
+        const string ResourceRoot="AhzaFleet/",PremiumRoot="AhzaWorldV2/VehicleV3/",CgiRoot="AhzaWorldV2/VehicleV5/";
         // Figma vehicle masters stack both wheels above every body/trim layer.
         // Reserve 40/41 for the wheel face and reflection, 42 for wheel wash foam;
         // body decals end at 34 and the independent road effects start at 46.
         public const int WheelOrder=40,WheelReflectionOrder=41;
-        Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
+        Catalog catalog,cgiCatalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
         SpriteRenderer chassisShadow,rearContact,frontContact;
         public bool PremiumMaterialsActive=>index>=0&&assets[index].premium;
+        public bool CgiMaterialsActive=>index>=0&&assets[index].cgi;
         public bool PremiumGroundShadowActive=>chassisShadow&&rearContact&&frontContact;
         Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f,wheelDirt,wheelSnow;
         public float WheelDirt=>wheelDirt;
@@ -157,7 +158,9 @@ namespace AhzaKids
             var w=Premium("wheel-road",160,160);if(!w)w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
             monsterWheel=Premium("wheel-monster",300,300);if(!monsterWheel)monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/joy-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
             wheelShine=Resources.Load<Sprite>("AhzaWorldV2/wheel-studio-shine");if(!Registered(wheelShine,256,256,c.ppu))return false;
-            catalog=c;wheel=w;assets=new Art[Count];InitializeShadows(Premium("contact-shadow",512,96));
+            catalog=c;wheel=w;assets=new Art[Count];
+            var cgiJson=Resources.Load<TextAsset>(CgiRoot+"catalog");
+            if(cgiJson){var candidate=JsonUtility.FromJson<Catalog>(cgiJson.text);if(candidate!=null&&candidate.schema==c.schema&&candidate.width==c.width&&candidate.height==c.height&&candidate.ppu==c.ppu&&candidate.axleY==c.axleY&&candidate.groundY==c.groundY&&candidate.vehicles!=null&&candidate.vehicles.Length==Count)cgiCatalog=candidate;}InitializeShadows(Premium("contact-shadow",512,96));
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
             openWindow=new GameObject("Open front window").AddComponent<SpriteRenderer>();openWindow.transform.SetParent(glass.transform,false);openWindow.sortingOrder=5;
             rear=Layer("RearWheel",WheelOrder);front=Layer("FrontWheel",WheelOrder);var wheelShader=Resources.Load<Shader>("AhzaWorldV2/WheelSurface");if(!wheelShader||!wheelShader.isSupported)return false;wheelMaterial=new Material(wheelShader){name="Stationary tire and rotating rim"};wheelProps=new MaterialPropertyBlock();rear.sharedMaterial=front.sharedMaterial=wheelMaterial;
@@ -166,9 +169,25 @@ namespace AhzaKids
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             rear.sprite=front.sprite=wheel;return Select(0);
         }
+        Art LoadCgi(int i)
+        {
+            if(cgiCatalog==null)return null;
+            var old=catalog.vehicles[i];var v=cgiCatalog.vehicles[i];
+            if(v==null||v.id!=old.id||v.rearX<0||v.frontX>=catalog.width||v.frontX-v.rearX<350||v.frontX-v.rearX>550||v.driverWidth<=50||v.driverWidth>120||v.bodyLift!=old.bodyLift||v.wheelRadius!=(old.wheelRadius>0?old.wheelRadius:catalog.wheelRadius))return null;
+            foreach(var point in new[]{v.seat,v.roof,v.decal,v.boost})if(point.x<0||point.x>=catalog.width||point.y<0||point.y>=catalog.height)return null;
+            string p=CgiRoot+v.id+"/";
+            Sprite LayerArt(string key){var sp=Resources.Load<Sprite>(p+key);return Registered(sp,catalog.width,catalog.height,catalog.ppu)?sp:null;}
+            var a=new Art{body=LayerArt("body"),mask=LayerArt("paint-mask"),shade=LayerArt("coat"),glass=LayerArt("glass"),trim=LayerArt("trim")};
+            if(!a.body||!a.mask||!a.shade||!a.glass||!a.trim)return null;
+            if(v.id=="police"||v.id=="ambulance"||v.id=="fire"){a.serviceRed=a.trim;a.serviceBlue=LayerArt("service-blue");if(!a.serviceBlue)return null;}
+            // Commit registration and all material layers together. A missing layer
+            // retains the original V3 rig, never mixes sockets from different bodies.
+            a.premium=a.cgi=true;catalog.vehicles[i]=v;return a;
+        }
         Art Load(int i)
         {
             if(assets[i]!=null)return assets[i];
+            var reconstructed=LoadCgi(i);if(reconstructed!=null){assets[i]=reconstructed;return reconstructed;}
             var id=catalog.vehicles[i].id;var window=catalog.vehicles[i].openWindow;
             string p=ResourceRoot+id+"/";
             var a=new Art{body=Resources.Load<Sprite>(p+"body"),mask=Resources.Load<Sprite>(p+"paint-mask")};

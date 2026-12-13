@@ -1,0 +1,973 @@
+{
+  "schema": 1,
+  "figmaFile": "0tragGxvcEVEny6odT6Gml",
+  "figmaVersion": "2432351241955030654",
+  "sourceBoard": "149:7117",
+  "showroom": "149:7118",
+  "splitArgs": [
+    [
+      "city",
+      "149:7119",
+      206,
+      675,
+      305,
+      441,
+      113,
+      384,
+      25,
+      445,
+      225,
+      126,
+      256,
+      82,
+      195
+    ],
+    [
+      "rally",
+      "149:7304",
+      229,
+      712,
+      305,
+      434,
+      108,
+      389,
+      29,
+      440,
+      203,
+      101,
+      257,
+      82,
+      75
+    ],
+    [
+      "speed",
+      "149:7489",
+      200,
+      678,
+      305,
+      424,
+      135,
+      387,
+      74,
+      426,
+      240,
+      75,
+      258,
+      66,
+      0
+    ],
+    [
+      "pickup",
+      "149:7674",
+      215,
+      691,
+      305,
+      498,
+      113,
+      478,
+      42,
+      481,
+      237,
+      72,
+      258,
+      75,
+      38
+    ],
+    [
+      "police",
+      "149:7859",
+      224,
+      678,
+      305,
+      461,
+      145,
+      411,
+      47,
+      432,
+      255,
+      68,
+      257,
+      76,
+      218
+    ],
+    [
+      "ambulance",
+      "149:8044",
+      237,
+      673,
+      305,
+      547,
+      129,
+      465,
+      22,
+      359,
+      230,
+      113,
+      262,
+      70,
+      -1
+    ],
+    [
+      "fire",
+      "149:8229",
+      261,
+      669,
+      305,
+      710,
+      153,
+      711,
+      49,
+      512,
+      247,
+      79,
+      259,
+      66,
+      0
+    ],
+    [
+      "garbage",
+      "149:8414",
+      265,
+      681,
+      305,
+      727,
+      137,
+      747,
+      34,
+      480,
+      232,
+      75,
+      259,
+      66,
+      120
+    ],
+    [
+      "monster",
+      "149:8599",
+      208,
+      700,
+      320,
+      486,
+      149,
+      489,
+      83,
+      491,
+      258,
+      66,
+      276,
+      75,
+      285
+    ],
+    [
+      "sports",
+      "149:8768",
+      196,
+      675,
+      305,
+      467,
+      152,
+      447,
+      100,
+      453,
+      245,
+      62,
+      264,
+      66,
+      182
+    ]
+  ],
+  "registrations": [
+    {
+      "id": "city",
+      "name": "Mobil Kota",
+      "rearX": 206,
+      "frontX": 675,
+      "seat": {
+        "x": 441,
+        "y": 113
+      },
+      "roof": {
+        "x": 384,
+        "y": 25
+      },
+      "decal": {
+        "x": 445,
+        "y": 225
+      },
+      "boost": {
+        "x": 126,
+        "y": 256
+      },
+      "driverWidth": 82,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "rally",
+      "name": "Mobil Jip",
+      "rearX": 229,
+      "frontX": 712,
+      "seat": {
+        "x": 434,
+        "y": 108
+      },
+      "roof": {
+        "x": 389,
+        "y": 29
+      },
+      "decal": {
+        "x": 440,
+        "y": 203
+      },
+      "boost": {
+        "x": 101,
+        "y": 257
+      },
+      "driverWidth": 82,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "speed",
+      "name": "Mobil Balap",
+      "rearX": 200,
+      "frontX": 678,
+      "seat": {
+        "x": 424,
+        "y": 135
+      },
+      "roof": {
+        "x": 387,
+        "y": 74
+      },
+      "decal": {
+        "x": 426,
+        "y": 240
+      },
+      "boost": {
+        "x": 75,
+        "y": 258
+      },
+      "driverWidth": 66,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "pickup",
+      "name": "Mobil Pikap",
+      "rearX": 215,
+      "frontX": 691,
+      "seat": {
+        "x": 498,
+        "y": 113
+      },
+      "roof": {
+        "x": 478,
+        "y": 42
+      },
+      "decal": {
+        "x": 481,
+        "y": 237
+      },
+      "boost": {
+        "x": 72,
+        "y": 258
+      },
+      "driverWidth": 75,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "police",
+      "name": "Mobil Polisi",
+      "rearX": 224,
+      "frontX": 678,
+      "seat": {
+        "x": 461,
+        "y": 145
+      },
+      "roof": {
+        "x": 411,
+        "y": 47
+      },
+      "decal": {
+        "x": 432,
+        "y": 255
+      },
+      "boost": {
+        "x": 68,
+        "y": 257
+      },
+      "driverWidth": 76,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "ambulance",
+      "name": "Ambulans",
+      "rearX": 237,
+      "frontX": 673,
+      "seat": {
+        "x": 547,
+        "y": 129
+      },
+      "roof": {
+        "x": 465,
+        "y": 22
+      },
+      "decal": {
+        "x": 359,
+        "y": 230
+      },
+      "boost": {
+        "x": 113,
+        "y": 262
+      },
+      "driverWidth": 70,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "fire",
+      "name": "Mobil Pemadam",
+      "rearX": 261,
+      "frontX": 669,
+      "seat": {
+        "x": 710,
+        "y": 153
+      },
+      "roof": {
+        "x": 711,
+        "y": 49
+      },
+      "decal": {
+        "x": 512,
+        "y": 247
+      },
+      "boost": {
+        "x": 79,
+        "y": 259
+      },
+      "driverWidth": 66,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "garbage",
+      "name": "Truk Sampah",
+      "rearX": 265,
+      "frontX": 681,
+      "seat": {
+        "x": 727,
+        "y": 137
+      },
+      "roof": {
+        "x": 747,
+        "y": 34
+      },
+      "decal": {
+        "x": 480,
+        "y": 232
+      },
+      "boost": {
+        "x": 75,
+        "y": 259
+      },
+      "driverWidth": 66,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "monster",
+      "name": "Truk Monster",
+      "rearX": 208,
+      "frontX": 700,
+      "seat": {
+        "x": 486,
+        "y": 149
+      },
+      "roof": {
+        "x": 489,
+        "y": 83
+      },
+      "decal": {
+        "x": 491,
+        "y": 258
+      },
+      "boost": {
+        "x": 66,
+        "y": 276
+      },
+      "driverWidth": 75,
+      "wheelRadius": 112,
+      "bodyLift": 52,
+      "openWindow": ""
+    },
+    {
+      "id": "sports",
+      "name": "Mobil Sport",
+      "rearX": 196,
+      "frontX": 675,
+      "seat": {
+        "x": 467,
+        "y": 152
+      },
+      "roof": {
+        "x": 447,
+        "y": 100
+      },
+      "decal": {
+        "x": 453,
+        "y": 245
+      },
+      "boost": {
+        "x": 62,
+        "y": 264
+      },
+      "driverWidth": 66,
+      "wheelRadius": 75,
+      "bodyLift": 0,
+      "openWindow": ""
+    }
+  ],
+  "assets": [
+    {
+      "id": "city",
+      "key": "body",
+      "node": "149:7119",
+      "sha": "e5cddc097f9044ec5972f5db0fd86fe079a65724",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/city/body.png",
+      "guid": "f5c70000e5cddc097f9044ec5972f5db",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "city",
+      "key": "paint-mask",
+      "node": "149:7119",
+      "sha": "1d9d2f7b32d91c40b95fb6365f89b42d3bfbdbbd",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/city/paint-mask.png",
+      "guid": "f5c700011d9d2f7b32d91c40b95fb636",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "city",
+      "key": "coat",
+      "node": "149:7119",
+      "sha": "17891d169de698ad608f95ac9dd1ad9ce2de3894",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/city/coat.png",
+      "guid": "f5c7000217891d169de698ad608f95ac",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "city",
+      "key": "glass",
+      "node": "149:7119",
+      "sha": "19b716ef51fb1a49585f5bfbe79c2cd7376457e9",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/city/glass.png",
+      "guid": "f5c7000319b716ef51fb1a49585f5bfb",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "city",
+      "key": "trim",
+      "node": "149:7119",
+      "sha": "4de0c900279188bee78ee0663e66c958dbcb5b25",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/city/trim.png",
+      "guid": "f5c700044de0c900279188bee78ee066",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "rally",
+      "key": "body",
+      "node": "149:7304",
+      "sha": "a4a8dad93675783e3623491602594843372d8848",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/rally/body.png",
+      "guid": "f5c70005a4a8dad93675783e36234916",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "rally",
+      "key": "paint-mask",
+      "node": "149:7304",
+      "sha": "5c41a7e5a4cd659ad440b2f1d316ebd88399f62e",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/rally/paint-mask.png",
+      "guid": "f5c700065c41a7e5a4cd659ad440b2f1",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "rally",
+      "key": "coat",
+      "node": "149:7304",
+      "sha": "ee1b533c70a482784ea3ab4b0cbe6b83b68dfe05",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/rally/coat.png",
+      "guid": "f5c70007ee1b533c70a482784ea3ab4b",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "rally",
+      "key": "glass",
+      "node": "149:7304",
+      "sha": "19fef6cb126a237829f2a6429b9e758adde68ceb",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/rally/glass.png",
+      "guid": "f5c7000819fef6cb126a237829f2a642",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "rally",
+      "key": "trim",
+      "node": "149:7304",
+      "sha": "175e582583ecbd57ead5f580f041be898544c5a6",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/rally/trim.png",
+      "guid": "f5c70009175e582583ecbd57ead5f580",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "speed",
+      "key": "body",
+      "node": "149:7489",
+      "sha": "25e945cc5cf3e1f5b655dadc352681f31fb120cd",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/speed/body.png",
+      "guid": "f5c7001025e945cc5cf3e1f5b655dadc",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "speed",
+      "key": "paint-mask",
+      "node": "149:7489",
+      "sha": "7c5bede6c67114e7d1368ca47eb747c4978cdfc8",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/speed/paint-mask.png",
+      "guid": "f5c700117c5bede6c67114e7d1368ca4",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "speed",
+      "key": "coat",
+      "node": "149:7489",
+      "sha": "4c03502e9b3192938338ccf0c0284e0166e2afe8",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/speed/coat.png",
+      "guid": "f5c700124c03502e9b3192938338ccf0",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "speed",
+      "key": "glass",
+      "node": "149:7489",
+      "sha": "8038feb5ec3b91e149a637b989c15dfa26f0b614",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/speed/glass.png",
+      "guid": "f5c700138038feb5ec3b91e149a637b9",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "speed",
+      "key": "trim",
+      "node": "149:7489",
+      "sha": "ba071cf30bf08928042cdcd132883c94667f22da",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/speed/trim.png",
+      "guid": "f5c70014ba071cf30bf08928042cdcd1",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "pickup",
+      "key": "body",
+      "node": "149:7674",
+      "sha": "4c625c4c50847459fe1d59b2db747747d6ba893c",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/pickup/body.png",
+      "guid": "f5c700154c625c4c50847459fe1d59b2",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "pickup",
+      "key": "paint-mask",
+      "node": "149:7674",
+      "sha": "eef48583acf8f8da47fd4b16ee60dc3abc65c578",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/pickup/paint-mask.png",
+      "guid": "f5c70016eef48583acf8f8da47fd4b16",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "pickup",
+      "key": "coat",
+      "node": "149:7674",
+      "sha": "4c4765a7d26b5274b51a817848f8168987b7bddd",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/pickup/coat.png",
+      "guid": "f5c700174c4765a7d26b5274b51a8178",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "pickup",
+      "key": "glass",
+      "node": "149:7674",
+      "sha": "9ecef7f36dacc591b29dcf6135e179532b1a4dcd",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/pickup/glass.png",
+      "guid": "f5c700189ecef7f36dacc591b29dcf61",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "pickup",
+      "key": "trim",
+      "node": "149:7674",
+      "sha": "828404154f8a0d6e243d7413d38936e536fd8a6f",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/pickup/trim.png",
+      "guid": "f5c70019828404154f8a0d6e243d7413",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "police",
+      "key": "body",
+      "node": "149:7859",
+      "sha": "49663f7d8105262bf19086d071f0919fbcd29637",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/body.png",
+      "guid": "f5c7002049663f7d8105262bf19086d0",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "police",
+      "key": "paint-mask",
+      "node": "149:7859",
+      "sha": "230e22d9b6739af770e91b30ac58d69d56a7905e",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/paint-mask.png",
+      "guid": "f5c70021230e22d9b6739af770e91b30",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "police",
+      "key": "coat",
+      "node": "149:7859",
+      "sha": "e63c944995aaffe7abd30f2325d6ea14ffa6e328",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/coat.png",
+      "guid": "f5c70022e63c944995aaffe7abd30f23",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "police",
+      "key": "glass",
+      "node": "149:7859",
+      "sha": "92a138b2d7dc1508dff6645f11f25ed294b54e11",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/glass.png",
+      "guid": "f5c7002392a138b2d7dc1508dff6645f",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "police",
+      "key": "trim",
+      "node": "149:7859",
+      "sha": "87540c5bd4f1bfc3def464ca2bbf506e27abc74a",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/trim.png",
+      "guid": "f5c7002487540c5bd4f1bfc3def464ca",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "police",
+      "key": "service-blue",
+      "node": "149:7859",
+      "sha": "d34d196d64a4399fe349508bc51de592f85edaf9",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/service-blue.png",
+      "guid": "f5c70025d34d196d64a4399fe349508b",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "ambulance",
+      "key": "body",
+      "node": "149:8044",
+      "sha": "dddb5b117ad74c83a5b6a53cdba5e5f955c0afed",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/body.png",
+      "guid": "f5c70026dddb5b117ad74c83a5b6a53c",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "ambulance",
+      "key": "paint-mask",
+      "node": "149:8044",
+      "sha": "9a557f1adb326e8c877b49f974c1263117eb4d27",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/paint-mask.png",
+      "guid": "f5c700279a557f1adb326e8c877b49f9",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "ambulance",
+      "key": "coat",
+      "node": "149:8044",
+      "sha": "88e60a14615c005e1e651e58576cf7ecea7fc088",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/coat.png",
+      "guid": "f5c7002888e60a14615c005e1e651e58",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "ambulance",
+      "key": "glass",
+      "node": "149:8044",
+      "sha": "e12414cb7690f4300a6276619615b7f241ece6ba",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/glass.png",
+      "guid": "f5c70029e12414cb7690f4300a627661",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "ambulance",
+      "key": "trim",
+      "node": "149:8044",
+      "sha": "e57f022bf6f1ea008975c2154bedb0257226c348",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/trim.png",
+      "guid": "f5c70030e57f022bf6f1ea008975c215",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "ambulance",
+      "key": "service-blue",
+      "node": "149:8044",
+      "sha": "2a4f3c635bad0c80ef6ef8af397aaf4a474cc623",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/service-blue.png",
+      "guid": "f5c700312a4f3c635bad0c80ef6ef8af",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "fire",
+      "key": "body",
+      "node": "149:8229",
+      "sha": "52f7b073339989e07d3cfcbe789938d0d44ff584",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/body.png",
+      "guid": "f5c7003252f7b073339989e07d3cfcbe",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "fire",
+      "key": "paint-mask",
+      "node": "149:8229",
+      "sha": "7955b05a73dd12de4453fe3eb3edc856ea6627b6",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/paint-mask.png",
+      "guid": "f5c700337955b05a73dd12de4453fe3e",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "fire",
+      "key": "coat",
+      "node": "149:8229",
+      "sha": "24439986ad90c91aa85e305f4347d96284768cef",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/coat.png",
+      "guid": "f5c7003424439986ad90c91aa85e305f",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "fire",
+      "key": "glass",
+      "node": "149:8229",
+      "sha": "f1369e1ac10ad89e30051f632ab877b9d9398317",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/glass.png",
+      "guid": "f5c70035f1369e1ac10ad89e30051f63",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "fire",
+      "key": "trim",
+      "node": "149:8229",
+      "sha": "1732697852b9426fad93e8b6f6f3f84921c366a2",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/trim.png",
+      "guid": "f5c700361732697852b9426fad93e8b6",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "fire",
+      "key": "service-blue",
+      "node": "149:8229",
+      "sha": "3d8bca340a24510ab4da09d47f6e87f26bd85a12",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/service-blue.png",
+      "guid": "f5c700373d8bca340a24510ab4da09d4",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "garbage",
+      "key": "body",
+      "node": "149:8414",
+      "sha": "d1a078c3660bf10475f152cea48dee45603e8ed2",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/garbage/body.png",
+      "guid": "f5c70038d1a078c3660bf10475f152ce",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "garbage",
+      "key": "paint-mask",
+      "node": "149:8414",
+      "sha": "72ff6eb3c6268e49f2057d4a4df4fe9ef9165254",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/garbage/paint-mask.png",
+      "guid": "f5c7003972ff6eb3c6268e49f2057d4a",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "garbage",
+      "key": "coat",
+      "node": "149:8414",
+      "sha": "3ea01606e4b5b48c84d4e36e5fd0259c2aec9028",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/garbage/coat.png",
+      "guid": "f5c700403ea01606e4b5b48c84d4e36e",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "garbage",
+      "key": "glass",
+      "node": "149:8414",
+      "sha": "3b36a173e71ee4bb6fdf249983338d8277190855",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/garbage/glass.png",
+      "guid": "f5c700413b36a173e71ee4bb6fdf2499",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "garbage",
+      "key": "trim",
+      "node": "149:8414",
+      "sha": "b3822412441f2b76664e5c1c69a623301d19e743",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/garbage/trim.png",
+      "guid": "f5c70042b3822412441f2b76664e5c1c",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "monster",
+      "key": "body",
+      "node": "149:8599",
+      "sha": "c6b8e800606ee71ae15caf9e30dd01cefb005d5a",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/monster/body.png",
+      "guid": "f5c70043c6b8e800606ee71ae15caf9e",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "monster",
+      "key": "paint-mask",
+      "node": "149:8599",
+      "sha": "03ca8b570fd7d70d74938d382e8e2126b51e435c",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/monster/paint-mask.png",
+      "guid": "f5c7004403ca8b570fd7d70d74938d38",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "monster",
+      "key": "coat",
+      "node": "149:8599",
+      "sha": "5bdb1e66be8c63dc40abc5e892c38ec4330d8728",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/monster/coat.png",
+      "guid": "f5c700455bdb1e66be8c63dc40abc5e8",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "monster",
+      "key": "glass",
+      "node": "149:8599",
+      "sha": "472282cdb81ff1cc1e2b07c7fa655c93e8c9c56a",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/monster/glass.png",
+      "guid": "f5c70046472282cdb81ff1cc1e2b07c7",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "monster",
+      "key": "trim",
+      "node": "149:8599",
+      "sha": "77d809d069cbcd81bd93f64104fb88e6ccb9876a",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/monster/trim.png",
+      "guid": "f5c7004777d809d069cbcd81bd93f641",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "sports",
+      "key": "body",
+      "node": "149:8768",
+      "sha": "a293a07391a05eba103a66146f3dc702915b591b",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/sports/body.png",
+      "guid": "f5c70048a293a07391a05eba103a6614",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "sports",
+      "key": "paint-mask",
+      "node": "149:8768",
+      "sha": "f53af8628fe3ee4f4eedb338f3c83926d550e47e",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/sports/paint-mask.png",
+      "guid": "f5c70049f53af8628fe3ee4f4eedb338",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "sports",
+      "key": "coat",
+      "node": "149:8768",
+      "sha": "3f8a9edd3439ac58a43dcea9acb18dc83101dcdf",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/sports/coat.png",
+      "guid": "f5c700503f8a9edd3439ac58a43dcea9",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "sports",
+      "key": "glass",
+      "node": "149:8768",
+      "sha": "eabf4678b92061687cbc6942926fe7b0d5877188",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/sports/glass.png",
+      "guid": "f5c70051eabf4678b92061687cbc6942",
+      "width": 900,
+      "height": 400
+    },
+    {
+      "id": "sports",
+      "key": "trim",
+      "node": "149:8768",
+      "sha": "d5b5edeca088f7a632821382422f1ac24d93d47d",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/sports/trim.png",
+      "guid": "f5c70052d5b5edeca088f7a632821382",
+      "width": 900,
+      "height": 400
+    }
+  ]
+}
