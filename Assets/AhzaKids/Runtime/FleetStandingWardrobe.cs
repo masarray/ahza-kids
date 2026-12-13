@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 namespace AhzaKids
 {
     internal sealed class FleetStandingWardrobe
@@ -12,8 +11,8 @@ namespace AhzaKids
         FleetStandingWardrobe(Transform parent,FleetLookArt art){
             this.art=art;var g=new GameObject("Standing character / dress-up");Root=g.transform;Root.SetParent(parent,false);
             Root.localPosition=new Vector3(-3.8f,-.35f,0);Root.localScale=Vector3.one*5.25f;
-            g.AddComponent<SortingGroup>().sortingOrder=6;
-            var child=new GameObject("Complete standing look");child.transform.SetParent(Root,false);actor=child.AddComponent<SpriteRenderer>();actor.sprite=art.Standing(0,0);
+            // Match the former group's external order without registering a group for a single sprite.
+            var child=new GameObject("Complete standing look");child.transform.SetParent(Root,false);actor=child.AddComponent<SpriteRenderer>();actor.sortingOrder=6;actor.sprite=art.Standing(0,0);
         }
         public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Standing(c,i);}
         public bool OutfitMatches(int c,int i)=>character==c&&look==i&&actor.sprite==art.Standing(c,i);

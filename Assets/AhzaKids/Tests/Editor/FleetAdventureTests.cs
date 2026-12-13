@@ -650,6 +650,9 @@ public sealed partial class BrightPlayAdmissionTests
             var driver=seated.GetComponentInChildren<SpriteRenderer>(true);var full=standing.GetComponentInChildren<SpriteRenderer>(true);
             Assert.That(seated.GetComponentsInChildren<SpriteRenderer>(true).Length,Is.EqualTo(1));
             Assert.That(standing.GetComponentsInChildren<SpriteRenderer>(true).Length,Is.EqualTo(1));
+            Assert.That(seated.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true),Is.Empty);
+            Assert.That(standing.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true),Is.Empty);
+            Assert.That(driver.sortingOrder,Is.EqualTo(6));Assert.That(full.sortingOrder,Is.EqualTo(6));
             Capture("M13WardrobeDefault");Assert.That(a.SelectLook(1),Is.False,"Unowned clothing must be purchased at roadside shop");
             a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
             for(int i=0;i<1600&&!a.ShopNearby;i++)a.Advance(.02f);
@@ -663,6 +666,11 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.LookChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");Capture("M13Wardrobe3");
             Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);Capture("M14WardrobeMixed");
             double stopped=a.Distance;a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Distance,Is.EqualTo(stopped));Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13WardrobeRide");
+            // Repeated activation transitions must render without a native sorting assertion.
+            for(int pass=0;pass<2;pass++){
+                a.Enter(FleetAdventure.Stage.Shop);Assert.That(a.StandingWardrobeVisible,Is.True);cam.Render();
+                a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Distance,Is.EqualTo(stopped));Assert.That(a.DriverOutfitMatches,Is.True);cam.Render();
+            }
             a.ReturnToGarage();if(a.Mode==FleetAdventure.Stage.Wash)a.OpenWorkshop();
             string purchased=a.CaptureCustomization();int remaining=a.Coins;
             a.Enter(FleetAdventure.Stage.Select);Assert.That(a.RestoreCustomization(purchased),Is.True);
@@ -672,7 +680,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();
             for(int car=0;car<a.Fleet.Count;car++){
                 Assert.That(a.SelectVehicle(car),Is.True);a.OpenWardrobe();
-                for(int character=0;character<2;character++){Assert.That(a.ChooseCharacter(character),Is.True);Assert.That(a.SelectLook(0),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);}
+                for(int character=0;character<2;character++){Assert.That(a.ChooseCharacter(character),Is.True);Assert.That(a.SelectLook(0),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);if(character==0){for(int look=1;look<3;look++){Assert.That(a.SelectLook(look),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);}}}
                 a.Next();
             }
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}

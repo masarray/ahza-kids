@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Rendering;
 namespace AhzaKids
 {
     // One registered look ID owns both complete poses. No clothing or accessory
@@ -41,9 +40,9 @@ namespace AhzaKids
         FleetDriverMotion(Transform parent,FleetLookArt art)
         {
             this.art=art;var g=new GameObject("Pengemudi / rig");root=g.transform;root.SetParent(parent,false);
-            g.AddComponent<SortingGroup>().sortingOrder=6;
+            // A complete look is one renderer: no native sorting-group registration to recycle on stage changes.
             var body=new GameObject("Complete driving look");body.transform.SetParent(root,false);
-            actor=body.AddComponent<SpriteRenderer>();actor.sprite=art.Driving(0,0);
+            actor=body.AddComponent<SpriteRenderer>();actor.sortingOrder=6;actor.sprite=art.Driving(0,0);
         }
         public void Fit(Vector3 position,float width){root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);Reset();}
         public void SetCabinSteering(bool baked){} // Vehicle art exclusively owns its steering wheel.
