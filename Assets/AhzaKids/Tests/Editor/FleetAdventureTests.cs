@@ -91,7 +91,7 @@ public sealed partial class BrightPlayAdmissionTests
             // Real touch path: discover the reachable fire, stop and extinguish once.
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);
             a.SetRunning(true);
-            for(int i=0;i<300&&a.RegionDistanceTravelled<6;i++)a.Advance(.02f);
+            for(int i=0;i<300&&a.RegionDistanceTravelled<3.5f;i++)a.Advance(.02f);
             a.SetRunning(false);for(int i=0;i<120;i++)a.Advance(.02f);
             Assert.That(a.FireEncounterVisible,Is.True);
             var flame=a.transform.Find("Driving World/Roadside fire").GetComponent<SpriteRenderer>();

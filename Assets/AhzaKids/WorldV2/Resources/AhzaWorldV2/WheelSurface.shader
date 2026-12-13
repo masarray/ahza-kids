@@ -33,8 +33,8 @@ Shader "AhzaKids/WheelSurface" {
                  +.17*cos(dirtUV.x*47-dirtUV.y*37+sin(dirtUV.x*29))
                  +.09*sin(dirtUV.x*113+dirtUV.y*83);
  float load=saturate(_WheelDirt/1.45);
- float coverage=smoothstep(.66-load*.92,.82-load*.92,patch);
- float grime=saturate(coverage*load*(.74+.36*edge))*step(.00001,load);
+ float coverage=smoothstep(.78-load*.64,.85-load*.64,patch);
+ float grime=saturate(coverage*(.45+.40*load)*(.82+.18*edge))*smoothstep(0,.075,load);
  // Same RGB bounds as BrightPlayPaint road-wear seed and snow tint.
  float3 mud=lerp(float3(70,39,22),float3(132,80,52),saturate(patch))/255;
  float3 snow=float3(224+mud.r*255/8,234+mud.g*255/8,252)/255;

@@ -1381,7 +1381,8 @@ namespace AhzaKids
                 if(driver.React()){CharacterTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_DRIVER_TOUCH",this);}return true;
             }
             if(Mode==Stage.Ride){
-                if(FireInReach&&fireFlame.bounds.Contains(p)&&!fleet.Body.bounds.Contains(p)){
+                if(FireInReach&&((fireFlame.bounds.Contains(p)&&!fleet.Body.bounds.Contains(p))||
+                    (gardenHintPlate.enabled&&gardenHintPlate.bounds.Contains(p)))){
                     if(speed<=.35f&&!Airborne&&gasInput<=.1f&&treeWater.Begin(-1,scenery.BindingVersion,fireFlame.transform)){
                         feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_FIRE_WATER_START",this);
                     }
