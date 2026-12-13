@@ -11,8 +11,8 @@ for a in m["assets"]:
         assert im.size==(512,512) and im.mode=="RGBA",p
         alpha=im.getchannel("A")
         if a["key"]=="adaptive-foreground":
-            assert alpha.getpixel((0,0))==0 and alpha.getpixel((256,256))>=250,p
+            assert alpha.getpixel((0,0))==0 and alpha.getpixel((256,256))==255,p
         else:
-            assert alpha.getpixel((256,256))>=250,p
+            assert alpha.getextrema()==(255,255),p
     assert "guid: "+a["guid"] in p.with_suffix(".png.meta").read_text(),p
-print("Launcher icon: three exact registered PNG assets PASS")
+print("Launcher icon: three registered normalized PNG assets PASS")

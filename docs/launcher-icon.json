@@ -8,23 +8,29 @@
     {
       "key": "launcher",
       "node": "130:7116",
-      "sha": "dd7eea155893e2ecffc6f87e33622b38286e599c",
+      "sha": "21a28671bda21d76e27fa286415af00b7e10f5b1",
       "path": "Assets/AhzaKids/Branding/launcher.png",
-      "guid": "ac1c0000dd7eea155893e2ecffc6f87e"
+      "guid": "ac1c0000dd7eea155893e2ecffc6f87e",
+      "figmaExportSha": "dd7eea155893e2ecffc6f87e33622b38286e599c",
+      "alphaNormalization": "opaque 255; RGB unchanged"
     },
     {
       "key": "adaptive-background",
       "node": "131:7116",
-      "sha": "bb8be77f6ef864f65d28dccd4b983fdcc590276d",
+      "sha": "328f9a380a7224c0b1b17aa49fddceb6b72a4184",
       "path": "Assets/AhzaKids/Branding/adaptive-background.png",
-      "guid": "ac1c0001bb8be77f6ef864f65d28dccd"
+      "guid": "ac1c0001bb8be77f6ef864f65d28dccd",
+      "figmaExportSha": "bb8be77f6ef864f65d28dccd4b983fdcc590276d",
+      "alphaNormalization": "opaque 255; RGB unchanged"
     },
     {
       "key": "adaptive-foreground",
       "node": "131:7121",
-      "sha": "c966cddff46c24a6ef46699e2f382553da12b551",
+      "sha": "fb5aba9beeb6a406b60dd926d0d0a6af62707b4b",
       "path": "Assets/AhzaKids/Branding/adaptive-foreground.png",
-      "guid": "ac1c0002c966cddff46c24a6ef46699e"
+      "guid": "ac1c0002c966cddff46c24a6ef46699e",
+      "figmaExportSha": "c966cddff46c24a6ef46699e2f382553da12b551",
+      "alphaNormalization": "min(255, round(a * 255 / 247))"
     }
   ]
 }
