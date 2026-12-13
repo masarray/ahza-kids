@@ -5,6 +5,22 @@ using UnityEngine.SceneManagement;
 using System.IO;
 public sealed partial class BrightPlayAdmissionTests
 {
+    [Test] public void FleetMusicRotatesAllDistinctMastersAndSkipsUnavailable()
+    {
+        var type=typeof(FleetAdventure).Assembly.GetType("AhzaKids.FleetAudio",true);
+        var next=type.GetMethod("NextTrack",System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static);
+        var end=type.GetMethod("NearEnd",System.Reflection.BindingFlags.Public|System.Reflection.BindingFlags.Static);
+        int Step(int index,int mask)=>(int)next.Invoke(null,new object[]{index,mask});
+        for(int start=0;start<5;start++){
+            int current=start,seen=0;
+            for(int i=0;i<5;i++){Assert.That(seen&(1<<current),Is.Zero);seen|=1<<current;current=Step(current,31);}
+            Assert.That(seen,Is.EqualTo(31));Assert.That(current,Is.EqualTo(start));
+        }
+        Assert.That(Step(0,0b10101),Is.EqualTo(2));Assert.That(Step(4,0b10101),Is.EqualTo(0));
+        Assert.That(Step(2,4),Is.EqualTo(2));Assert.That(Step(2,0),Is.EqualTo(-1));
+        bool Near(int position)=>(bool)end.Invoke(null,new object[]{position,48000,48000});
+        Assert.That(Near(0),Is.False);Assert.That(Near(30000),Is.True);
+    }
     [Test] public void FleetStartupVisibilityAndPointerNavigation()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
