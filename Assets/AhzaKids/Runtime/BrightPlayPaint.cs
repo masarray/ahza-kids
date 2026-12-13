@@ -90,7 +90,7 @@ namespace AhzaKids
             for(int y=0;y<height;y++)for(int x=0;x<width;x++){
                 int i=y*width+x;byte ma=mask[i].a;if(ma<128)continue;
                 float u=x/(float)width,v=y/(float)height,p=0;if(v>maxYFraction)continue;
-                if(roadWear){int gx=x/34,gy=y/29;uint h=unchecked((uint)(gx*374761393+gy*668265263));h=unchecked((h^(h>>13))*1274126177u);float sx=7+(h&15),sy=6+((h>>4)&15);float dx=x%34-sx,dy=y%29-sy;float rx=3+((h>>8)&7),ry=2+((h>>11)&5);float q=dx*dx/(rx*rx)+dy*dy/(ry*ry);float density=1-Mathf.SmoothStep(.25f,1,v);if(q>=1||((h>>16)&255)>density*235)continue;byte a=(byte)Mathf.Min(ma,Mathf.RoundToInt((115+((h>>24)&95))*Mathf.Clamp01((1-q)*3)));if(a==0)continue;dirtSeed[i]=new Color32((byte)(126+(h&15)),(byte)(79+((h>>5)&15)),(byte)(45+((h>>9)&15)),a);dirtSeedCount++;dirtSeedAlpha+=a;continue;}
+                if(roadWear){int gx=x/34,gy=y/29;uint h=unchecked((uint)(gx*374761393+gy*668265263));h=unchecked((h^(h>>13))*1274126177u);float sx=7+(h&15),sy=6+((h>>4)&15);float dx=x%34-sx,dy=y%29-sy;float rx=3+((h>>8)&7),ry=2+((h>>11)&5);float q=dx*dx/(rx*rx)+dy*dy/(ry*ry);float lower=1-Mathf.SmoothStep(.18f,.82f,v);float veil=lower*(.48f+.10f*Mathf.Sin(u*31+v*19)+.07f*Mathf.Cos(u*79-v*43));float blot=lower*Mathf.Clamp01((1-q)*2.2f);byte a=(byte)Mathf.Min(ma,Mathf.RoundToInt(255*Mathf.Clamp01(veil+.48f*blot)));if(a==0)continue;dirtSeed[i]=new Color32((byte)(126+(h&15)),(byte)(79+((h>>5)&15)),(byte)(45+((h>>9)&15)),a);dirtSeedCount++;dirtSeedAlpha+=a;continue;}
                 for(int k=0;k<7;k++){
                     float dx=(u-cx[k])*invX[k],dy=(v-cy[k])*invY[k],r=dx*dx+dy*dy;
                     // Even the maximum edge perturbation cannot reach this pixel.
@@ -119,7 +119,7 @@ namespace AhzaKids
             for(int i=0;i<pixels.Length;i++){
                 var seed=dirtSeed[i];var old=pixels[i];if(old.a>=seed.a)continue;
                 int cell=(i%width)/34+((i/width)/29)*31;if((cell+dirtEvents)% (splash?3:5)!=0&&old.a==0)continue;
-                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.22f)):Mathf.Max(1,Mathf.RoundToInt(seed.a*.075f));
+                int increment=splash?Mathf.Max(1,Mathf.RoundToInt(seed.a*.34f)):Mathf.Max(1,Mathf.RoundToInt(seed.a*.13f));
                 byte alpha=(byte)Mathf.Min(seed.a,old.a+increment);
                 if(old.a==0)Count++;
                 dirtAlpha+=alpha-old.a;seed.a=alpha;pixels[i]=seed;changed=true;

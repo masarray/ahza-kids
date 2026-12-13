@@ -18,7 +18,9 @@ namespace AhzaKids
         Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
-        Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f;
+        Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f,wheelDirt;
+        public float WheelDirt=>wheelDirt;
+        public void SetWheelDirt(float load){float next=Mathf.Clamp01(load*2.6f);if(Mathf.Abs(next-wheelDirt)<.0001f)return;wheelDirt=next;ApplyWheelSurface();}
         public bool WheelMaterialSeparated=>wheelMaterial&&rear.sharedMaterial==wheelMaterial&&front.sharedMaterial==wheelMaterial;
         public string WheelStyleId=>rear&&rear.sprite?rear.sprite.name:"";
         public bool WheelShineStationary=>rearShine&&frontShine&&rearShine.enabled&&frontShine.enabled&&rearShine.transform.localRotation==Quaternion.identity&&frontShine.transform.localRotation==Quaternion.identity&&rearShine.transform.localPosition==rear.transform.localPosition&&frontShine.transform.localPosition==front.transform.localPosition;
@@ -151,7 +153,7 @@ namespace AhzaKids
             if(index<0)return;var a=assets[index];color.a=255;a.coat=color;a.painted=true;body.sprite=a.mask;body.color=color;
         }
         public void ClearPaint(){if(index<0)return;var a=assets[index];a.painted=false;body.sprite=a.body;body.color=Color.white;}
-        void ApplyWheelSurface(){if(wheelProps==null)return;wheelProps.Clear();wheelProps.SetFloat("_WheelAngle",wheelDegrees*Mathf.Deg2Rad);wheelProps.SetFloat("_RimRadius",rimRadius);rear.SetPropertyBlock(wheelProps);front.SetPropertyBlock(wheelProps);}
+        void ApplyWheelSurface(){if(wheelProps==null)return;wheelProps.Clear();wheelProps.SetFloat("_WheelAngle",wheelDegrees*Mathf.Deg2Rad);wheelProps.SetFloat("_RimRadius",rimRadius);wheelProps.SetFloat("_WheelDirt",wheelDirt);rear.SetPropertyBlock(wheelProps);front.SetPropertyBlock(wheelProps);}
         void OnDestroy(){BrightPlayPaint.Release(wheelMaterial);}
         public void SetWheelAngle(float degrees)
         {

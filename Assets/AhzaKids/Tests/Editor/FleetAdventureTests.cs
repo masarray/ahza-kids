@@ -124,7 +124,7 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Capture("M9Destinations");Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(1));Capture("M9City");
             a.SetPedals(1,0);float oldAngle=a.Fleet.FrontWheel.localRotation.eulerAngles.z;for(int i=0;i<20;i++)a.Advance(.05f);
-            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.25f));Assert.That(a.EngineGear,Is.GreaterThanOrEqualTo(2));Assert.That(a.RoadObstacleVariants,Is.EqualTo(8));Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
+            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.25f));Assert.That(a.EngineGear,Is.GreaterThanOrEqualTo(2));Assert.That(a.RoadObstacleVariants,Is.EqualTo(8));Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverSteeringRegistered,Is.True);Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.GreaterThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
             float launchVolume=a.EngineVolume;for(int i=0;i<80;i++)a.Advance(.05f);Assert.That(a.EngineGear,Is.EqualTo(4));Assert.That(a.EngineVolume,Is.LessThan(launchVolume));a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
             a.SetPedals(0,0);float coast=a.Speed;a.Advance(.1f);Assert.That(a.Speed,Is.LessThan(coast));Assert.That(a.Speed,Is.GreaterThan(0));
             a.SetPedals(1,1);int minGear=a.EngineGear;bool downshift=false;for(int i=0;i<30;i++){a.Advance(.05f);downshift|=a.EngineGear>0&&a.EngineGear<minGear;minGear=Mathf.Min(minGear,a.EngineGear);}Assert.That(downshift,Is.True);Assert.That(a.Speed,Is.Zero);Assert.That(a.EngineGear,Is.Zero);Assert.That(a.BrakeLightAlpha,Is.GreaterThan(.85f));Capture("FIELD146Brake");Assert.That(a.MusicTargetGain,Is.EqualTo(.68f));Assert.That(a.BrakeSmokeEvents,Is.GreaterThan(0));a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);for(int i=0;i<5;i++)a.Advance(.05f);Assert.That(a.BrakeLightAlpha,Is.LessThan(.01f));
@@ -171,14 +171,14 @@ public sealed partial class BrightPlayAdmissionTests
             a.SetPedals(1,0);for(int j=0;j<32;j++)a.Advance(.05f);
             Assert.That(a.MudHits,Is.Zero);float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0));
             for(int j=0;j<180;j++)a.Advance(.05f);
-            Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));float dirty=a.DirtLoad;
+            Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));Assert.That(a.Fleet.WheelDirt,Is.GreaterThan(0));float dirty=a.DirtLoad;
             Assert.That(a.MudIntegrity,Is.True);Capture("M92DirtyRide");
             a.ReturnToGarage();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Assert.That(a.DirtLoad,Is.EqualTo(dirty));
             Assert.That(a.Speed+a.GasInput+a.BrakeInput,Is.Zero);
             a.OpenWorkshop();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));Assert.That(a.DirtLoad,Is.EqualTo(dirty));
             a.Paint(5);coat=(Color32)a.Fleet.Body.color;a.OpenWash();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Wash));Capture("M92DirtyWash");
             for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var p=a.WashPixel(x,y);a.Scrub(p,p);}
-            Assert.That(a.Dirty,Is.False);Assert.That(a.DirtLoad,Is.Zero);Assert.That(a.MudIntegrity,Is.True);
+            Assert.That(a.Dirty,Is.False);Assert.That(a.DirtLoad,Is.Zero);Assert.That(a.Fleet.WheelDirt,Is.Zero);Assert.That(a.MudIntegrity,Is.True);
             for(int j=0;j<10;j++)a.Advance(.05f);Capture("M92CleanWash");
             Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(2));Assert.That(a.UpgradeChoice,Is.Zero);
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));
@@ -201,7 +201,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.SelectedWashTool,Is.EqualTo(FleetAdventure.WashTool.Sponge));Assert.That(a.WashAudioClips,Is.EqualTo(3));float unwashed=a.DirtLoad;a.SetWashTool(FleetAdventure.WashTool.Rinse);for(int y=0;y<400;y+=20)for(int x=0;x<900;x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}Assert.That(a.Dirty,Is.True);Assert.That(a.DirtLoad,Is.LessThan(unwashed).And.GreaterThan(0));Assert.That(a.WashCompletions,Is.Zero);a.SetWashTool(FleetAdventure.WashTool.Sponge);
             for(int y=60;y<220;y+=40)for(int x=180;x<720;x+=35){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
             a.WashStroke(a.Fleet.RearWheel.position,a.Fleet.RearWheel.position);Assert.That(a.WheelFoamPixels,Is.GreaterThan(0));a.Advance(.05f);Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.FoamIntegrity&&a.NaturalFoamMaterial,Is.True);
-            Assert.That(a.WashParticles,Is.InRange(1,36));Assert.That(a.WashAudioEvents,Is.GreaterThan(0));Capture("M93Soap");
+            Assert.That(a.WashParticles,Is.InRange(1,36));Assert.That(a.WashAudioEvents,Is.GreaterThan(0));Assert.That(a.SpongeScrubActive,Is.True);Capture("M93Soap");
             for(int y=0;y<400;y+=20)for(int x=0;x<900;x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}Assert.That(a.Dirty,Is.True);
             int before=a.FoamPixels;Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.True);
             bool hit=false;for(int y=60;y<220&&!hit;y+=20)for(int x=180;x<720&&!hit;x+=20){var p=a.WashPixel(x,y);hit=a.WashStroke(p,p);}
@@ -260,7 +260,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.SetPedals(0,1);
             for(int i=0;i<150;i++)a.Advance(.02f);
             Assert.That(a.Speed,Is.Zero);
-            Assert.That(a.Airborne,Is.False,"Gravity must resolve flight even when horizontal speed is zero");
+            Assert.That(a.Airborne,Is.False,"Gravity must resolve flight even when horizontal speed is zero");Assert.That(a.LandingImpactEvents,Is.GreaterThan(0));Assert.That(a.LastLandingStrength,Is.GreaterThan(0));
             float stable=a.JumpHeight;
             for(int i=0;i<50;i++)a.Advance(.02f);
             Assert.That(a.JumpHeight,Is.EqualTo(stable).Within(.01f),"Only physical terrain support may remain");
