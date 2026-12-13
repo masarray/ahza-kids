@@ -251,7 +251,7 @@ public sealed partial class BrightPlayAdmissionTests
                 if(!captured&&a.JumpHeight>.55f){Capture("M94Ramp");captured=true;}}
             Assert.That(dip&&climb&&lag&&captured,Is.True);Assert.That(a.Jumps,Is.GreaterThan(0));
             a.SetPedals(0,1);for(int j=0;j<300;j++)a.Advance(.05f);
-            Assert.That(a.Speed,Is.Zero);Assert.That(a.NightAmount,Is.GreaterThan(.9f));Assert.That(a.PedalsVisible,Is.True);Capture("M94Night");
+            Assert.That(a.Speed,Is.Zero);Assert.That(a.NightAmount,Is.GreaterThan(.9f));Assert.That(a.PedalsVisible,Is.True);Assert.That(a.transform.Find("Driving World/Premium night sky").GetComponent<SpriteRenderer>().color.a,Is.GreaterThan(.8f));Capture("M94Night");
             a.Next();Assert.That(a.Dirty,Is.True);
             for(int y=0;y<400&&a.Dirty;y+=20)for(int x=0;x<900&&a.Dirty;x+=20){var q=a.WashPixel(x,y);a.Scrub(q,q);}
             Assert.That(a.Dirty,Is.False);for(int j=0;j<10;j++)a.Advance(.05f);Assert.That(a.CleanGlints,Is.GreaterThan(2));Capture("M94Shine");
@@ -341,8 +341,16 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             a.SetPedals(1,0);
             int[] route={1,0,3,2,4,5,6,1};
+            string[] premiumNames={"meadow","city","coast"};
             for(int k=0;k<route.Length-1;k++){
-                Assert.That(a.ActiveRegion,Is.EqualTo(route[k]));if(route[k]>=4){a.Advance(.05f);Assert.That(a.WeatherParticleCount,Is.EqualTo(route[k]==6?0:32));Capture("M144Climate"+route[k]);}
+                Assert.That(a.ActiveRegion,Is.EqualTo(route[k]));
+                if(route[k]<3){var world=a.transform.Find("Driving World");
+                    for(int layer=0;layer<3;layer++){
+                        string expected=layer==2?"premium-road":"premium-"+premiumNames[route[k]]+(layer==0?"-far":"-middle");
+                        var sa=world.Find("Strip "+layer+" A").GetComponent<SpriteRenderer>();var sb=world.Find("Strip "+layer+" B").GetComponent<SpriteRenderer>();
+                        Assert.That(sa.sprite.name,Is.EqualTo(expected));Assert.That(sb.sprite,Is.SameAs(sa.sprite));Assert.That(sa.sprite.rect.size,Is.EqualTo(new Vector2(1600,900)));
+                    }Capture("PremiumWorld"+route[k]);
+                }if(route[k]>=4){a.Advance(.05f);Assert.That(a.WeatherParticleCount,Is.EqualTo(route[k]==6?0:32));Capture("M144Climate"+route[k]);}
                 bool mid=false;
                 for(int i=0;i<400&&a.ActiveRegion==route[k];i++){
                     double before=a.Distance;a.Advance(.1f);

@@ -15,3 +15,7 @@ Use bounded texture memory (ASTC where supported, ETC2 fallback), preserve origi
 Benchmarks: https://play.google.com/store/apps/details?id=com.amayasoft.cars.kids.toddlers.garage.game ; https://sagomini.com/apps/road-trip/ ; https://www.unicef.org/childrightsandbusiness/workstreams/responsible-technology/online-gaming/ritec-design-toolbox ; https://unity.com/how-to/project-configuration-and-assets
 
 Run: python Tools/check_premium_raster.py. Native Unity and physical Android qualification are pending. This branch does not modify native workflow triggers or the active PR.
+
+
+## Registered runtime V1 (FIELD 0.15.0 candidate)
+Figma 123:7098, version 2432234482708392923: six registered 1600×900 panorama PNGs, one road material, one independently moving tree crop. All six panorama exports passed exact pixel-edge threshold (0 rows >20). `docs/premium-runtime-v1.json` records derived export blob identity. Runtime prefers registered tiles for Desa/Kota/Pantai, preserves existing road contact and parallax pool, uses ETC2 Android texture overrides. Legacy mountain/snow/rain/desert unchanged; old coast moving palms retained because new palm failed alpha qualification. Internal overlap transitions can still show color or object ghosting; edge equality does not establish aesthetic seamlessness. Native capture, APK runtime and physical visual acceptance remain pending. No change to canonical gameplay branch or main.

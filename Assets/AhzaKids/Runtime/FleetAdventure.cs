@@ -125,7 +125,7 @@ namespace AhzaKids
         public float RegionDistanceTravelled=>regionDistance;
         public int RouteRegionCount=>RouteOrder.Length;
         public const float PedalCompression=.18f,PedalTopNarrowing=.14f;
-        Material pedalMaterial,farDepthMaterial,middleDepthMaterial;
+        Material pedalMaterial,farDepthMaterial,middleDepthMaterial,premiumNightMaterial;
         SpriteRenderer garageNavShadow;
         const int WeatherCapacity=64;
         readonly SpriteRenderer[] weather=new SpriteRenderer[WeatherCapacity];
@@ -183,7 +183,7 @@ namespace AhzaKids
         public float BrakeInput=>brakeInput;
         public float EnginePitch=>enginePitch;
         public int HornCount=>hornCount;
-        SpriteRenderer mud,ramp,daySky,nightSky,upgrade,spongeHeld,soapButton,rinseButton;
+        SpriteRenderer mud,ramp,daySky,nightSky,premiumNightSky,upgrade,spongeHeld,soapButton,rinseButton;
         SpriteRenderer[] worldLighting;
         FleetCleanShine shine;
         float rideClock,nightAmount,rearTravel,frontTravel,bodyTravel,bodyVelocity,pitch,pitchVelocity;
@@ -267,6 +267,11 @@ namespace AhzaKids
         {view=c;garageBackground=bg;platform=stage;home=back;next=forward;paintIcons=colors;wheelStyles=wheels;decals=stickers;upgrades=extras;}
         static Sprite Art(string key)=>Resources.Load<Sprite>("AhzaWorld/"+key);
         static Sprite NewArt(string key)=>Resources.Load<Sprite>("AhzaWorldV2/"+key);
+        static Sprite PremiumTile(string key,string fallback,bool legacy=false)
+        {
+            var s=NewArt(key);return s&&s.rect.size==new Vector2(1600,900)&&Mathf.Approximately(s.pixelsPerUnit,100)?s:(legacy?Art(fallback):NewArt(fallback));
+        }
+        bool PremiumFar(int world)=>worlds[world][0].name.StartsWith("premium-",StringComparison.Ordinal);
         static bool Valid(Sprite[] a,int n){if(a==null||a.Length!=n)return false;foreach(var x in a)if(!x)return false;return true;}
         static void Fit(SpriteRenderer sr,float width){sr.transform.localScale=Vector3.one*(width/Mathf.Max(.01f,sr.sprite.bounds.size.x));}
         SpriteRenderer Layer(Transform parent,string name,Sprite art,int order,Vector3 pos,float width)
@@ -294,12 +299,12 @@ namespace AhzaKids
             var extraStickers=new[]{NewArt("sticker-studio-star"),NewArt("sticker-studio-cloud"),NewArt("sticker-studio-bolt-coral"),NewArt("sticker-studio-rainbow-pastel")};
             if(!Valid(extraStickers,4))return false;
             var expandedStickers=new Sprite[decals.Length+extraStickers.Length];Array.Copy(decals,expandedStickers,decals.Length);Array.Copy(extraStickers,0,expandedStickers,decals.Length,extraStickers.Length);decals=expandedStickers;
-            var sky=Art("sky");var far=Art("far");var middle=NewArt("meadow-base");var road=Art("road");var mudArt=Art("mud");var rampArt=Art("ramp");var go=NewArt("joy-alloy-gas-open-base");var stop=NewArt("joy-alloy-brake-open-base");var gasPad=NewArt("alloy-gas-face");var brakePad=NewArt("alloy-brake-face");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=NewArt("horn-centered");var centeredHome=NewArt("home-centered");
+            var sky=Art("sky");var far=PremiumTile("premium-meadow-far","far",true);var middle=PremiumTile("premium-meadow-middle","meadow-base");var road=PremiumTile("premium-road","road",true);var legacyRoad=Art("road");var mudArt=Art("mud");var rampArt=Art("ramp");var go=NewArt("joy-alloy-gas-open-base");var stop=NewArt("joy-alloy-brake-open-base");var gasPad=NewArt("alloy-gas-face");var brakePad=NewArt("alloy-brake-face");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=NewArt("horn-centered");var centeredHome=NewArt("home-centered");
             foreach(var s in new[]{sky,far,middle,road,mudArt,rampArt,go,stop,gasPad,brakePad,beep,pothole,night,centeredHome})if(!s)return false;
             var holeArt=new[]{pothole,NewArt("drive-pothole-ragged"),NewArt("drive-pothole-long")};var mudArts=new[]{mudArt,NewArt("drive-mud-splash"),NewArt("drive-mud-stream")};if(!Valid(holeArt,3)||!Valid(mudArts,3))return false;
             view.orthographic=true;view.orthographicSize=4.5f;view.aspect=16f/9;view.transform.position=new Vector3(0,0,-10);
             outdoor=Group("Driving World");garage=Group("Fleet Garage");map=Group("Choose destination");
-            worlds=new[]{new[]{far,middle,road},new[]{NewArt("city-far"),NewArt("city-middle"),road},new[]{NewArt("coast-far"),NewArt("coast-base"),road},new[]{NewArt("mountain-far"),NewArt("mountain-middle"),road},new[]{NewArt("snow-far"),NewArt("snow-middle"),NewArt("snow-road")},new[]{NewArt("rain-far"),NewArt("rain-middle"),NewArt("rain-road")},new[]{NewArt("desert-far"),NewArt("desert-middle"),NewArt("desert-road")}};
+            worlds=new[]{new[]{far,middle,road},new[]{PremiumTile("premium-city-far","city-far"),PremiumTile("premium-city-middle","city-middle"),road},new[]{PremiumTile("premium-coast-far","coast-far"),PremiumTile("premium-coast-middle","coast-base"),road},new[]{NewArt("mountain-far"),NewArt("mountain-middle"),legacyRoad},new[]{NewArt("snow-far"),NewArt("snow-middle"),NewArt("snow-road")},new[]{NewArt("rain-far"),NewArt("rain-middle"),NewArt("rain-road")},new[]{NewArt("desert-far"),NewArt("desert-middle"),NewArt("desert-road")}};
             foreach(var w in worlds)foreach(var s in w)if(!s)return false;
             var choices=new[]{NewArt("joy-choose-meadow"),NewArt("joy-choose-city"),NewArt("joy-choose-coast"),NewArt("joy-choose-mountain"),NewArt("joy-choose-snow"),NewArt("joy-choose-rain"),NewArt("joy-choose-desert")};foreach(var s in choices)if(!s)return false;destinationCards=choices;
             var heading=NewArt("joy-destination-heading");if(!heading)return false;
@@ -307,6 +312,7 @@ namespace AhzaKids
             Layer(map,"Destination heading",heading,300,new Vector3(0,2.67f,0),8.5f);
             daySky=Layer(outdoor,"Sky",sky,-100,Vector3.zero,Tile);
             nightSky=Layer(outdoor,"Langit malam",night,-99,Vector3.zero,Tile);nightSky.color=new Color(1,1,1,0);
+            premiumNightSky=Layer(outdoor,"Premium night sky",night,-87,Vector3.zero,Tile);premiumNightSky.enabled=false;
             var tiles=new[]{far,middle,road};var rates=new[]{.18f,.50f,1f};
             for(int i=0;i<3;i++){
                 int order=-90+i*10;
@@ -718,6 +724,7 @@ namespace AhzaKids
             var shader=Resources.Load<Shader>("AhzaWorldV2/SceneryDepth");if(!shader||!shader.isSupported)return;
             farDepthMaterial=new Material(shader){name="Far scenery optical softness"};farDepthMaterial.SetFloat("_Radius",4.5f);
             middleDepthMaterial=new Material(shader){name="Middle scenery optical softness"};middleDepthMaterial.SetFloat("_Radius",1.35f);
+            premiumNightMaterial=new Material(shader){name="Premium sky-only night blend"};premiumNightMaterial.SetFloat("_Radius",0);premiumNightMaterial.SetFloat("_SkyOverlay",1);premiumNightSky.sharedMaterial=premiumNightMaterial;
             strips[0].a.sharedMaterial=strips[0].b.sharedMaterial=incomingStrips[0].a.sharedMaterial=incomingStrips[0].b.sharedMaterial=farDepthMaterial;
             strips[1].a.sharedMaterial=strips[1].b.sharedMaterial=incomingStrips[1].a.sharedMaterial=incomingStrips[1].b.sharedMaterial=middleDepthMaterial;
         }
@@ -755,7 +762,14 @@ namespace AhzaKids
             foreach(var sr in worldLighting)if(sr!=daySky&&sr!=nightSky)sr.color=tone;
             Color outgoing=tone,incoming=tone;outgoing.a=1-routeBlend;incoming.a=routeBlend;
             daySky.color=Color.Lerp(ClimateSky(ActiveRegion),ClimateSky(IncomingRegion),routeBlend);
-            for(int i=0;i<2;i++){TintStrip(strips[i],outgoing);TintStrip(incomingStrips[i],incoming);}
+            // An opaque far plate must remain opaque beneath a second opaque plate during source-over crossfade.
+            bool fromPremium=PremiumFar(ActiveRegion),toPremium=PremiumFar(IncomingRegion);
+            Color farOutgoing=outgoing;if(fromPremium&&toPremium)farOutgoing.a=1;
+            TintStrip(strips[0],farOutgoing);TintStrip(incomingStrips[0],incoming);
+            TintStrip(strips[1],outgoing);TintStrip(incomingStrips[1],incoming);
+            float premiumCoverage=Mathf.Lerp(fromPremium?1f:0f,toPremium?1f:0f,routeBlend);
+            premiumNightSky.enabled=premiumNightMaterial&&premiumCoverage*nightAmount>.001f;
+            premiumNightSky.color=new Color(1,1,1,premiumCoverage*nightAmount);
             TintStrip(strips[2],tone);TintStrip(incomingStrips[2],incoming);
             scenery.SetTint(outgoing);incomingScenery.SetTint(incoming);
         }
@@ -1046,7 +1060,7 @@ namespace AhzaKids
         }
         void OnDestroy()
         {
-            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);
+            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
             foam?.Dispose();DisposeWheelFoam();washEffects?.Dispose();BrightPlayPaint.Release(impactClip);BrightPlayPaint.Release(landingClip);BrightPlayPaint.Release(skidClip);feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }

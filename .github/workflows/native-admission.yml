@@ -2,7 +2,7 @@ name: Ahza Native & Android FIELD
 on:
   workflow_dispatch:
   push:
-    branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1, bright-play-audio]
+    branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1, bright-play-audio, 'art/premium-raster-v1']
     paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_world_assets.py', 'Tools/check_m9_assets.py', 'Assets/AhzaKids/WorldV2/**', 'docs/M9-world-assets.json', 'docs/FIELD-*-assets.json', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'Tools/smoke_field_android.py', 'ProjectSettings/**']
 concurrency:
   group: ahza-unity-field-main
@@ -62,6 +62,7 @@ jobs:
           python Tools/check_fleet_assets.py
           python Tools/check_world_assets.py --native
           python Tools/check_m9_assets.py --native
+          if test -f docs/premium-runtime-v1.json; then python Tools/check_premium_runtime.py --native; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -70,7 +71,7 @@ jobs:
             unity-test-results/
             Qualification/out/
   android:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1' || github.ref == 'refs/heads/bright-play-audio'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1' || github.ref == 'refs/heads/bright-play-audio' || github.ref == 'refs/heads/art/premium-raster-v1'
     needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -102,8 +103,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.14.9
-          androidVersionCode: 30
+          version: 0.15.0
+          androidVersionCode: 31
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |

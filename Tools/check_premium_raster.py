@@ -72,3 +72,7 @@ split("garage-tools", [0,142/768,294/768,442/768,615/768,1], [0,1],
       ["wrench","sponge","spray-gun","alloy-wheel","star"])
 (out / "seams.json").write_text(json.dumps(seams, indent=2)+"\n")
 print("Premium raster: 10 registered masters; 11 transparent candidate sprites extracted; seam metrics reported (not admission).")
+
+if Path("docs/premium-runtime-v1.json").exists():
+    import runpy
+    runpy.run_path("Tools/check_premium_runtime.py",run_name="__main__")

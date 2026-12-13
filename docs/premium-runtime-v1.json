@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "figmaFile": "0tragGxvcEVEny6odT6Gml",
+  "figmaVersion": "2432234482708392923",
+  "provenance": "1600x900 isolated registered frame exports; full resolution derived from original raster masters. Tree is isolated cropped original prop.",
+  "assets": [
+    {
+      "name": "premium-meadow-far",
+      "node": "123:7099",
+      "width": 1600,
+      "height": 900,
+      "alpha": "opaque",
+      "sha": "73c879aca5b2e442ec5ca4f36a4cb61800d247e3",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-meadow-far.png"
+    },
+    {
+      "name": "premium-meadow-middle",
+      "node": "123:7104",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "d982289b43e3695a6bbaa873304630057855b88d",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-meadow-middle.png"
+    },
+    {
+      "name": "premium-city-far",
+      "node": "123:7111",
+      "width": 1600,
+      "height": 900,
+      "alpha": "opaque",
+      "sha": "2e24c9dee001c3486c59c9e558cfb2e3750c255d",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-city-far.png"
+    },
+    {
+      "name": "premium-city-middle",
+      "node": "123:7116",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "752c6d0f9e7c25849de5a8043da7f2cdab9f980d",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-city-middle.png"
+    },
+    {
+      "name": "premium-coast-far",
+      "node": "123:7123",
+      "width": 1600,
+      "height": 900,
+      "alpha": "opaque",
+      "sha": "b77f17b1018e5e26c785940f6a7f0927f68ba3f8",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-coast-far.png"
+    },
+    {
+      "name": "premium-coast-middle",
+      "node": "123:7128",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "9a525a4c75367aa13b31485e3e58e787393eb022",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-coast-middle.png"
+    },
+    {
+      "name": "premium-road",
+      "node": "124:7104",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "b54035596f0f57988f5f8d516fb10a09afaa65ba",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-road.png"
+    },
+    {
+      "name": "premium-motion-tree",
+      "node": "124:7100",
+      "width": 520,
+      "height": 560,
+      "alpha": "alpha",
+      "sha": "62429d199ec971aa017c9eb3ccb7992855ae7d7b",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-motion-tree.png"
+    }
+  ]
+}
