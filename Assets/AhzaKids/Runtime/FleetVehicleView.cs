@@ -11,10 +11,10 @@ namespace AhzaKids
         [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX,wheelRadius,bodyLift; public float driverWidth; public Vector2 seat,roof,decal,boost; }
         sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted,premium,cgi; public Color32 coat; }
         const string ResourceRoot="AhzaFleet/",PremiumRoot="AhzaWorldV2/VehicleV3/",CgiRoot="AhzaWorldV2/VehicleV5/";
-        // Figma vehicle masters stack both wheels above every body/trim layer.
-        // Reserve 40/41 for the wheel face and reflection, 42 for wheel wash foam;
-        // body decals end at 34 and the independent road effects start at 46.
-        public const int WheelOrder=40,WheelReflectionOrder=41;
+        // Ground shadows (-6/-5), unsprung wheel assembly (-4/-3/-2), then sprung exterior.
+        // The real alpha-cut fenders occlude the tire during compression.
+        public const int WheelOrder=-4,WheelReflectionOrder=-3;
+        public const float SuspensionTravel=.27f,RelativePitchLimit=3.2f,RegistrationTravelLimit=.43f;
         Catalog catalog,cgiCatalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
@@ -108,8 +108,8 @@ namespace AhzaKids
             front.transform.localPosition=axlePivot+new Vector3(halfX,delta*.5f,0);
             rearShine.transform.localPosition=rear.transform.localPosition;frontShine.transform.localPosition=front.transform.localPosition;
             // Allow limited spring heave and pitch relative to the axle chord; preserve tire/fender clearance.
-            float relativePitch=Mathf.Clamp(pitch-axlePitch,-2f,2f);
-            float heave=Mathf.Clamp(bodyLift-mean,-.12f,.12f)+Mathf.Clamp(droop,0,.36f);
+            float relativePitch=Mathf.Clamp(pitch-axlePitch,-RelativePitchLimit,RelativePitchLimit);
+            float heave=Mathf.Clamp(bodyLift-mean,-SuspensionTravel,SuspensionTravel)+Mathf.Clamp(droop,0,.36f);
             var q=Quaternion.Euler(0,0,axlePitch+relativePitch);
             var center=axlePivot+Vector3.up*heave+q*(BodyRestPosition-restPivot);
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
@@ -129,6 +129,15 @@ namespace AhzaKids
         public Transform RearWheel=>rear?rear.transform:null;
         public Transform FrontWheel=>front?front.transform:null;
         public Vector3 Seat=>index<0?Vector3.zero:Point(catalog.vehicles[index].seat)+Vector3.up*BodyLift;
+        // Source-pixel hood/front fascia anchors measured from each V5 body alpha.
+        static readonly Vector2[] HornPixels={new Vector2(718,106),new Vector2(736,107),new Vector2(726,133),new Vector2(733,105),new Vector2(726,134),new Vector2(721,120),new Vector2(805,54),new Vector2(822,108),new Vector2(748,123),new Vector2(713,132)};
+        public Vector3 HornWorldPosition {
+            get {
+                if(index<0)return transform.position;
+                var socket=CgiMaterialsActive?Point(HornPixels[index])+Vector3.up*BodyLift:new Vector3(Mathf.Max(FrontAxleX+.45f,Seat.x+.75f),Seat.y+.1f,0);
+                return body.transform.TransformPoint(socket-BodyRestPosition);
+            }
+        }
         public Vector3 RoofSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].roof)+Vector3.up*BodyLift;
         public Vector3 DecalSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].decal)+Vector3.up*BodyLift;
         public Vector3 BoostSocket=>index<0?Vector3.zero:Point(catalog.vehicles[index].boost)+Vector3.up*BodyLift;

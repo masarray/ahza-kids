@@ -36,3 +36,19 @@ for row in range(3):
     for col in range(1,4):cell(a,col*240,row*320,240,320,1200)
 assert a.crop((0,640,480,1920)).getbbox() is None
 print("V6b: 6 exact registered 2x PNGs, 18 seated garment/expression cells, 9 standing clothing cells and standing body PASS")
+
+# V8: both anatomical variants must be admitted together.
+m8=json.loads(Path("docs/premium-wardrobe-v8.json").read_text())
+assert len(m8["assets"])==2 and {a["id"] for a in m8["assets"]}=={"kitten","musang"}
+for a in m8["assets"]:
+    p=Path(a["path"]);b=p.read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(b)).encode()+b"\0"+b).hexdigest()==a["sha"]
+    with Image.open(p) as im:
+        assert im.mode=="RGBA" and im.size==(1920,1280)
+        for row in range(2):
+            for col in range(4):
+                alpha=im.getchannel("A").crop((col*480,row*640,(col+1)*480,(row+1)*640))
+                assert sum(alpha.histogram()[128:])>12000,(a["id"],row,col)
+                assert alpha.crop((0,0,480,240 if row==0 else 400)).getbbox() is None
+    assert "spritePixelsToUnits: 200" in p.with_suffix(".png.meta").read_text()
+print("Wardrobe V8: 16 registered anatomical halves with separate character textures PASS")

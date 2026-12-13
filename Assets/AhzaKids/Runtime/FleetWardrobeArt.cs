@@ -9,6 +9,23 @@ namespace AhzaKids
         readonly Sprite[] labels=new Sprite[Slots];
         readonly List<Sprite> owned=new List<Sprite>(70);
         Sprite kittenStandingBody,foxStandingBody;
+        readonly Sprite[,,] anatomical=new Sprite[2,2,4];
+        readonly Sprite[,,] anatomicalIcons=new Sprite[2,2,3];
+        public bool AnatomicalActive{get;private set;}
+        void LoadAnatomical(){
+            if(CharacterCount!=2)return;
+            var kitten=Resources.Load<Sprite>("AhzaWorldV2/WardrobeV8/kitten-standing");
+            var musang=Resources.Load<Sprite>("AhzaWorldV2/WardrobeV8/musang-standing");
+            if(!Registered(kitten,1920,1280,200)||!Registered(musang,1920,1280,200))return;
+            for(int c=0;c<2;c++)for(int row=0;row<2;row++)for(int choice=0;choice<=Variants;choice++){
+                var texture=(c==0?kitten:musang).texture;
+                int x=choice*480,y=(1-row)*640;
+                Sprite Cell(Rect rect,string name){var s=Sprite.Create(texture,rect,new Vector2(.5f,.5f),200,0,SpriteMeshType.FullRect);s.name=name;owned.Add(s);return s;}
+                anatomical[c,row,choice]=Cell(new Rect(x,y,480,640),"anatomical-"+c+"-"+row+"-"+choice);
+                if(choice>0)anatomicalIcons[c,row,choice-1]=Cell(new Rect(x+6,y+(row==0?168:22),468,row==0?232:210),"anatomical-icon-"+c+"-"+row+"-"+choice);
+            }
+            AnatomicalActive=true;
+        }
         public Sprite StandingBody=>Character==1&&foxStandingBody?foxStandingBody:kittenStandingBody;
         public int Character{get;private set;}
         public int CharacterCount=>foxParts!=null?2:1;
@@ -93,11 +110,18 @@ namespace AhzaKids
             }
             var labelAtlas=Resources.Load<Sprite>("AhzaWorldV2/joy-wardrobe-labels");if(!labelAtlas||labelAtlas.texture.width!=960||labelAtlas.texture.height!=120){result.Dispose();return null;}
             for(int i=0;i<Slots;i++)result.labels[i]=result.Make(labelAtlas.texture,new Rect((i%4)*240,(1-i/4)*60,240,60),"joy-wardrobe-label-"+i);
-            result.LoadFox();return result;
+            result.LoadFox();result.LoadAnatomical();return result;
         }
         public Sprite Get(int slot,int choice)=>slot>=0&&slot<6&&choice>=1&&choice<=Variants?(Character==1&&foxParts!=null?foxSprites[slot,choice-1]:sprites[slot,choice-1]):null;
-        public Sprite Clothing(int slot,int choice){int col=slot==0?0:slot==6?1:slot==7?2:-1;return col>=0&&choice>=1&&choice<=Variants?standing[col,choice-1]:null;}
-        public Sprite Icon(int slot,int choice)=>slot>=0&&slot<Slots&&choice>=1&&choice<=Variants?(Character==1&&foxParts!=null&&slot>0&&slot<6?foxIcons[slot,choice-1]:icons[slot,choice-1]):null;
+        public Sprite Clothing(int slot,int choice){
+            if(AnatomicalActive&&(slot==0||slot==6)&&choice>=0&&choice<=Variants)return anatomical[Character,slot==0?0:1,choice];
+            int col=slot==0?0:slot==6?1:slot==7?2:-1;return col>=0&&choice>=1&&choice<=Variants?standing[col,choice-1]:null;
+        }
+        public Sprite Icon(int slot,int choice){
+            if(slot<0||slot>=Slots||choice<1||choice>Variants)return null;
+            if(AnatomicalActive&&(slot==0||slot==6))return anatomicalIcons[Character,slot==0?0:1,choice-1];
+            return Character==1&&foxParts!=null&&slot>0&&slot<6?foxIcons[slot,choice-1]:icons[slot,choice-1];
+        }
         public Sprite Label(int slot)=>labels[slot];
         public void Dispose(){foreach(var sprite in owned)BrightPlayPaint.Release(sprite);owned.Clear();}
     }

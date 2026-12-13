@@ -11,6 +11,7 @@ namespace AhzaKids
         Sprite happy,blink;
         readonly SpriteRenderer body;
         int expression;
+        bool anatomyDressed;
         public Transform Root{get;}
         static Transform Joint(Transform parent,string name,Vector3 position){
             var g=new GameObject(name);g.transform.SetParent(parent,false);g.transform.localPosition=position;return g.transform;
@@ -41,17 +42,30 @@ namespace AhzaKids
             parts[5]=Part(Root,"Aksesori",null,8,faceOrigin,2);
         }
         Sprite Expected(int slot,int choice){
-            if(slot==0||slot>=6)return art.Clothing(slot,choice);
+            if(slot==0||slot==6)return art.AnatomicalActive&&!anatomyDressed?null:art.Clothing(slot,choice);
+            if(slot==7)return art.Clothing(slot,choice);
             return slot==4&&choice==0?happy:art.Get(slot,choice);
         }
         public void SetOutfit(int[] outfit){
             if(outfit==null||outfit.Length!=parts.Length)return;
             happy=art.DriverPart("driver-head-happy");blink=art.DriverPart("driver-head-blink");body.sprite=art.StandingBody;
             expression=outfit[4];
+            // Swap complete upper/lower anatomical sections, not a shirt over incompatible fur.
+            // Undressed uses the original continuous body; mixed outfits use matching neutral halves.
+            anatomyDressed=art.AnatomicalActive&&(outfit[0]>0||outfit[6]>0);
+            body.enabled=!anatomyDressed;
             for(int i=0;i<parts.Length;i++){var sr=parts[i];sr.sprite=Expected(i,outfit[i]);sr.enabled=sr.sprite!=null;}
+            float neckDrop=art.Character==0?.09f:.07f;
+            head.localPosition=new Vector3(0,.14f-neckDrop,0);
+            // Face accessories share the neck transform, with character-specific cap and footwear fitting.
+            parts[1].transform.localScale=new Vector3(art.Character==0?1.90f:2.16f,art.Character==0?1.96f:1.88f,1);
+            parts[1].transform.localPosition=new Vector3(.12f,.36f+.025f,0);
+            parts[5].transform.localPosition=new Vector3(.12f,.50f-neckDrop*.5f,0);
+            parts[7].transform.localPosition=new Vector3(anatomyDressed&&outfit[6]>0?.065f:0,-.018f,0);
+            parts[7].transform.localScale=new Vector3(.86f,.94f,1);
         }
         public bool OutfitMatches(int[] outfit){
-            if(outfit==null||outfit.Length!=parts.Length||expression!=outfit[4])return false;
+            if(outfit==null||outfit.Length!=parts.Length||expression!=outfit[4]||body.enabled==anatomyDressed)return false;
             for(int i=0;i<parts.Length;i++){if(i==4)continue;var expected=Expected(i,outfit[i]);if(parts[i].sprite!=expected||parts[i].enabled!=(expected!=null))return false;}
             return true;
         }

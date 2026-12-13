@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "assets": [
+    {
+      "id": "kitten",
+      "sha": "43009274d321799ead568dd776fe49fe98e03c24",
+      "node": "155:7116",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WardrobeV8/kitten-standing.png",
+      "guid": "43009274d321799ead568dd776fe49fe",
+      "w": 1920,
+      "h": 1280
+    },
+    {
+      "id": "musang",
+      "sha": "6ba5b3ab2f7839ff053c1a8acd6c54a0ed040468",
+      "node": "155:7117",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WardrobeV8/musang-standing.png",
+      "guid": "6ba5b3ab2f7839ff053c1a8acd6c54a0",
+      "w": 1920,
+      "h": 1280
+    }
+  ],
+  "layout": "4 columns (neutral, choices 1–3); two rows (upper, lower); 480x640 cells, 200 PPU, same 240x320 logical canvas"
+}

@@ -64,7 +64,7 @@ namespace AhzaKids
         public void Fit(Vector3 position,float width){root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);Reset();}
         public void Reset(){neck.localRotation=grip.localRotation=Quaternion.identity;ApplyFace(false);}
         void ApplyFace(bool closed){blinking=closed;face.sprite=closed?blink:expression==0||wardrobe==null?happy:wardrobe.Get(4,expression);}
-        public void SetOutfit(int[] choices){if(wardrobe==null||choices==null||choices.Length<6)return;originalTorso=wardrobe.DriverPart("driver-torso");happy=wardrobe.DriverPart("driver-head-happy");blink=wardrobe.DriverPart("driver-head-blink");paw.sprite=wardrobe.DriverPart("driver-paw");torso.sprite=choices[0]==0?originalTorso:wardrobe.Get(0,choices[0]);expression=choices[4];SetAccessory(0,1,choices);SetAccessory(1,2,choices);SetAccessory(2,3,choices);SetAccessory(3,5,choices);ApplyFace(false);}
+        public void SetOutfit(int[] choices){if(wardrobe==null||choices==null||choices.Length<6)return;originalTorso=wardrobe.DriverPart("driver-torso");happy=wardrobe.DriverPart("driver-head-happy");blink=wardrobe.DriverPart("driver-head-blink");paw.sprite=wardrobe.DriverPart("driver-paw");torso.sprite=choices[0]==0?originalTorso:wardrobe.Get(0,choices[0]);expression=choices[4];neck.localPosition=Pixel(54,70)+Vector3.down*(wardrobe.Character==0?.035f:.025f);SetAccessory(0,1,choices);SetAccessory(1,2,choices);SetAccessory(2,3,choices);SetAccessory(3,5,choices);ApplyFace(false);}
         void SetAccessory(int index,int slot,int[] choices){var r=accessories[index];r.sprite=wardrobe.Get(slot,choices[slot]);r.enabled=r.sprite!=null;}
         public void Pose(float clock,float effort,float honk,float brake,bool closed)
         {
