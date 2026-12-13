@@ -14,3 +14,5 @@ description: Diagnose Android FIELD startup, CI failures and physical feedback w
 Regression incident: run 49046321812 failed before launching the app because cmd() did not forward timeout=90; require production launch-wrapper preflight.
 
 When actual Android startup times out, download and inspect the captured screenshots and WindowManager dump, not just filtered logs. Run 49046884173 proved a visible ImmersiveModeConfirmation system overlay intercepted focus. Prepare disposable emulator settings before launch, verify them, handle only confirmed system overlays, and keep all real application readiness/touch gates. Never treat system dismissal as gameplay success.
+
+Premium V2 incident 49059657912: inspect exact failure artifact 16653239076; Google Messages ANR intercepted input, not proven game fault. Isolate only that unrelated package on disposable AVD before launch and verify disabled state. Retry read-only ADB logcat transient failures at most twice; never blindly repeat taps or waive markers. Retain verified build bytes separately from runtime-qualified delivery so a later harness correction can reuse exact APK.

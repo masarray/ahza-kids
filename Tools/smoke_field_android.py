@@ -32,6 +32,19 @@ def prepare_emulator():
     if cmd("shell", "settings", "get", "secure", "immersive_mode_confirmations") != "confirmed":
         raise RuntimeError("Emulator immersive confirmation could not be configured")
 
+def isolate_emulator_messaging():
+    # Only the disposable CI AVD: Google Messages ANR stole focus in run 49059657912.
+    package = "com.google.android.apps.messaging"
+    packages = cmd("shell", "pm", "list", "packages", "--user", "0").splitlines()
+    if "package:" + package not in packages:
+        return
+    cmd("shell", "am", "force-stop", "--user", "0", package)
+    cmd("shell", "pm", "disable-user", "--user", "0", package)
+    disabled = cmd("shell", "pm", "list", "packages", "-d", "--user", "0").splitlines()
+    if "package:" + package not in disabled:
+        raise RuntimeError("CI Messages package isolation could not be verified")
+    print("CI AVD: unrelated Messages package disabled", flush=True)
+
 def immersive_visible(windows):
     # Check the actual WindowManager surface rather than matching unrelated log text.
     for section in re.split(r"(?m)^  Window #\d+ ", windows)[1:]:
@@ -91,10 +104,46 @@ def self_test():
     with patch(__name__ + ".cmd", return_value="  Window #0 Window{abc u0 Game}:") as command:
         assert not dismiss_immersive()
         assert command.call_count == 1
-    print("P0 command/launch/immersive preflight PASS", flush=True)
+    messaging = "com.google.android.apps.messaging"
+    with patch(__name__ + ".cmd", side_effect=["package:" + messaging, "", "", "package:" + messaging]) as command:
+        isolate_emulator_messaging()
+        command.assert_any_call("shell", "am", "force-stop", "--user", "0", messaging)
+        command.assert_any_call("shell", "pm", "disable-user", "--user", "0", messaging)
+    with patch(__name__ + ".cmd", return_value="package:android") as command:
+        isolate_emulator_messaging()
+        assert command.call_count == 1
+    with patch(__name__ + ".cmd", side_effect=["package:" + messaging, "", "", "package:android"]):
+        try:
+            isolate_emulator_messaging()
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Unverified isolation must fail")
+    transient = subprocess.CalledProcessError(255, ["adb", "logcat"])
+    with patch(__name__ + ".cmd", side_effect=[transient, "AHZA_FIELD_READY"]) as command, patch.object(time, "sleep"):
+        assert logs() == "AHZA_FIELD_READY"
+        assert command.call_count == 2
+    with patch(__name__ + ".cmd", side_effect=transient) as command, patch.object(time, "sleep"):
+        try:
+            logs()
+        except subprocess.CalledProcessError:
+            assert command.call_count == 3
+        else:
+            raise AssertionError("Persistent logcat failure must fail")
+    print("P0 command/launch/immersive/isolation/logcat preflight PASS", flush=True)
 
 def logs():
-    return cmd("logcat", "-b", "all", "-d", "-v", "threadtime")
+    # Runtime markers are in main; crash buffer preserves fatal diagnostics.
+    # Retry only the idempotent read, never a touch or application transition.
+    for attempt in range(3):
+        try:
+            return cmd("logcat", "-b", "main", "-b", "crash", "-d", "-v", "threadtime", timeout=15)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            if attempt == 2:
+                raise
+            print("Transient ADB log read:", exc, flush=True)
+            time.sleep(1)
+
 
 def evidence(name, *args):
     try:
@@ -159,6 +208,7 @@ try:
     print("ABI:", abi, flush=True)
     if "arm64-v8a" not in abi:
         raise RuntimeError("Emulator image lacks ARM64 support")
+    isolate_emulator_messaging()
     install = cmd("install", "-r", str(apk))
     print("Install:", install, flush=True)
     if "Success" not in install:
