@@ -19,6 +19,11 @@ for a in m["assets"]:
         assert sum(mask.histogram()[255:])>33000,p
         assert all(alpha.getpixel(q)==0 for q in ((0,0),(255,0),(0,255),(255,255))),p
         assert alpha.getpixel((128,128))==255,p
+        # The body must never show through specular metal highlights or the inner tire.
+        radius=a["diameter"]*.5*.86
+        pixels=alpha.load()
+        assert all(pixels[x,y]>=245 for y in range(256) for x in range(256)
+                   if (x-127.5)**2+(y-127.5)**2<=radius**2),p
         assert .24<=a["rimRadius"]<=.39 and a["diameter"]==max(X-x,Y-y),p
     meta=p.with_suffix(".png.meta").read_text()
     for s in ("guid: "+a["guid"],"spritePixelsToUnits: 100","spriteMeshType: 0","spritePivot: {x: 0.5, y: 0.5}"):
