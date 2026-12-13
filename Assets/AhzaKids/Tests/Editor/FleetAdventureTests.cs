@@ -51,6 +51,42 @@ public sealed partial class BrightPlayAdmissionTests
             Click("Garasi");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
         }finally{Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);}
     }
+    [Test] public void LivingCharacterAndGardenVehicleTouch()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            bool Tap(Vector3 p)=>(bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(p)});
+            a.Next();a.OpenWardrobe();a.Advance(.1f);
+            var actor=a.transform.Find("Standing character / dress-up/Complete standing look").GetComponent<SpriteRenderer>();
+            Assert.That(Tap(actor.bounds.center),Is.True);Assert.That(a.CharacterReacting,Is.True);
+            Assert.That(a.CharacterTouchEvents,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);
+            for(int i=0;i<8;i++)a.Advance(.1f);
+            Assert.That(a.CharacterReacting,Is.False);Assert.That(a.DriverOutfitMatches,Is.True);
+            a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);
+            var tree=a.transform.Find("Driving World/Strip 1 A/Pangkal pohon 2/Pohon").GetComponent<SpriteRenderer>();
+            var point=tree.bounds.center;double distance=a.Distance;int coins=a.Coins;
+            Assert.That(Tap(point),Is.True);Assert.That(a.SceneryTouchEvents,Is.EqualTo(1));Assert.That(a.GardenWaterActive,Is.False);
+            a.Advance(.1f);cam.Render();Assert.That(a.Distance,Is.EqualTo(distance));Assert.That(a.Coins,Is.EqualTo(coins));
+            a.Enter(FleetAdventure.Stage.Garage);int fire=-1;
+            for(int i=0;i<a.Fleet.Count;i++)if(a.Fleet.VehicleIdAt(i)=="fire")fire=i;
+            Assert.That(fire,Is.GreaterThanOrEqualTo(0));Assert.That(a.SelectVehicle(fire),Is.True);
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);
+            Assert.That(Tap(tree.bounds.center),Is.True);Assert.That(a.GardenWaterActive,Is.True);
+            a.Advance(.1f);Assert.That(a.GardenWaterDrops,Is.InRange(1,8));cam.Render();
+            for(int i=0;i<10;i++)a.Advance(.1f);
+            Assert.That(a.GardenWaterActive,Is.False);Assert.That(a.GardenWaterDrops,Is.Zero);Assert.That(a.WateredTreeCount,Is.EqualTo(1));
+            Assert.That(Tap(tree.bounds.center),Is.True);
+            for(int i=0;i<11;i++)a.Advance(.1f);
+            Assert.That(a.WateredTreeCount,Is.EqualTo(1),"Watering the same tree has no repeated reward");
+            Assert.That(Tap(tree.bounds.center),Is.True);a.Enter(FleetAdventure.Stage.Garage);
+            Assert.That(a.GardenWaterActive,Is.False);Assert.That(a.GardenWaterDrops,Is.Zero);
+            Assert.That(a.DriverOutfitMatches,Is.True);
+        }finally{Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);}
+    }
     [Test] public void FleetVisualWheelOcclusionAllVehicles()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());

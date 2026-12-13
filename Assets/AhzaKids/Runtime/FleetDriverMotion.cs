@@ -22,12 +22,33 @@ namespace AhzaKids
         public Sprite Driving(int c,int i)=>poses[c,i,1];
         public void Dispose(){foreach(var s in poses)BrightPlayPaint.Release(s);}
     }
+    // Bounded action envelope. This changes presentation only, never a vehicle's physical pose.
+    internal struct FleetPoseResponse
+    {
+        const float Duration=.58f;
+        float remaining;
+        public bool Active=>remaining>0;
+        public bool Trigger(){if(remaining>.14f)return false;remaining=Duration;return true;}
+        public void Reset(){remaining=0;}
+        public float Advance(float dt){
+            remaining=Mathf.Max(0,remaining-dt);
+            if(remaining<=0)return 0;
+            float t=1-remaining/Duration;
+            // Small anticipation followed by an expressive lift and smooth settle.
+            return t<.16f?-.18f*Mathf.Sin(Mathf.PI*t/.16f):Mathf.Sin(Mathf.PI*(t-.16f)/.84f);
+        }
+    }
     internal sealed class FleetDriverMotion
     {
         readonly Transform root;
         readonly SpriteRenderer actor;
         readonly FleetLookArt art;
         int character,look;
+        FleetPoseResponse reaction;
+        float lean,lift;
+        public bool Reacting=>reaction.Active;
+        public bool React()=>reaction.Trigger();
+        public bool Hit(Vector3 p)=>root.gameObject.activeInHierarchy&&actor.enabled&&actor.bounds.Contains(p);
         public Transform Root=>root;
         public bool UsesCabinSteering=>true;
         public bool SteeringRegistered=>true;
@@ -46,14 +67,16 @@ namespace AhzaKids
         }
         public void Fit(Vector3 position,float width){root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);Reset();}
         public void SetCabinSteering(bool baked){} // Vehicle art exclusively owns its steering wheel.
-        public void Reset(){actor.transform.localRotation=Quaternion.identity;actor.transform.localPosition=Vector3.zero;}
+        public void Reset(){reaction.Reset();lean=lift=0;actor.transform.localRotation=Quaternion.identity;actor.transform.localPosition=Vector3.zero;}
         public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Driving(c,i);}
-        public void Pose(float clock,float effort,float honk,float brake,bool closed)
+        public void Pose(float clock,float dt,float effort,float gas,float honk,float brake,bool airborne)
         {
-            // Subtle whole-character movement only: fixed three-quarter pose and intact garment.
-            float angle=Mathf.Sin(clock*Mathf.PI)*1.1f+Mathf.Sin(clock*Mathf.PI*4)*.45f*effort-2f*honk+brake*.9f;
+            float action=reaction.Advance(dt),smooth=1-Mathf.Exp(-dt*13f);
+            lean=Mathf.Lerp(lean,-1.4f*gas+2.2f*brake+(airborne?-2f:0),smooth);
+            lift=Mathf.Lerp(lift,airborne?.019f:0,smooth);
+            float angle=Mathf.Sin(clock*Mathf.PI)*1.1f+Mathf.Sin(clock*Mathf.PI*4)*.45f*effort-2f*honk+lean-1.8f*action;
             actor.transform.localRotation=Quaternion.Euler(0,0,angle);
-            actor.transform.localPosition=Vector3.up*(Mathf.Sin(clock*3.1f)*.007f);
+            actor.transform.localPosition=new Vector3(-.008f*gas+.009f*brake,Mathf.Sin(clock*3.1f)*.007f+lift+.018f*action,0);
         }
     }
 }

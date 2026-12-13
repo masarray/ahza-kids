@@ -6,6 +6,11 @@ namespace AhzaKids
         readonly FleetLookArt art;
         readonly SpriteRenderer actor;
         int character,look;
+        FleetPoseResponse reaction;
+        public bool Reacting=>reaction.Active;
+        public bool React()=>reaction.Trigger();
+        public bool Hit(Vector3 p)=>Root.gameObject.activeInHierarchy&&actor.enabled&&actor.bounds.Contains(p);
+        public void Reset(){reaction.Reset();actor.transform.localPosition=Vector3.zero;actor.transform.localRotation=Quaternion.identity;actor.transform.localScale=Vector3.one;}
         public Transform Root{get;}
         public static FleetStandingWardrobe Create(Transform parent,FleetLookArt art)=>art==null?null:new FleetStandingWardrobe(parent,art);
         FleetStandingWardrobe(Transform parent,FleetLookArt art){
@@ -16,9 +21,13 @@ namespace AhzaKids
         }
         public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Standing(c,i);}
         public bool OutfitMatches(int c,int i)=>character==c&&look==i&&actor.sprite==art.Standing(c,i);
-        public void Pose(float clock,bool closed){
-            actor.transform.localRotation=Quaternion.Euler(0,0,Mathf.Sin(clock*Mathf.PI)*.65f);
-            actor.transform.localPosition=Vector3.up*(Mathf.Sin(clock*2f)*.003f);
+        public void Pose(float clock,float dt){
+            float action=reaction.Advance(dt);
+            float stretch=1+.018f*Mathf.Sin(clock*2f)+.035f*action;
+            actor.transform.localScale=new Vector3(1-(stretch-1)*.55f,stretch,1);
+            actor.transform.localRotation=Quaternion.Euler(0,0,Mathf.Sin(clock*Mathf.PI)*.65f+2.2f*action);
+            // Compensate around the lower cell edge so the feet stay close to the floor.
+            actor.transform.localPosition=Vector3.up*(.60f*(stretch-1)+.028f*Mathf.Max(0,action));
         }
     }
 }

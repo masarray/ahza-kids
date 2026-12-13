@@ -190,6 +190,13 @@ namespace AhzaKids
         public bool DriverOutfitMatches=>ready&&driver.OutfitMatches(CharacterChoice,LookChoice)&&wardrobePreview.OutfitMatches(CharacterChoice,LookChoice);
         public int DriverAccessoryCount=>driver?.VisibleAccessories??0;
         FleetSceneryMotion scenery;
+        FleetTreeWater treeWater;
+        public int CharacterTouchEvents{get;private set;}
+        public int SceneryTouchEvents{get;private set;}
+        public int WateredTreeCount{get;private set;}
+        public bool CharacterReacting=>ready&&(Dressing?wardrobePreview.Reacting:driver.Reacting);
+        public bool GardenWaterActive=>treeWater!=null&&treeWater.Active;
+        public int GardenWaterDrops=>treeWater?.Visible??0;
         float motionClock,honkMotion,bodyPulse,pedalGasVisual,pedalBrakeVisual;
         public float DriverHeadAngle=>driver?.HeadAngle??0;
         public float DriverGripAngle=>driver?.GripAngle??0;
@@ -422,6 +429,7 @@ namespace AhzaKids
             var smokeArt=NewArt("drive-fx-smoke");var beamArt=NewArt("drive-fx-beam");var glowArt=NewArt("drive-fx-glow");var dropArt=NewArt("drive-fx-droplet");
             if(!smokeArt||!beamArt||!glowArt||!dropArt)return false;
             driveEffects=new FleetDriveEffects(outdoor,fleet.Body.transform,smokeArt,beamArt,glowArt,dropArt);
+            treeWater=new FleetTreeWater(outdoor,dropArt);
             upgrade=Layer(fleet.Body.transform,"Selected upgrade",null,10,Vector3.zero,1);
             feedback=new BrightPlayFeedback(transform,fleet.Body.sharedMaterial);
             startupStep="wash assets";
@@ -711,7 +719,7 @@ namespace AhzaKids
                 if(Mode!=Stage.Shop||coins<LookPrices[choice])return false;
                 coins-=LookPrices[choice];ownedLooks[st.character]|=1<<choice;
             }
-            st.look=choice;MarkCustomizationChanged();RefreshWardrobe();soundscape?.Play(FleetAudio.Effect.Dress);
+            st.look=choice;MarkCustomizationChanged();RefreshWardrobe();wardrobePreview.React();soundscape?.Play(FleetAudio.Effect.Dress);
             if(Application.isPlaying)Debug.Log("AHZA_FIELD_LOOK "+st.character+" "+choice+" "+coins,this);
             return true;
         }
@@ -747,7 +755,7 @@ namespace AhzaKids
         {
             if(!ready||!Dressing||choice<0||choice>=CharacterCount)return false;
             var st=states[fleet.SelectedIndex];st.character=choice;if(!OwnsLook(choice,st.look))st.look=0;MarkCustomizationChanged();RefreshWardrobe();
-            soundscape?.Play(FleetAudio.Effect.Dress);if(Application.isPlaying)Debug.Log("AHZA_FIELD_CHARACTER "+choice,this);return true;
+            wardrobePreview.React();soundscape?.Play(FleetAudio.Effect.Dress);if(Application.isPlaying)Debug.Log("AHZA_FIELD_CHARACTER "+choice,this);return true;
         }
         // Legacy saved slot values are retained for backwards-compatible snapshots;
         // they no longer produce overlays or control the visible character.
@@ -780,7 +788,7 @@ namespace AhzaKids
         public void Enter(Stage stage)
         {
             if(!ready||(int)stage<0||(int)stage>6)return;
-            pendingControl=null;
+            pendingControl=null;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();wardrobePreview?.Reset();
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}DisposeWheelFoam();
             washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;shopStopping=false;washWorked=false;
             shopWasNearby=false;Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
@@ -1010,8 +1018,8 @@ namespace AhzaKids
             motionClock=Mathf.Repeat(motionClock+dt,120f);blinkClock=Mathf.Repeat(blinkClock+dt,3.7f);
             fleet.SetServicePhase(Mathf.Repeat(motionClock,1.4f)>=.7f);
             honkMotion=Mathf.Max(0,honkMotion-dt);float reaction=Mathf.Sin(Mathf.PI*honkMotion/.36f);
-            driver.Pose(motionClock,Mathf.Clamp01(speed/MaxSpeed),reaction,brakeInput,blinkClock>3.54f);
-            if(Dressing)wardrobePreview.Pose(motionClock,blinkClock>3.54f);
+            driver.Pose(motionClock,dt,Mathf.Clamp01(speed/MaxSpeed),gasInput,reaction,brakeInput,Airborne);
+            if(Dressing)wardrobePreview.Pose(motionClock,dt);
             feedback.Advance(dt);soundscape?.Advance(dt);
             if(Mode==Stage.Wash){states[fleet.SelectedIndex].dirt?.Flush();foam?.Flush();rearFoam?.Flush();frontFoam?.Flush();washEffects.Advance(dt);shine.Advance(dt);}
             if(Mode!=Stage.Ride){
@@ -1021,7 +1029,7 @@ namespace AhzaKids
             float response=1-Mathf.Exp(-32*dt);
             pedalGasVisual=Mathf.Lerp(pedalGasVisual,gasInput,gasInput>pedalGasVisual?response:1-Mathf.Exp(-12*dt));pedalBrakeVisual=Mathf.Lerp(pedalBrakeVisual,brakeInput,brakeInput>pedalBrakeVisual?response:1-Mathf.Exp(-12*dt));
             PosePedal(gasFace,pedalGasVisual);PosePedal(brakeFace,pedalBrakeVisual);
-            scenery.Advance(motionClock);incomingScenery.Advance(motionClock);
+            scenery.Advance(motionClock,dt);incomingScenery.Advance(motionClock,dt);
             hornCooldown=Mathf.Max(0,hornCooldown-dt);
             rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);
             float priorSpeed=speed;
@@ -1047,7 +1055,7 @@ namespace AhzaKids
             
             float frontOffset=fleet.FrontAxleX*RideScale,rearOffset=fleet.RearAxleX*RideScale;
             bool frontLaunch=priorSpeed>2f&&Crosses(old+frontOffset,step,RampAt+RampWidth*.5f),rearLaunch=priorSpeed>2f&&Crosses(old+rearOffset,step,RampAt+RampWidth*.5f);
-            if(frontLaunch){jumps++;feedback.Emit(fleet.FrontWheel.position,new Color32(255,233,161,255),3,false);soundscape?.Play(FleetAudio.Effect.Jump);}
+            if(frontLaunch){jumps++;driver.React();feedback.Emit(fleet.FrontWheel.position,new Color32(255,233,161,255),3,false);soundscape?.Play(FleetAudio.Effect.Jump);}
             angle=Mathf.Repeat(angle-step/(fleet.WheelRadius*RideScale)*Mathf.Rad2Deg,360);fleet.SetWheelAngle(angle);
             float effort=Mathf.Clamp01(speed/MaxSpeed);
             float radius=fleet.WheelRadius*RideScale;
@@ -1111,6 +1119,12 @@ namespace AhzaKids
             care.dirt.Flush();fleet.SetWheelDirt(care.dirt.DirtLoad,care.dirt.SnowFraction);
             driveEffects.Advance(dt,brakeInput>0?0:gasInput,speed,nightAmount,fleet.SelectedId,brakeInput);
             UpdateWorld();UpdateWeather(dt);
+            if(treeWater.Active&&(gasInput>.1f||speed>1.5f||Airborne))treeWater.Cancel();
+            if(treeWater.Advance(dt,scenery.BindingVersion,fleet.transform.TransformPoint(fleet.RoofSocket))){
+                if(scenery.Water(treeWater.Index))WateredTreeCount++;
+                driver.React();feedback.PlayClick();
+                if(Application.isPlaying)Debug.Log("AHZA_FIELD_TREE_WATERED "+WateredTreeCount,this);
+            }
             float load=brakeInput>0?0:gasInput;
             if(load>.12f&&previousGas<=.12f)revEnvelope=LaunchGrowlSeconds;
             previousGas=load;revEnvelope=Mathf.Max(0,revEnvelope-dt);
@@ -1247,6 +1261,21 @@ namespace AhzaKids
                 washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);return true;
             }
             foreach(var b in controls)if(b.sprite!=gasPedal&&b.sprite!=brakePedal&&b.sprite.enabled&&ControlContains(b,p)){if(pendingControl==null){ActivateControl(b.sprite);pendingControl=b;pendingControlTime=.065f;}return true;}
+            if(Dressing&&wardrobePreview.Hit(p)){
+                if(wardrobePreview.React()){CharacterTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_CHARACTER_TOUCH",this);}return true;
+            }
+            if(Mode==Stage.Ride){
+                if(driver.Hit(p)){if(driver.React()){CharacterTouchEvents++;feedback.PlayClick();}return true;}
+                if(!fleet.Body.bounds.Contains(p)){
+                    bool useIncoming=routeBlend>=.5f;var trees=useIncoming?incomingScenery:scenery;
+                    if(trees.TryHit(p,out int index,out Transform target)){
+                        if(!useIncoming&&fleet.SelectedId=="fire"&&speed<=.35f&&!Airborne&&gasInput<=.1f){
+                            if(treeWater.Begin(index,trees.BindingVersion,target)){SceneryTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_TREE_WATER_START",this);}return true;
+                        }
+                        if(trees.React(index)){SceneryTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_SCENERY_TOUCH",this);}return true;
+                    }
+                }
+            }
             if(Mode==Stage.Wash){washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);WashStroke(p,p);return true;}
             if(Mode==Stage.Garage){
                 for(int i=PlacedStickerCount-1;i>=0;i--)if(stickerLayers[i].bounds.Contains(p)&&states[fleet.SelectedIndex].mask!=null&&states[fleet.SelectedIndex].mask.Contains(p)){stickerDrag=i;return true;}
@@ -1277,7 +1306,7 @@ namespace AhzaKids
         int HitPedal(Vector2 screen){if(!WorldPoint(screen,out var p))return 0;return gasPedal.bounds.Contains(p)?1:brakePedal.bounds.Contains(p)?2:0;}
         void SuspendInteraction()
         {
-            if(!ready)return;pendingControl=null;ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();feedback?.Clear();
+            if(!ready)return;pendingControl=null;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();driver?.Reset();wardrobePreview?.Reset();ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();feedback?.Clear();
             if(motor&&motor.isPlaying)motor.Stop();if(horn&&horn.isPlaying)horn.Stop();StopRoadAudio();
             SaveCustomization();
         }

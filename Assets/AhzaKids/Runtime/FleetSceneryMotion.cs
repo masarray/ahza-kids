@@ -13,7 +13,10 @@ namespace AhzaKids
         readonly Item[] items;
         readonly Transform[,] pivots=new Transform[2,4];
         readonly SpriteRenderer[,] renderers=new SpriteRenderer[2,4];
+        readonly float[] reactions=new float[4];
+        readonly bool[] watered=new bool[4];
         int count;
+        public int BindingVersion{get;private set;}
         public int ActiveCount=>count*2;
         public float FirstAngle=>count==0?0:Mathf.DeltaAngle(0,pivots[0,0].localEulerAngles.z);
         public static FleetSceneryMotion Create(SpriteRenderer a,SpriteRenderer b)
@@ -43,7 +46,7 @@ namespace AhzaKids
         }
         public void Select(int world)
         {
-            count=0;
+            count=0;BindingVersion++;Array.Clear(reactions,0,reactions.Length);Array.Clear(watered,0,watered.Length);
             foreach(var item in items){var t=item.data;if(t.world!=world)continue;
                 for(int tile=0;tile<2;tile++){
                     var p=pivots[tile,count];var s=renderers[tile,count];s.sprite=item.sprite;
@@ -57,13 +60,83 @@ namespace AhzaKids
             for(int tile=0;tile<2;tile++)for(int i=count;i<4;i++)pivots[tile,i].gameObject.SetActive(false);
         }
         public void SetTint(Color color)
-        {for(int tile=0;tile<2;tile++)for(int i=0;i<count;i++)renderers[tile,i].color=color;}
-        public void Advance(float clock)
         {
             for(int i=0;i<count;i++){
-                var q=Quaternion.Euler(0,0,Mathf.Sin(clock*Mathf.PI*.5f+i*.93f)*1.8f);
+                Color c=watered[i]?new Color(color.r*.87f,color.g,color.b*.88f,color.a):color;
+                for(int tile=0;tile<2;tile++)renderers[tile,i].color=c;
+            }
+        }
+        public bool TryHit(Vector3 point,out int index,out Transform target)
+        {
+            index=-1;target=null;float best=float.PositiveInfinity;
+            for(int tile=0;tile<2;tile++)for(int i=0;i<count;i++){
+                var sr=renderers[tile,i];if(!sr.gameObject.activeInHierarchy||!sr.enabled||!sr.bounds.Contains(point))continue;
+                float d=(sr.bounds.center-point).sqrMagnitude;if(d>=best)continue;
+                best=d;index=i;target=sr.transform;
+            }
+            return index>=0;
+        }
+        public bool React(int i){if(i<0||i>=count||reactions[i]>.18f)return false;reactions[i]=.72f;return true;}
+        public bool Water(int i){
+            if(i<0||i>=count)return false;
+            bool first=!watered[i];watered[i]=true;reactions[i]=.72f;return first;
+        }
+        public void ClearReactions(){Array.Clear(reactions,0,reactions.Length);}
+        public void Advance(float clock,float dt)
+        {
+            for(int i=0;i<count;i++){
+                reactions[i]=Mathf.Max(0,reactions[i]-dt);
+                float u=1-reactions[i]/.72f;
+                float wave=Mathf.Sin(u*Mathf.PI*3)*(1-u)*7f;
+                var q=Quaternion.Euler(0,0,Mathf.Sin(clock*Mathf.PI*.5f+i*.93f)*1.8f+wave);
                 pivots[0,i].localRotation=pivots[1,i].localRotation=q;
             }
+        }
+    }
+
+    // A fixed pool for one optional, child-triggered garden action. No rigidbodies,
+    // new sprites or coroutines per gesture; the target is the actual scenery renderer.
+    internal sealed class FleetTreeWater
+    {
+        const int Capacity=8;
+        const float Duration=.92f,Flight=.48f,Spacing=.055f;
+        readonly SpriteRenderer[] drops=new SpriteRenderer[Capacity];
+        Transform target;
+        float age;
+        public int Index{get;private set;}
+        public int Binding{get;private set;}
+        public bool Active=>target!=null;
+        public int Visible{get{int n=0;foreach(var d in drops)if(d.enabled)n++;return n;}}
+        public FleetTreeWater(Transform parent,Sprite art)
+        {
+            var root=new GameObject("Garden water stream");root.transform.SetParent(parent,false);
+            for(int i=0;i<Capacity;i++){
+                var d=new GameObject("Water drop "+i).AddComponent<SpriteRenderer>();d.transform.SetParent(root.transform,false);
+                d.sprite=art;d.sortingOrder=240;d.enabled=false;drops[i]=d;
+                d.transform.localScale=Vector3.one*(.24f/Mathf.Max(.01f,art.bounds.size.x));
+            }
+        }
+        public bool Begin(int index,int binding,Transform destination){
+            if(Active||!destination)return false;
+            Index=index;Binding=binding;target=destination;age=0;return true;
+        }
+        public void Cancel(){target=null;age=0;foreach(var d in drops)d.enabled=false;}
+        public bool Advance(float dt,int binding,Vector3 origin)
+        {
+            if(!Active)return false;
+            if(Binding!=binding||!target.gameObject.activeInHierarchy||Mathf.Abs(target.position.x)>8.7f){Cancel();return false;}
+            age+=dt;
+            Vector3 end=target.position;
+            for(int i=0;i<Capacity;i++){
+                float u=(age-i*Spacing)/Flight;var d=drops[i];d.enabled=u>=0&&u<1;
+                if(!d.enabled)continue;
+                d.transform.position=Vector3.Lerp(origin,end,u)+Vector3.up*(1.55f*4*u*(1-u));
+                Vector3 tangent=end-origin+Vector3.up*(6.2f*(1-2*u));
+                d.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(tangent.y,tangent.x)*Mathf.Rad2Deg-90);
+                d.color=new Color(.70f,.93f,1f,.94f);
+            }
+            if(age<Duration)return false;
+            Cancel();return true;
         }
     }
 }
