@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "figmaFile": "0tragGxvcEVEny6odT6Gml",
   "figmaVersion": "2432234482708392923",
   "provenance": "1600x900 isolated registered frame exports; full resolution derived from original raster masters. Tree is isolated cropped original prop.",
@@ -75,6 +75,79 @@
       "alpha": "alpha",
       "sha": "62429d199ec971aa017c9eb3ccb7992855ae7d7b",
       "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-motion-tree.png"
+    },
+    {
+      "name": "premium-mountain-far",
+      "node": "126:7107",
+      "width": 1600,
+      "height": 900,
+      "alpha": "opaque",
+      "sha": "c83c1b58255ace062a465edf1f042a4b23c689f3",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-mountain-far.png"
+    },
+    {
+      "name": "premium-mountain-middle",
+      "node": "126:7112",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "03c0e19b0d286cfc9b4adfd6a3a89e2d6deeac1f",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-mountain-middle.png"
+    },
+    {
+      "name": "premium-snow-far",
+      "node": "126:7119",
+      "width": 1600,
+      "height": 900,
+      "alpha": "opaque",
+      "sha": "d691d63b7c3e81ebdd030afa72eac81258df570b",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-snow-far.png"
+    },
+    {
+      "name": "premium-snow-middle",
+      "node": "126:7124",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "c5717a0271a3b363e5807015c68963f271a49385",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-snow-middle.png"
+    },
+    {
+      "name": "premium-rain-far",
+      "node": "126:7131",
+      "width": 1600,
+      "height": 900,
+      "alpha": "opaque",
+      "sha": "606302e819fd5350ffbdd9f6a77772171e9c42cb",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-rain-far.png"
+    },
+    {
+      "name": "premium-rain-middle",
+      "node": "126:7136",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "6cb1297f78886007833a721188262089bc967a40",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-rain-middle.png"
+    },
+    {
+      "name": "premium-desert-far",
+      "node": "126:7143",
+      "width": 1600,
+      "height": 900,
+      "alpha": "opaque",
+      "sha": "3271517c41fa406825995d512c1266121f8b6906",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-desert-far.png"
+    },
+    {
+      "name": "premium-desert-middle",
+      "node": "126:7148",
+      "width": 1600,
+      "height": 900,
+      "alpha": "alpha",
+      "sha": "6121e9d4a2a42bbdc8c48b093f972f137c3adcb9",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/premium-desert-middle.png"
     }
-  ]
+  ],
+  "figmaV2Version": "2432246628393113897"
 }

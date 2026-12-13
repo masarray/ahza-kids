@@ -341,11 +341,11 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             a.SetPedals(1,0);
             int[] route={1,0,3,2,4,5,6,1};
-            string[] premiumNames={"meadow","city","coast"};
+            string[] premiumNames={"meadow","city","coast","mountain","snow","rain","desert"};
             for(int k=0;k<route.Length-1;k++){
                 Assert.That(a.ActiveRegion,Is.EqualTo(route[k]));
-                if(route[k]<3){var world=a.transform.Find("Driving World");
-                    for(int layer=0;layer<3;layer++){
+                {var world=a.transform.Find("Driving World");
+                    for(int layer=0;layer<(route[k]<3?3:2);layer++){
                         string expected=layer==2?"premium-road":"premium-"+premiumNames[route[k]]+(layer==0?"-far":"-middle");
                         var sa=world.Find("Strip "+layer+" A").GetComponent<SpriteRenderer>();var sb=world.Find("Strip "+layer+" B").GetComponent<SpriteRenderer>();
                         Assert.That(sa.sprite.name,Is.EqualTo(expected));Assert.That(sb.sprite,Is.SameAs(sa.sprite));Assert.That(sa.sprite.rect.size,Is.EqualTo(new Vector2(1600,900)));

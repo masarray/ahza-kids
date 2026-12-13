@@ -3,7 +3,9 @@ from pathlib import Path
 import hashlib,json,sys
 from PIL import Image
 m=json.loads(Path("docs/premium-runtime-v1.json").read_text())
-assert len(m["assets"])==8
+assert len(m["assets"])==16
+assert len({a["name"] for a in m["assets"]})==16
+assert {f"premium-{w}-{l}" for w in ("meadow","city","coast","mountain","snow","rain","desert") for l in ("far","middle")} <= {a["name"] for a in m["assets"]}
 for a in m["assets"]:
     p=Path(a["path"]);data=p.read_bytes()
     assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==a["sha"],p
@@ -25,7 +27,7 @@ for a in m["assets"]:
     meta=p.with_suffix(".png.meta").read_text()
     assert "spritePixelsToUnits: 100" in meta and "spriteMeshType: 0" in meta and "buildTarget: Android" in meta,p
 if "--native" in sys.argv:
-    for i in range(3):
+    for i in range(7):
         p=Path(f"Qualification/out/PremiumWorld{i}.png")
         with Image.open(p) as im:
             assert im.size==(1600,900) and len(im.convert("RGB").getcolors(2000000))>100,p
