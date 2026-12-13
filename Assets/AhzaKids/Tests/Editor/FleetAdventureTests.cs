@@ -372,6 +372,63 @@ public sealed partial class BrightPlayAdmissionTests
             for(int j=0;j<40;j++)a.Advance(.05f);Assert.That(a.CleanGlints,Is.Zero);a.Next();Assert.That(a.Fleet.SelectedId,Is.EqualTo("sports"));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
+    [Test] public void IndependentAxleSpringsAndFenderPose()
+    {
+        // Exact production integrator: a staggered touchdown must not change the other
+        // axle's spring state; test both landing orders and a simultaneous landing.
+        const float dt=1f/120f,scale=.70f;
+        var falling=new FleetAdventure.AxleSpring();
+        for(int i=1;i<=60;i++)falling.Advance(-4f*i/60f,0,dt,scale);
+        for(int order=0;order<2;order++){
+            var front=falling;var rear=falling;var control=falling;
+            float firstPeak=0,secondPeak=0,rebound=0;bool compressed=false;
+            for(int i=0;i<240;i++){
+                float secondWheel=i<30?-4f:0;
+                front.Advance(order==0?0:secondWheel,0,dt,scale);
+                rear.Advance(order==0?secondWheel:0,0,dt,scale);
+                if(i<30){
+                    control.Advance(-4f,0,dt,scale);
+                    var untouched=order==0?rear:front;
+                    Assert.That(untouched.Offset,Is.EqualTo(control.Offset).Within(.000001f));
+                    Assert.That(untouched.Velocity,Is.EqualTo(control.Velocity).Within(.000001f));
+                }
+                float first=order==0?front.Offset:rear.Offset,second=order==0?rear.Offset:front.Offset;
+                firstPeak=Mathf.Max(firstPeak,-first);secondPeak=Mathf.Max(secondPeak,-second);
+                compressed|=first<-.06f;if(compressed)rebound=Mathf.Max(rebound,first);
+            }
+            Assert.That(firstPeak,Is.GreaterThan(.08f));Assert.That(secondPeak,Is.GreaterThan(.08f));
+            Assert.That(firstPeak,Is.LessThanOrEqualTo(FleetVehicleView.CompressionTravel*scale));
+            Assert.That(rebound,Is.LessThan(.025f),"No secondary full-body bounce");
+            Assert.That(Mathf.Abs(front.Offset)+Mathf.Abs(rear.Offset),Is.LessThan(.005f));
+        }
+        var bothFront=falling;var bothRear=falling;
+        for(int i=0;i<120;i++){
+            bothFront.Advance(0,0,dt,scale);bothRear.Advance(0,0,dt,scale);
+            Assert.That(bothFront.Offset,Is.EqualTo(bothRear.Offset));
+        }
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            for(int i=0;i<a.Fleet.Count;i++){
+                Assert.That(a.SelectVehicle(i),Is.True);var f=a.Fleet;
+                f.SetAxleSuspension(0,0,0,0,0,0);
+                var rear=f.RearWheel.position;var front=f.FrontWheel.position;
+                var rearRest=f.Body.transform.InverseTransformPoint(rear);var frontRest=f.Body.transform.InverseTransformPoint(front);
+                f.SetAxleSuspension(0,0,0,-.35f,0,0);
+                Assert.That(Vector3.Distance(rear,f.RearWheel.position)+Vector3.Distance(front,f.FrontWheel.position),Is.LessThan(.0001f));
+                Assert.That(f.Body.transform.InverseTransformPoint(front).y-frontRest.y,Is.GreaterThan(.30f),f.SelectedId+" front compression");
+                Assert.That(Mathf.Abs(f.Body.transform.InverseTransformPoint(rear).y-rearRest.y),Is.LessThan(.035f),f.SelectedId+" rear unaffected");
+                f.SetAxleSuspension(0,0,-.35f,0,0,0);
+                Assert.That(f.Body.transform.InverseTransformPoint(rear).y-rearRest.y,Is.GreaterThan(.30f),f.SelectedId+" rear compression");
+                Assert.That(Mathf.Abs(f.Body.transform.InverseTransformPoint(front).y-frontRest.y),Is.LessThan(.035f),f.SelectedId+" front unaffected");
+                f.SetAxleSuspension(0,0,-.30f,-.30f,0,0);
+                Assert.That(f.Body.transform.InverseTransformPoint(front).y-frontRest.y,Is.EqualTo(.30f).Within(.002f));
+                Assert.That(f.Body.transform.InverseTransformPoint(rear).y-rearRest.y,Is.EqualTo(.30f).Within(.002f));
+                Assert.That(f.SuspensionRegistrationError,Is.LessThan(FleetVehicleView.RegistrationTravelLimit));
+                f.SetAxleSuspension(0,0,0,0,0,0);
+            }
+        }finally{Object.DestroyImmediate(a.gameObject);}
+    }
     [Test] public void AirborneBrakeGravityAndDaylightRecovery()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
@@ -387,7 +444,13 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.Airborne,Is.True,"A real axle takeoff must occur");
             a.SetPedals(0,1);
             float maxCompression=0;
-            for(int i=0;i<150;i++){a.Advance(.02f);if(a.LandingImpactEvents>0)maxCompression=Mathf.Max(maxCompression,(a.FrontTravel+a.RearTravel)*.5f-a.BodyTravel);}
+            for(int i=0;i<150;i++){
+                a.Advance(.02f);
+                if(a.LandingImpactEvents>0)maxCompression=Mathf.Max(maxCompression,(a.FrontTravel+a.RearTravel)*.5f-a.BodyTravel);
+                Assert.That(a.FrontSuspensionCompression,Is.InRange(-FleetVehicleView.SuspensionTravel-.0001f,FleetVehicleView.CompressionTravel+.0001f));
+                Assert.That(a.RearSuspensionCompression,Is.InRange(-FleetVehicleView.SuspensionTravel-.0001f,FleetVehicleView.CompressionTravel+.0001f));
+                Assert.That(a.Fleet.SuspensionRegistrationError,Is.LessThan(FleetVehicleView.RegistrationTravelLimit));
+            }
             Assert.That(maxCompression,Is.GreaterThan(.06f),"Landing transfers momentum into sprung chassis compression");
             Assert.That(a.Speed,Is.Zero);
             Assert.That(a.Airborne,Is.False,"Gravity must resolve flight even when horizontal speed is zero");Assert.That(a.LandingImpactEvents,Is.GreaterThan(0));Assert.That(a.LastLandingStrength,Is.GreaterThan(0));

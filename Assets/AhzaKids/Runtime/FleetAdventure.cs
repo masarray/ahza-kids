@@ -194,7 +194,38 @@ namespace AhzaKids
         SpriteRenderer mud,ramp,daySky,nightSky,premiumNightSky,upgrade,spongeHeld,soapButton,rinseButton;
         SpriteRenderer[] worldLighting;
         FleetCleanShine shine;
-        float rideClock,nightAmount,rearTravel,frontTravel,bodyTravel,bodyVelocity,pitch,pitchVelocity;
+        float rideClock,nightAmount,rearTravel,frontTravel,bodyTravel,pitch;
+        AxleSpring rearSpring,frontSpring;
+        float rearGroundPrevious,frontGroundPrevious;
+        // Reduced half-car model: two independent sprung endpoints follow the two
+        // existing unsprung trajectories. A wheel velocity change is the ONLY inertial
+        // excitation of its own spring; touchdown must never reset the other endpoint.
+        public struct AxleSpring
+        {
+            public float Offset{get;private set;}
+            public float Velocity{get;private set;}
+            float previousWheelVelocity;
+            public void Advance(float wheelVelocity,float target,float dt,float scale)
+            {
+                wheelVelocity=Mathf.Clamp(wheelVelocity,-8f,8f);
+                Velocity-=.95f*(wheelVelocity-previousWheelVelocity);
+                previousWheelVelocity=wheelVelocity;
+                // Damping ratio about 0.85: soft compression, little secondary bounce.
+                Velocity+=(40f*(target-Offset)-10.8f*Velocity)*dt;
+                Offset+=Velocity*dt;
+                float min=-FleetVehicleView.CompressionTravel*scale,max=FleetVehicleView.SuspensionTravel*scale;
+                if(Offset<min){Offset=min;Velocity=Mathf.Max(0,Velocity);}
+                if(Offset>max){Offset=max;Velocity=Mathf.Min(0,Velocity);}
+            }
+            public void Support(float lift,float scale)
+            {
+                if(lift<=0)return;
+                Offset=Mathf.Min(Offset+lift,FleetVehicleView.SuspensionTravel*scale);
+                Velocity=Mathf.Max(0,Velocity);
+            }
+        }
+        public float FrontSuspensionCompression=>-frontSpring.Offset/RideScale;
+        public float RearSuspensionCompression=>-rearSpring.Offset/RideScale;
         bool rearAirborne,frontAirborne;
         float rearVerticalSpeed,frontVerticalSpeed;
         const float LightingPeriod=48f,Gravity=11f;
@@ -673,7 +704,7 @@ namespace AhzaKids
             pendingControl=null;
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}DisposeWheelFoam();
             washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;CancelWardrobeDrag();washWorked=false;
-            Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=bodyVelocity=pitch=pitchVelocity=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
+            Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
             bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld&&stage!=Stage.Wardrobe);wardrobeRoom.enabled=stage==Stage.Wardrobe;map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld&&stage!=Stage.Wardrobe);wardrobePreview.Root.gameObject.SetActive(stage==Stage.Wardrobe);
             rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,-.88f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
@@ -689,8 +720,10 @@ namespace AhzaKids
             if(ride){EnsureDirt();UpdateWorld();ApplyLighting();UpdateWeather(0);
                 float r=fleet.WheelRadius*RideScale;
                 rearTravel=WheelTrack(phase+fleet.RearAxleX*RideScale,r);frontTravel=WheelTrack(phase+fleet.FrontAxleX*RideScale,r);
-                bodyTravel=(rearTravel+frontTravel)*.5f;pitch=Mathf.Atan2(frontTravel-rearTravel,(fleet.FrontAxleX-fleet.RearAxleX)*RideScale)*Mathf.Rad2Deg;
-                fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);}
+                rearGroundPrevious=rearTravel;frontGroundPrevious=frontTravel;
+                bodyTravel=(rearTravel+frontTravel)*.5f;
+                pitch=FleetVehicleView.AxleBodyPitch((fleet.FrontAxleX-fleet.RearAxleX)*RideScale,frontTravel-rearTravel,0);
+                fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,0,0,rearTravel/RideScale,frontTravel/RideScale);}
             if(Application.isPlaying)Debug.Log("AHZA_FIELD_STAGE "+stage,this);
         }
         void EnsureMask()
@@ -942,35 +975,31 @@ namespace AhzaKids
             float rearGround=AdvanceAxle(phase+rearOffset,radius,dt,rearLaunch,priorSpeed,ref rearTravel,ref rearVerticalSpeed,ref rearAirborne);
             float frontGround=AdvanceAxle(phase+frontOffset,radius,dt,frontLaunch,priorSpeed,ref frontTravel,ref frontVerticalSpeed,ref frontAirborne);
             float landingSpeed=Mathf.Max(wasRearAirborne&&!rearAirborne?Mathf.Max(0,-rearFall+Gravity*dt):0,wasFrontAirborne&&!frontAirborne?Mathf.Max(0,-frontFall+Gravity*dt):0);
-            if(landingSpeed>.05f){
-                PlayLandingImpact(landingSpeed);
-                // Transfer impact momentum to the sprung mass rather than only playing a sound.
-                bodyVelocity=Mathf.Min(bodyVelocity,0)-Mathf.Min(4.6f,landingSpeed*.82f);
-                if(wasFrontAirborne&&!frontAirborne)pitchVelocity-=Mathf.Min(18f,landingSpeed*3f);
-                if(wasRearAirborne&&!rearAirborne)pitchVelocity+=Mathf.Min(18f,landingSpeed*3f);
-            }
-            float mean=(rearTravel+frontTravel)*.5f;
-            // A damped sprung chassis follows the two unsprung wheel contacts. Landing compresses then rebounds.
-            bodyVelocity+=(40f*(mean-bodyTravel)-6.5f*bodyVelocity)*dt;bodyTravel+=bodyVelocity*dt;
-            if(bodyTravel<mean-FleetVehicleView.CompressionTravel*RideScale){bodyTravel=mean-FleetVehicleView.CompressionTravel*RideScale;bodyVelocity=Mathf.Max(0,bodyVelocity);}
-            float axlePitch=Mathf.Asin(Mathf.Clamp((frontTravel-rearTravel)/(frontOffset-rearOffset),-.95f,.95f))*Mathf.Rad2Deg;
-            float desiredPitch=axlePitch;
-            desiredPitch+=Mathf.Clamp((speed-priorSpeed)/dt,-16f,15f)*.48f;
-            float pitchTarget=Mathf.Clamp(desiredPitch,axlePitch-FleetVehicleView.RelativePitchLimit,axlePitch+FleetVehicleView.RelativePitchLimit);
-            pitchVelocity+=(62f*(pitchTarget-pitch)-9f*pitchVelocity)*dt;pitch=Mathf.Clamp(pitch+pitchVelocity*dt,axlePitch-FleetVehicleView.RelativePitchLimit,axlePitch+FleetVehicleView.RelativePitchLimit);
-            // Conservative chassis support across the axle span: do not sink into the ramp on cresting.
+            // Touchdown is an audio event, not a second source of mechanical impulse.
+            // The wheel's transition from falling velocity to road velocity excites only its own spring.
+            if(landingSpeed>.05f)PlayLandingImpact(landingSpeed);
+            float rearWheelVelocity=rearAirborne?rearVerticalSpeed:(rearGround-rearGroundPrevious)/dt;
+            float frontWheelVelocity=frontAirborne?frontVerticalSpeed:(frontGround-frontGroundPrevious)/dt;
+            rearGroundPrevious=rearGround;frontGroundPrevious=frontGround;
+            float transfer=Mathf.Clamp((speed-priorSpeed)/dt*.0025f,-.04f,.04f);
+            rearSpring.Advance(rearWheelVelocity,-transfer,dt,RideScale);
+            frontSpring.Advance(frontWheelVelocity,transfer,dt,RideScale);
+            float mean=(rearTravel+frontTravel)*.5f,span=frontOffset-rearOffset;
+            bodyTravel=mean+(rearSpring.Offset+frontSpring.Offset)*.5f;
+            pitch=FleetVehicleView.AxleBodyPitch(span,frontTravel-rearTravel,frontSpring.Offset-rearSpring.Offset);
+            // Keep the established chassis clearance on ramp crests. Apply a bounded
+            // common geometric correction only for actual terrain intersection, not touchdown.
             float slope=Mathf.Tan(pitch*Mathf.Deg2Rad),clearance=(.50f+fleet.BodyLift)*RideScale;
+            float support=bodyTravel,midOffset=(rearOffset+frontOffset)*.5f;
             for(int i=0;i<=8;i++){
                 float offset=Mathf.Lerp(rearOffset,frontOffset,i/8f);
                 float x=Relative(phase+offset,RampAt);
-                if(x>=-RampWidth*.5f&&x<=RampWidth*.5f)bodyTravel=Mathf.Max(bodyTravel,RampSurface(x)-clearance-offset*slope);
+                if(x>=-RampWidth*.5f&&x<=RampWidth*.5f)support=Mathf.Max(support,RampSurface(x)-clearance-(offset-midOffset)*slope);
             }
-                        // Extend only in flight, preserving the established grounded fender registration.
-            airDroop=Mathf.MoveTowards(airDroop,rearAirborne&&frontAirborne?.36f:0f,dt*(rearAirborne&&frontAirborne?2.8f:9.5f));
-            float travelLimit=FleetVehicleView.SuspensionTravel*RideScale;
-            if(bodyTravel>mean+travelLimit){bodyTravel=mean+travelLimit;bodyVelocity=Mathf.Min(0,bodyVelocity);}
-            float compressionLimit=FleetVehicleView.CompressionTravel*RideScale;
-            if(bodyTravel<mean-compressionLimit){bodyTravel=mean-compressionLimit;bodyVelocity=Mathf.Max(0,bodyVelocity);}
+            float lift=Mathf.Min(support-bodyTravel,FleetVehicleView.SuspensionTravel*RideScale-Mathf.Max(rearSpring.Offset,frontSpring.Offset));
+            if(lift>0){rearSpring.Support(lift,RideScale);frontSpring.Support(lift,RideScale);bodyTravel+=lift;}
+            // Compatibility telemetry only; never add another global droop at rendering.
+            airDroop=Mathf.Max(rearAirborne?Mathf.Max(0,rearSpring.Offset):0,frontAirborne?Mathf.Max(0,frontSpring.Offset):0)/RideScale;
             // One virtual camera origin for scenery and physical track. Velocity lag creates
             // a short launch lead, not a permanent throttle-dependent screen offset.
             cameraFollowSpeed=Mathf.Lerp(cameraFollowSpeed,speed,1-Mathf.Exp(-dt/.65f));
@@ -983,7 +1012,7 @@ namespace AhzaKids
             float cameraStep=step-(lead-priorLead);
             foreach(var strip in strips)strip.offset=Mathf.Repeat(strip.offset+cameraStep*strip.ratio,Tile);
             fleet.transform.localPosition=new Vector3(rideX,Ground,0);
-            fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch,rearGround/RideScale,frontGround/RideScale,airDroop);
+            fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,rearSpring.Offset/RideScale,frontSpring.Offset/RideScale,rearGround/RideScale,frontGround/RideScale);
             // Trigger at actual axle contact after gravity and suspension are resolved.
             for(int i=0;i<MudPositions.Length;i++){
                 float edge=MudPositions[i]-MudWidths[i]*.5f;

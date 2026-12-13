@@ -93,24 +93,46 @@ namespace AhzaKids
             rearShine.color=frontShine.color=new Color(1,1,1,cgiIndex>=0?.22f:1f);
             rearShine.enabled=frontShine.enabled=true;
         }
+        public static float AxleBodyPitch(float span,float axleDelta,float springDelta)
+        {
+            float delta=Mathf.Clamp(axleDelta,-span*.95f,span*.95f);
+            float width=Mathf.Sqrt(Mathf.Max(.0001f,span*span-delta*delta));
+            return Mathf.Atan2(delta+springDelta,width)*Mathf.Rad2Deg;
+        }
+        // Legacy/static presentation entry (garage pulse and existing preview tests).
         public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch,float rearGround=float.NaN,float frontGround=float.NaN,float droop=0)
         {
             if(index<0)return;
-            // The axle pair owns the wheelbase. Pitch about the axle midpoint, never the image centre.
+            float span=FrontAxleX-RearAxleX,mean=(rearLift+frontLift)*.5f;
+            float axlePitch=AxleBodyPitch(span,frontLift-rearLift,0);
+            float relativePitch=Mathf.Clamp(pitch-axlePitch,-RelativePitchLimit,RelativePitchLimit);
+            float heave=Mathf.Clamp(bodyLift-mean,-CompressionTravel,SuspensionTravel)+Mathf.Clamp(droop,0,.36f);
+            PoseSuspension(rearLift,frontLift,heave,axlePitch+relativePitch,rearGround,frontGround);
+        }
+        // Ride renderer: local spring travel has already been resolved independently.
+        // Derive the rigid chassis pose from both sprung endpoints; no global pitch clamp
+        // or second droop animation may override independent front/rear compression.
+        public void SetAxleSuspension(float rearLift,float frontLift,float rearSpring,float frontSpring,float rearGround,float frontGround)
+        {
+            if(index<0)return;
+            rearSpring=Mathf.Clamp(rearSpring,-CompressionTravel,SuspensionTravel);
+            frontSpring=Mathf.Clamp(frontSpring,-CompressionTravel,SuspensionTravel);
+            float angle=AxleBodyPitch(FrontAxleX-RearAxleX,frontLift-rearLift,frontSpring-rearSpring);
+            PoseSuspension(rearLift,frontLift,(rearSpring+frontSpring)*.5f,angle,rearGround,frontGround);
+        }
+        void PoseSuspension(float rearLift,float frontLift,float heave,float pitch,float rearGround,float frontGround)
+        {
+            // Preserve wheelbase and ground-contact registration independently of the chassis.
             float span=FrontAxleX-RearAxleX,midX=(FrontAxleX+RearAxleX)*.5f;
             float mean=(rearLift+frontLift)*.5f;
             float delta=Mathf.Clamp(frontLift-rearLift,-span*.95f,span*.95f);
-            float axlePitch=Mathf.Asin(delta/span)*Mathf.Rad2Deg;
             float halfX=.5f*Mathf.Sqrt(Mathf.Max(0,span*span-delta*delta));
             var restPivot=new Vector3(midX,WheelRadius,0);
             var axlePivot=restPivot+Vector3.up*mean;
             rear.transform.localPosition=axlePivot+new Vector3(-halfX,-delta*.5f,0);
             front.transform.localPosition=axlePivot+new Vector3(halfX,delta*.5f,0);
             rearShine.transform.localPosition=rear.transform.localPosition;frontShine.transform.localPosition=front.transform.localPosition;
-            // Allow limited spring heave and pitch relative to the axle chord; preserve tire/fender clearance.
-            float relativePitch=Mathf.Clamp(pitch-axlePitch,-RelativePitchLimit,RelativePitchLimit);
-            float heave=Mathf.Clamp(bodyLift-mean,-CompressionTravel,SuspensionTravel)+Mathf.Clamp(droop,0,.36f);
-            var q=Quaternion.Euler(0,0,axlePitch+relativePitch);
+            var q=Quaternion.Euler(0,0,pitch);
             var center=axlePivot+Vector3.up*heave+q*(BodyRestPosition-restPivot);
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             body.transform.localRotation=shade.transform.localRotation=glass.transform.localRotation=trim.transform.localRotation=q;
