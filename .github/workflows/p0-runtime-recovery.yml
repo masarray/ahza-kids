@@ -16,6 +16,10 @@ jobs:
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
+      - name: Preflight executable recovery command contract
+        run: |
+          python3 -m py_compile Tools/p0_runtime_recovery.py
+          python3 Tools/p0_runtime_recovery.py --self-test
       - name: Reuse exact 0.14.7 signed APK (no Unity build)
         uses: actions/download-artifact@v4
         with:

@@ -19,8 +19,30 @@ state = {"commit": expected_commit, "apk_sha256": expected_digest, "status": "FA
 def adb(*args, timeout=60):
     return subprocess.check_output(["adb", *args], stderr=subprocess.STDOUT, timeout=timeout)
 
-def cmd(*args):
-    return adb(*args).decode(errors="replace").strip()
+def cmd(*args, timeout=60):
+    return adb(*args, timeout=timeout).decode(errors="replace").strip()
+
+def launch_activity(component):
+    return cmd("shell", "am", "start", "-W", "-S", "-n", component, timeout=90)
+
+def self_test():
+    # Execute the production wrapper and launch path, not an imitation.
+    from unittest.mock import patch
+    component = pkg + "/.UnityPlayerActivity"
+    with patch.object(subprocess, "check_output", return_value=b"Status: ok\n") as run:
+        assert launch_activity(component) == "Status: ok"
+        run.assert_called_once_with(["adb", "shell", "am", "start", "-W", "-S", "-n", component], stderr=subprocess.STDOUT, timeout=90)
+    with patch.object(subprocess, "check_output", return_value=b" x86_64,arm64-v8a\n") as run:
+        assert cmd("shell", "getprop", "ro.product.cpu.abilist") == "x86_64,arm64-v8a"
+        run.assert_called_once_with(["adb", "shell", "getprop", "ro.product.cpu.abilist"], stderr=subprocess.STDOUT, timeout=60)
+    with patch.object(subprocess, "check_output", side_effect=subprocess.TimeoutExpired("adb", 90)):
+        try:
+            launch_activity(component)
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            raise AssertionError("Timeout must propagate")
+    print("P0 command/launch preflight PASS", flush=True)
 
 def logs():
     return cmd("logcat", "-b", "all", "-d", "-v", "threadtime")
@@ -68,6 +90,14 @@ def transition(x, y, marker, name):
     time.sleep(1)
     capture(name)
 
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+        sys.exit(0)
+    if sys.argv[1:]:
+        raise SystemExit("Unknown arguments")
+
 try:
     apk = root / "AhzaKids-FIELD.apk"
     report = json.loads((root / "FIELD-evidence.json").read_text())
@@ -90,7 +120,7 @@ try:
         raise RuntimeError("Cannot resolve game launcher: " + component)
     state["launcher"] = component
     cmd("logcat", "-c")
-    launch = cmd("shell", "am", "start", "-W", "-S", "-n", component, timeout=90)
+    launch = launch_activity(component)
     (out / "launch.txt").write_text(launch)
     print(launch, flush=True)
     if "Error:" in launch or "Status: ok" not in launch:
