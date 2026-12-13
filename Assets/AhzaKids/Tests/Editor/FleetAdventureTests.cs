@@ -192,6 +192,19 @@ public sealed partial class BrightPlayAdmissionTests
         var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);Assert.That(a.SelectVehicle(4),Is.True);
+            // Reproduce the exact sub-epsilon residue reported by the failed FIELD run,
+            // and check both GPU property blocks rather than only the public cached value.
+            var wheelBlock=new MaterialPropertyBlock();
+            void CheckWheelDirt(float expected){
+                Assert.That(a.Fleet.WheelDirt,Is.EqualTo(expected));
+                foreach(var wheel in new[]{a.Fleet.RearWheel,a.Fleet.FrontWheel}){
+                    wheel.GetComponent<SpriteRenderer>().GetPropertyBlock(wheelBlock);
+                    Assert.That(wheelBlock.GetFloat("_WheelDirt"),Is.EqualTo(expected));
+                }
+            }
+            foreach(float load in new[]{.35f,.000028114482f,.00001f,0f}){
+                a.Fleet.SetWheelDirt(load);CheckWheelDirt(Mathf.Clamp01(load*2.6f));
+            }
             a.Next();a.Paint(5);a.CycleWheel();var coat=(Color32)a.Fleet.Body.color;
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
             for(int j=0;j<75;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.Dirty,Is.True);
@@ -209,7 +222,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.Advance(.1f);Assert.That(a.WashRunoffCount,Is.GreaterThan(0));Capture("M14Runoff");
             for(int y=0;y<400&&(a.Dirty||a.FoamPixels>0);y+=20)for(int x=0;x<900&&(a.Dirty||a.FoamPixels>0);x+=20){var p=a.WashPixel(x,y);a.WashStroke(p,p);}
             Assert.That(a.Dirty,Is.False,$"Full soap/rinse must remove dense dirt: remaining {a.DirtPixels} pixels, load {a.DirtLoad}, foam {a.FoamPixels}");
-            Assert.That(a.Fleet.WheelDirt,Is.Zero);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WheelFoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
+            CheckWheelDirt(0f);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.WheelFoamPixels,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(1));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
             a.Advance(.05f);Capture("M93Clean");Assert.That(a.CleanGlints,Is.GreaterThan(0));
             a.Advance(.30f);Capture("M14CleanShine");Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));
             for(int j=0;j<30;j++)a.Advance(.05f);Assert.That(a.WashParticles,Is.Zero);Assert.That(a.WashJetVisible,Is.False);

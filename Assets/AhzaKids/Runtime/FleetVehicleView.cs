@@ -20,7 +20,15 @@ namespace AhzaKids
         Sprite wheelShine;
         Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f,wheelDirt;
         public float WheelDirt=>wheelDirt;
-        public void SetWheelDirt(float load){float next=Mathf.Clamp01(load*2.6f);if(Mathf.Abs(next-wheelDirt)<.0001f)return;wheelDirt=next;ApplyWheelSurface();}
+        // Dirt is derived from the canonical surface load. Do not discard small transitions:
+        // an epsilon cache can retain a nonzero shader value forever after the final rinse.
+        public void SetWheelDirt(float load)
+        {
+            float next=Mathf.Clamp01(load*2.6f);
+            if(next==wheelDirt)return;
+            wheelDirt=next;
+            ApplyWheelSurface();
+        }
         public bool WheelMaterialSeparated=>wheelMaterial&&rear.sharedMaterial==wheelMaterial&&front.sharedMaterial==wheelMaterial;
         public string WheelStyleId=>rear&&rear.sprite?rear.sprite.name:"";
         public bool WheelShineStationary=>rearShine&&frontShine&&rearShine.enabled&&frontShine.enabled&&rearShine.transform.localRotation==Quaternion.identity&&frontShine.transform.localRotation==Quaternion.identity&&rearShine.transform.localPosition==rear.transform.localPosition&&frontShine.transform.localPosition==front.transform.localPosition;
