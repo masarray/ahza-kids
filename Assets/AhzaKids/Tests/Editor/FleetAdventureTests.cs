@@ -126,12 +126,32 @@ public sealed partial class BrightPlayAdmissionTests
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Capture("M9Destinations");Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(1));Capture("M9City");
             a.SetPedals(1,0);float oldAngle=a.Fleet.FrontWheel.localRotation.eulerAngles.z;for(int i=0;i<20;i++)a.Advance(.05f);
-            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.25f));Assert.That(a.EngineGear,Is.EqualTo(1),"First gear must sustain a full second");Assert.That(a.RideScreenX,Is.GreaterThan(-1.8f));Assert.That(a.RoadObstacleVariants,Is.EqualTo(8));
+            Assert.That(a.Speed,Is.GreaterThan(3));Assert.That(a.EnginePitch,Is.GreaterThan(1));Assert.That(a.EngineVolume,Is.GreaterThan(.25f));Assert.That(a.EngineGear,Is.EqualTo(1),"First gear must sustain a full second");Assert.That(a.CameraLead,Is.GreaterThan(.20f).And.LessThanOrEqualTo(.90f));Assert.That(a.RoadObstacleVariants,Is.EqualTo(8));
             var drivingWorld=a.transform.Find("Driving World");Assert.That(drivingWorld,Is.Not.Null);
             for(int i=0;i<5;i++)Assert.That(drivingWorld.Find("Jalan berlubang "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-pothole"));
             for(int i=0;i<3;i++)Assert.That(drivingWorld.Find("Mud puddle "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-mud"));
             Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverSteeringRegistered,Is.True);Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.GreaterThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
-            float launchVolume=a.EngineVolume;int lastGear=a.EngineGear;float elapsed=a.GearAge;for(int i=0;i<100;i++){a.Advance(.05f);elapsed+=.05f;if(a.EngineGear!=lastGear){Assert.That(a.EngineGear,Is.EqualTo(lastGear+1));Assert.That(elapsed,Is.GreaterThanOrEqualTo(.999f));lastGear=a.EngineGear;elapsed=a.GearAge;}}Assert.That(a.EngineGear,Is.EqualTo(4));Assert.That(a.EngineVolume,Is.LessThan(launchVolume));a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
+            float launchVolume=a.EngineVolume;int lastGear=a.EngineGear;float elapsed=a.GearAge;
+            float[] earlyPitch=new float[6],latePitch=new float[6],lateGain=new float[6];
+            earlyPitch[1]=.9f;latePitch[1]=a.EnginePitch;lateGain[1]=a.EngineVolume;
+            bool caughtUp=false;
+            for(int i=0;i<130;i++){
+                float priorX=a.RideScreenX,priorRoad=a.RoadOffset;double priorDistance=a.Distance;
+                a.Advance(.05f);elapsed+=.05f;
+                float dx=a.RideScreenX-priorX,travel=(float)(a.Distance-priorDistance);
+                Assert.That(Mathf.Abs(dx),Is.LessThanOrEqualTo(.126f));
+                Assert.That(a.CameraLead,Is.InRange(0f,.90f));
+                float expected=Mathf.Repeat(priorRoad+travel-dx,16f);
+                Assert.That(Mathf.Abs(Mathf.DeltaAngle(expected*22.5f,a.RoadOffset*22.5f)),Is.LessThan(.1f),"Track and camera use the same displacement");
+                if(a.EngineGear!=lastGear){Assert.That(a.EngineGear,Is.EqualTo(lastGear+1));Assert.That(elapsed,Is.GreaterThanOrEqualTo(.999f));lastGear=a.EngineGear;elapsed=a.GearAge;}
+                if(lastGear>=2&&lastGear<=4){
+                    if(a.GearAge>=.15f&&a.GearAge<=.25f)earlyPitch[lastGear]=a.EnginePitch;
+                    if(a.GearAge>=.80f){latePitch[lastGear]=a.EnginePitch;lateGain[lastGear]=a.EngineVolume;}
+                }
+                caughtUp|=a.EngineGear==5&&a.CameraLead<.10f;
+            }
+            for(int gear=1;gear<=4;gear++){Assert.That(earlyPitch[gear],Is.GreaterThan(0));Assert.That(latePitch[gear]-earlyPitch[gear],Is.GreaterThan(.25f),"Each gear must have its own audible RPM rise");Assert.That(lateGain[gear],Is.GreaterThan(.45f));}
+            Assert.That(a.EngineGear,Is.EqualTo(5));Assert.That(a.EngineVolume,Is.LessThan(launchVolume));Assert.That(caughtUp,Is.True,"Camera returns to original composition at steady speed");a.Honk();a.Honk();Assert.That(a.HornCount,Is.EqualTo(1));
             a.SetPedals(0,0);float coast=a.Speed;a.Advance(.1f);Assert.That(a.Speed,Is.LessThan(coast));Assert.That(a.Speed,Is.GreaterThan(0));
             a.SetPedals(1,1);int minGear=a.EngineGear;bool downshift=false;for(int i=0;i<30;i++){a.Advance(.05f);downshift|=a.EngineGear>0&&a.EngineGear<minGear;minGear=Mathf.Min(minGear,a.EngineGear);}Assert.That(downshift,Is.True);Assert.That(a.Speed,Is.Zero);Assert.That(a.EngineGear,Is.Zero);Assert.That(a.BrakeLightAlpha,Is.GreaterThan(.85f));Capture("FIELD146Brake");Assert.That(a.MusicTargetGain,Is.EqualTo(.68f));Assert.That(a.BrakeSmokeEvents,Is.GreaterThan(0));a.ResetPedals();Assert.That(a.GasInput+a.BrakeInput,Is.Zero);for(int i=0;i<5;i++)a.Advance(.05f);Assert.That(a.BrakeLightAlpha,Is.LessThan(.01f));
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.SelectedWorld,Is.EqualTo(2));Capture("M9Coast");
@@ -174,8 +194,8 @@ public sealed partial class BrightPlayAdmissionTests
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
             Capture("M92CleanRide");for(int j=0;j<20;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero);
-            a.SetPedals(1,0);for(int j=0;j<20;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"Clean grace distance");
-            for(int j=0;j<34;j++)a.Advance(.05f);float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0));
+            a.SetPedals(1,0);for(int j=0;j<400&&a.CleanDistanceRemaining>1.5f;j++){a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"First 60 units remain clean even over puddles");Assert.That(a.Fleet.WheelDirt,Is.Zero);}
+            Assert.That(a.Distance,Is.GreaterThan(50));for(int j=0;j<120&&a.DirtLoad==0;j++)a.Advance(.05f);float dust=a.DirtLoad;Assert.That(dust,Is.GreaterThan(0));
             for(int j=0;j<300;j++)a.Advance(.05f);
             Assert.That(a.DirtLoad,Is.GreaterThan(.72f),"Long trip reaches dense mud");Assert.That(a.MudHits,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.GreaterThan(dust));Assert.That(a.Fleet.WheelDirt,Is.GreaterThan(0));float dirty=a.DirtLoad;
             Assert.That(a.MudIntegrity,Is.True);Capture("M92DirtyRide");
@@ -188,7 +208,7 @@ public sealed partial class BrightPlayAdmissionTests
             for(int j=0;j<10;j++)a.Advance(.05f);Capture("M92CleanWash");
             Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(1));Assert.That(a.StickerChoice,Is.EqualTo(2));Assert.That(a.UpgradeChoice,Is.Zero);
             a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.Fleet.SelectedId,Is.EqualTo("police"));
-            a.SetPedals(1,0);for(int j=0;j<20;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero);for(int j=0;j<50;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.GreaterThan(0));
+            a.SetPedals(1,0);for(int j=0;j<400&&a.CleanDistanceRemaining>1.5f;j++){a.Advance(.05f);Assert.That(a.DirtLoad,Is.Zero,"Full wash restores entire grace distance");}for(int j=0;j<120&&a.DirtLoad==0;j++)a.Advance(.05f);Assert.That(a.DirtLoad,Is.GreaterThan(0));
             float saved=a.DirtLoad;a.Enter(FleetAdventure.Stage.Select);a.SelectVehicle(0);Assert.That(a.DirtLoad,Is.Zero);a.SelectVehicle(4);Assert.That(a.DirtLoad,Is.EqualTo(saved));
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
@@ -213,7 +233,7 @@ public sealed partial class BrightPlayAdmissionTests
             }
             a.Next();a.Paint(5);a.CycleWheel();var coat=(Color32)a.Fleet.Body.color;
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
-            for(int j=0;j<75;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.Dirty,Is.True);
+            for(int j=0;j<280;j++)a.Advance(.05f);a.ReturnToGarage();Assert.That(a.DirtLoad,Is.GreaterThan(.45f),"Wash starts with substantial accumulated grime");
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
