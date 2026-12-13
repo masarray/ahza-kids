@@ -66,6 +66,28 @@ def dismiss_immersive():
     time.sleep(1)
     return True
 
+def launcher_anr_visible(windows):
+    # Only the exact unrelated Pixel Launcher ANR, observed in V8 run 49093710851.
+    # Never suppress an Ahza Kids ANR or an unknown system dialog.
+    for section in re.split(r"(?m)^  Window #\d+ ", windows)[1:]:
+        if "Application Not Responding: com.google.android.apps.nexuslauncher}" in section.splitlines()[0]:
+            if "mHasSurface=true" in section and "isVisible=true" in section:
+                return True
+    return False
+
+def recover_launcher_anr():
+    windows = cmd("shell", "dumpsys", "window", "windows")
+    if not launcher_anr_visible(windows):
+        return False
+    capture("system-launcher-anr")
+    print("CI AVD: confirmed unrelated Pixel Launcher ANR; force-stop launcher only", flush=True)
+    cmd("shell", "am", "force-stop", "--user", "0", "com.google.android.apps.nexuslauncher")
+    for _ in range(10):
+        if not launcher_anr_visible(cmd("shell", "dumpsys", "window", "windows")):
+            return True
+        time.sleep(1)
+    raise RuntimeError("Pixel Launcher ANR dialog persists after bounded recovery")
+
 def self_test():
     # Execute the production wrapper and launch path, not an imitation.
     from unittest.mock import patch
@@ -130,7 +152,24 @@ def self_test():
             assert command.call_count == 3
         else:
             raise AssertionError("Persistent logcat failure must fail")
-    print("P0 command/launch/immersive/isolation/logcat preflight PASS", flush=True)
+    anr = "  Window #6 Window{abc u0 Application Not Responding: com.google.android.apps.nexuslauncher}:\n    mHasSurface=true\n    isVisible=true"
+    assert launcher_anr_visible(anr)
+    assert not launcher_anr_visible(anr.replace("isVisible=true", "isVisible=false"))
+    assert not launcher_anr_visible(anr.replace("com.google.android.apps.nexuslauncher", pkg))
+    with patch(__name__ + ".cmd", side_effect=[anr, "", ""]) as command, patch(__name__ + ".capture", return_value=(2340, 1080)):
+        assert recover_launcher_anr()
+        command.assert_any_call("shell", "am", "force-stop", "--user", "0", "com.google.android.apps.nexuslauncher")
+    with patch(__name__ + ".cmd", return_value="") as command:
+        assert not recover_launcher_anr()
+        assert command.call_count == 1
+    with patch(__name__ + ".cmd", return_value=anr), patch(__name__ + ".capture"), patch.object(time, "sleep"):
+        try:
+            recover_launcher_anr()
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Persistent unrelated ANR must fail")
+    print("P0 command/launch/immersive/isolation/logcat/launcher ANR preflight PASS", flush=True)
 
 def logs():
     # Runtime markers are in main; crash buffer preserves fatal diagnostics.
@@ -216,6 +255,7 @@ try:
     cmd("shell", "pm", "clear", pkg)
     cmd("shell", "input", "keyevent", "82")
     prepare_emulator()
+    recover_launcher_anr()
     component = cmd("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg).splitlines()[-1]
     if not component.startswith(pkg + "/"):
         raise RuntimeError("Cannot resolve game launcher: " + component)
@@ -239,6 +279,12 @@ try:
             time.sleep(2)
     if immersive_visible(cmd("shell", "dumpsys", "window", "windows")):
         raise RuntimeError("Android immersive confirmation still intercepts game focus")
+    # Handle a launcher ANR that appeared during the first activity transition.
+    # Do not count this as readiness; require actual game marker and all touch steps.
+    if recover_launcher_anr():
+        state["launcher_anr_recovered"] = True
+        # Bring the existing activity to foreground, without clearing game state.
+        cmd("shell", "am", "start", "-W", "-n", component, timeout=90)
     capture("00-after-system-preparation")
     wait_for("AHZA_FIELD_READY " + expected_version, timeout=150)
     time.sleep(2)
