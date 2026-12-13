@@ -546,9 +546,18 @@ public sealed partial class BrightPlayAdmissionTests
                 var t=root.Find(path);Assert.That(t,Is.Not.Null,path);
                 var sprite=t.GetComponent<SpriteRenderer>().sprite;Assert.That(sprite,Is.Not.Null,path);return sprite;
             }
-            var seated=a.Fleet.Body.transform.Find("Pengemudi / rig");
-            var standing=a.transform.Find("Standing character / dress-up");
-            Assert.That(seated,Is.Not.Null);Assert.That(standing,Is.Not.Null);
+            // Transform.Find treats '/' as a hierarchy separator, even inside a literal object name.
+            // Resolve the actual immediate children (including inactive rigs) by exact name.
+            Transform DirectChild(Transform parent,string name){
+                Transform found=null;
+                foreach(Transform child in parent){
+                    if(child.name!=name)continue;
+                    Assert.That(found,Is.Null,"Duplicate rig: "+name);found=child;
+                }
+                Assert.That(found,Is.Not.Null,"Missing rig: "+name);return found;
+            }
+            var seated=DirectChild(a.Fleet.Body.transform,"Pengemudi / rig");
+            var standing=DirectChild(a.transform,"Standing character / dress-up");
             Sprite[] Identity()=>new[]{Part(seated,"Badan"),Part(seated,"Leher/Kepala"),Part(seated,"Tangan dan setir/Tangan"),Part(standing,"Standing body and feet"),Part(standing,"Standing head pivot/Ekspresi")};
             var kittenParts=Identity();
             Capture("M13WardrobeDefault");
