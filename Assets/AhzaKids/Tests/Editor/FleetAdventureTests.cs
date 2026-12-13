@@ -5,6 +5,22 @@ using UnityEngine.SceneManagement;
 using System.IO;
 public sealed partial class BrightPlayAdmissionTests
 {
+    [Test] public void FleetStartupVisibilityAndPointerNavigation()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.StartupReady&&a.SelectScreenReady()&&a.StickerClippingActive,Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            void Click(string name){var b=a.transform.Find(name);Assert.That(b,Is.Not.Null);Assert.That(b.GetComponent<SpriteRenderer>().enabled,Is.True);Assert.That((bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(b.position)}),Is.True);a.Advance(.1f);}
+            Click("Next car");Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
+            Click("Next");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
+            Click("Jalan lagi");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.WorldSelect));
+            Click("Destination 0");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
+            Click("Garasi");Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Garage));
+        }finally{Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);}
+    }
     [Test] public void FleetAdventureContinuityAndLoop()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());

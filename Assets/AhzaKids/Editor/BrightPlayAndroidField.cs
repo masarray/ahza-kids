@@ -26,7 +26,7 @@ namespace AhzaKids.Editor
             if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new BuildFailedException("Cannot save FIELD startup scene");
             PlayerSettings.companyName="Masarray";PlayerSettings.productName="Ahza Kids";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,Package);
-            PlayerSettings.bundleVersion="0.14.6";PlayerSettings.Android.bundleVersionCode=27;
+            PlayerSettings.bundleVersion="0.14.7";PlayerSettings.Android.bundleVersionCode=28;
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait=false;PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;PlayerSettings.allowedAutorotateToLandscapeRight=true;
@@ -39,6 +39,11 @@ namespace AhzaKids.Editor
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{GraphicsDeviceType.OpenGLES3});
             PlayerSettings.colorSpace=ColorSpace.Gamma;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android,ManagedStrippingLevel.Low);
+            // UUM-138419: dynamically created SpriteMask native class 331 can be removed
+            // from Android IL2CPP builds when the Tilemap module is not installed.
+            // Preserve engine native classes for FIELD; managed stripping remains Low.
+            PlayerSettings.stripEngineCode=false;
+            Debug.Log("AHZA_FIELD_ENGINE_STRIPPING "+PlayerSettings.stripEngineCode);
             EditorUserBuildSettings.buildAppBundle=false;EditorUserBuildSettings.exportAsGoogleAndroidProject=false;
             string output="build/Android/AhzaKids-FIELD.apk";
             Directory.CreateDirectory(Path.GetDirectoryName(output));

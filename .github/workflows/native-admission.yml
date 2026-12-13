@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1, bright-play-audio]
-    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_world_assets.py', 'Tools/check_m9_assets.py', 'Assets/AhzaKids/WorldV2/**', 'docs/M9-world-assets.json', 'docs/FIELD-*-assets.json', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'ProjectSettings/**']
+    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_world_assets.py', 'Tools/check_m9_assets.py', 'Assets/AhzaKids/WorldV2/**', 'docs/M9-world-assets.json', 'docs/FIELD-*-assets.json', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'Tools/smoke_field_android.py', 'ProjectSettings/**']
 concurrency:
   group: ahza-unity-field-main
   cancel-in-progress: false
@@ -98,8 +98,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.14.6
-          androidVersionCode: 27
+          version: 0.14.7
+          androidVersionCode: 28
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |
@@ -114,6 +114,27 @@ jobs:
             build/Android/FIELD-badging.txt
           if-no-files-found: error
           compression-level: 0
+      - name: Enable KVM for Android player smoke
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Launch exact ARM64 FIELD APK and exercise real touch navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: python3 Tools/smoke_field_android.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FIELD-Android-runtime-smoke
+          path: build/Android/runtime-smoke/
+          if-no-files-found: ignore
       - name: Retain failed verification diagnostics
         if: failure()
         uses: actions/upload-artifact@v4

@@ -234,6 +234,8 @@ namespace AhzaKids
         double distance;
         int laps,mudHits,jumps;
         bool ready,attempted,hadTouch,washing;
+        string startupStep="configuration",startupFailure;
+        public bool StartupReady=>ready&&startupFailure==null;
         int finger=-1;
         Vector3 lastWash;
         public Stage Mode{get;private set;}
@@ -330,13 +332,16 @@ namespace AhzaKids
             carTitles=new Sprite[fleet.Count];for(int i=0;i<carTitles.Length;i++){carTitles[i]=NewArt("joy-car-"+fleet.VehicleIdAt(i));if(!carTitles[i])return false;}
             stageHeading=Layer(transform,"Judul kegiatan",stageTitles[0],300,new Vector3(0,3.48f,0),6.5f);
             carLabel=Layer(transform,"Nama mobil",carTitles[0],300,new Vector3(0,-2.48f,0),6.5f);
-            var maskObject=new GameObject("Registered paint surface clipping");maskObject.transform.SetParent(fleet.Body.transform,false);decalMask=maskObject.AddComponent<SpriteMask>();decalMask.sprite=fleet.PaintMask;decalMask.alphaCutoff=.5f;decalMask.isCustomRangeActive=true;decalMask.backSortingOrder=10;decalMask.frontSortingOrder=11+StickerCapacity;
+            startupStep="decal SpriteMask";
+            var maskObject=new GameObject("Registered paint surface clipping");maskObject.transform.SetParent(fleet.Body.transform,false);decalMask=maskObject.AddComponent<SpriteMask>();if(!decalMask)throw new InvalidOperationException("SpriteMask native class unavailable");decalMask.sprite=fleet.PaintMask;decalMask.alphaCutoff=.5f;decalMask.isCustomRangeActive=true;decalMask.backSortingOrder=10;decalMask.frontSortingOrder=11+StickerCapacity;
             for(int i=0;i<StickerCapacity;i++){stickerLayers[i]=Layer(fleet.Body.transform,"Sticker "+i,null,11+i,Vector3.zero,1);stickerLayers[i].maskInteraction=SpriteMaskInteraction.VisibleInsideMask;stickerLayers[i].enabled=false;}
+            startupStep="drive effects and feedback";
             var smokeArt=NewArt("drive-fx-smoke");var beamArt=NewArt("drive-fx-beam");var glowArt=NewArt("drive-fx-glow");var dropArt=NewArt("drive-fx-droplet");
             if(!smokeArt||!beamArt||!glowArt||!dropArt)return false;
             driveEffects=new FleetDriveEffects(outdoor,fleet.Body.transform,smokeArt,beamArt,glowArt,dropArt);
             upgrade=Layer(fleet.Body.transform,"Selected upgrade",null,10,Vector3.zero,1);
             feedback=new BrightPlayFeedback(transform,fleet.Body.sharedMaterial);
+            startupStep="wash assets";
             var sparkle=NewArt("wash-v2-shine");var cells=NewArt("wash-v2-cells");
             washSponge=NewArt("wash-sponge");washNozzle=NewArt("wash-nozzle");var bubble=NewArt("wash-v2-bubble");var jet=NewArt("wash-v2-jet");var drop=NewArt("wash-v2-drop");var soapArt=NewArt("joy-wash-soap");var rinseArt=NewArt("joy-wash-rinse");
             foreach(var s in new[]{washSponge,washNozzle,bubble,jet,drop,soapArt,rinseArt,sparkle,cells})if(!s)return false;
@@ -345,11 +350,13 @@ namespace AhzaKids
             shine=new FleetCleanShine(fleet.Body.transform,fleet.Body.sharedMaterial,sparkle);
             washEffects=new FleetWashEffects(transform,fleet.Body.sharedMaterial,bubble,jet,drop);
             spongeHeld=Layer(transform,"Alat cuci di tangan",washSponge,306,Vector3.zero,1.10f);spongeHeld.enabled=false;
+            startupStep="vehicle audio";
             motor=gameObject.AddComponent<AudioSource>();motor.playOnAwake=false;motor.loop=true;motor.spatialBlend=0;motor.volume=0;
             horn=gameObject.AddComponent<AudioSource>();horn.playOnAwake=false;horn.spatialBlend=0;horn.volume=.32f;
             motorClip=MakeSound(false);hornClip=MakeSound(true);motor.clip=motorClip;motor.priority=32;horn.priority=48;horn.volume=.58f;
             roadImpact=gameObject.AddComponent<AudioSource>();roadImpact.playOnAwake=false;roadImpact.spatialBlend=0;roadImpact.priority=52;impactClip=MakeRoadSound(false);roadImpact.clip=impactClip;
             skid=gameObject.AddComponent<AudioSource>();skid.playOnAwake=false;skid.loop=true;skid.spatialBlend=0;skid.priority=48;skidClip=MakeRoadSound(true);skid.clip=skidClip;
+            startupStep="navigation and controls";
             int select=Bit(Stage.Select),work=Bit(Stage.Garage),ride=Bit(Stage.Ride),wash=Bit(Stage.Wash),world=Bit(Stage.WorldSelect),wardrobe=Bit(Stage.Wardrobe);
             var homeControl=Button("Home",centeredHome,-7.05f,3.56f,1.02f,work|ride|wash|world|wardrobe,()=>Enter(Mode==Stage.WorldSelect||Mode==Stage.Wardrobe?Stage.Garage:Stage.Select));homeShadow=ButtonShadow(homeControl);
             Button("Next",next,7.05f,3.56f,1.02f,select,Next);
@@ -385,8 +392,12 @@ namespace AhzaKids
             var hornControl=Button("Horn",beep,-6.69f,-3.42f,1.22f,ride,Honk);hornShadow=ButtonShadow(hornControl);
             for(int i=0;i<choices.Length;i++){int choice=i;float x=i<4?(i-1.5f)*3.55f:(i-5)*3.55f;float y=i<4?.88f:-1.70f;Button("Destination "+i,choices[i],x,y,3.28f,world,()=>ChooseWorld(choice));}
             worldButton=Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
+            startupStep="music";
             if(Application.isPlaying){soundscape=new FleetAudio(transform);UpdateAudioSuspension();}
-            ready=true;if(Application.isPlaying&&PlayerPrefs.HasKey(SaveKey))RestoreCustomization(PlayerPrefs.GetString(SaveKey));Enter(Stage.Select);return true;
+            startupStep="initial screen and saved customization";
+            ready=true;if(Application.isPlaying&&PlayerPrefs.HasKey(SaveKey))RestoreCustomization(PlayerPrefs.GetString(SaveKey));Enter(Stage.Select);
+            if(!SelectScreenReady())throw new InvalidOperationException("Initial selection screen incomplete");
+            startupStep="ready";return true;
         }
         SpriteRenderer ButtonShadow(SpriteRenderer source)
         {foreach(var c in controls)if(c.sprite==source&&c.shadow)return c.shadow;var shadow=Layer(source.transform,source.name+" depth shadow",source.sprite,source.sortingOrder-1,Vector3.zero,source.sprite.bounds.size.x);shadow.color=new Color(.08f,.16f,.22f,.32f);shadow.flipX=source.flipX;return shadow;}
@@ -436,7 +447,30 @@ namespace AhzaKids
         }
         void ActivateControl(SpriteRenderer sr){foreach(var c in controls)if(c.sprite==sr){c.pulse=.17f;ButtonPressEvents++;break;}feedback?.PlayClick();}
         void AnimateControls(float dt){foreach(var c in controls){if(!c.shadow)continue;c.pulse=Mathf.Max(0,c.pulse-dt);float travel=c.sprite.enabled?Mathf.SmoothStep(0,1,Mathf.Min(c.pulse/.055f,(.17f-c.pulse)/.025f)):0;Vector3 drop=new Vector3(.018f,-.072f,0)*travel;c.sprite.transform.localPosition=c.rest+drop;if(c.art)c.art.transform.localPosition=c.artRest+drop;c.shadow.enabled=c.sprite.enabled;c.shadow.sprite=c.sprite.sprite;c.shadow.flipX=c.sprite.flipX;c.shadow.transform.localPosition=c.sprite.transform.InverseTransformVector(new Vector3(.018f,-.072f,0)-drop);c.shadow.color=new Color(.08f,.16f,.22f,.32f*(1-.65f*travel));}}
-        void Start(){if(!Initialize())Debug.LogError("Fleet adventure registration failed",this);}
+        public bool SelectScreenReady(){
+            if(!ready||Mode!=Stage.Select||!garage.gameObject.activeSelf||outdoor.gameObject.activeSelf||map.gameObject.activeSelf||!fleet.gameObject.activeSelf||!stageHeading.enabled||!carLabel.enabled)return false;
+            int count=0;foreach(var c in controls)if(c.sprite.enabled&&c.sprite.gameObject.activeInHierarchy&&c.sprite.sprite)count++;
+            return count==3;
+        }
+        void Start(){
+            try{
+                if(!Initialize())throw new InvalidOperationException("Asset or component registration failed");
+                Debug.Log("AHZA_FIELD_READY "+Application.version,this);
+            }catch(Exception ex){
+                ready=false;startupFailure=startupStep+": "+ex.GetType().Name;
+                // Never expose a partially constructed scene with no usable navigation.
+                if(view){view.cullingMask=0;view.clearFlags=CameraClearFlags.SolidColor;view.backgroundColor=new Color(.08f,.16f,.23f);}
+                Debug.LogError("AHZA_FIELD_START_FAILED "+startupStep+" "+ex,this);
+            }
+        }
+        void OnGUI(){
+            if(startupFailure==null)return;
+            float w=Mathf.Min(Screen.width*.86f,640),h=140;
+            var area=new Rect((Screen.width-w)*.5f,(Screen.height-h)*.5f,w,h);
+            GUI.Box(area,"Ahza Kids — gagal memulai");
+            GUI.Label(new Rect(area.x+16,area.y+32,w-32,52),startupFailure);
+            GUI.Label(new Rect(area.x+16,area.y+92,w-32,36),"Tutup dan buka kembali aplikasi.");
+        }
         static AudioClip MakeSound(bool isHorn)
         {
             const int rate=22050;int count=isHorn?5512:rate;var a=new float[count];
@@ -458,7 +492,7 @@ namespace AhzaKids
         public bool SelectVehicle(int i)
         {
             if(!ready||(Mode!=Stage.Select&&Mode!=Stage.Garage)||!fleet.Select(i))return false;
-            ApplySavedPaint();FitDriverAndAccessories();bodyPulse=.42f;return true;
+            ApplySavedPaint();FitDriverAndAccessories();bodyPulse=.42f;if(Application.isPlaying)Debug.Log("AHZA_FIELD_VEHICLE "+fleet.SelectedId,this);return true;
         }
         public void Paint(int color){if(ready&&Mode==Stage.Garage&&color>=0&&color<Palette.Length){states[fleet.SelectedIndex].paint=color;fleet.SetPaint(Palette[color]);MarkCustomizationChanged();bodyPulse=.42f;feedback.Emit(fleet.Body.bounds.center,Palette[color],0);RefreshGarageTray();}}
         public void CycleWheel()=>SelectWheel((WheelChoice+1)%Mathf.Max(1,WheelOptionCount));
@@ -562,6 +596,7 @@ namespace AhzaKids
                 rearTravel=WheelTrack(phase+fleet.RearAxleX*RideScale,r);frontTravel=WheelTrack(phase+fleet.FrontAxleX*RideScale,r);
                 bodyTravel=(rearTravel+frontTravel)*.5f;pitch=Mathf.Atan2(frontTravel-rearTravel,(fleet.FrontAxleX-fleet.RearAxleX)*RideScale)*Mathf.Rad2Deg;
                 fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);}
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_STAGE "+stage,this);
         }
         void EnsureMask()
         {
@@ -885,7 +920,7 @@ namespace AhzaKids
         }
         bool Press(Vector2 screen)
         {
-            if(!WorldPoint(screen,out var p))return false;
+            if(!ready||!WorldPoint(screen,out var p))return false;
             if(Mode==Stage.Wardrobe){for(int i=0;i<wardrobeChoices.Length;i++){var pos=wardrobeChoices[i].transform.position;if(Mathf.Abs(p.x-pos.x)<=.73f&&Mathf.Abs(p.y-pos.y)<=.48f){wardrobeDrag=i;wardrobeDragChoice=Mathf.Max(1,WardrobeChoice(i));wardrobeDragStart=p;wardrobeMoved=false;ActivateControl(wardrobeChoices[i]);return true;}}}
             if(Mode==Stage.Garage&&garageCategory==2){foreach(var c in garageCells)if(c.category==2&&c.hit.enabled&&c.hit.bounds.Contains(p)){SelectSticker(c.index);ActivateControl(c.hit);paletteDrag=true;stickerDrag=-1;return true;}}
             foreach(var b in controls)if(b.sprite!=gasPedal&&b.sprite!=brakePedal&&b.sprite.enabled&&b.sprite.bounds.Contains(p)){if(pendingControl==null){ActivateControl(b.sprite);pendingControl=b;pendingControlTime=.065f;}return true;}
