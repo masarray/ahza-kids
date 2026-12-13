@@ -28,9 +28,17 @@ Shader "AhzaKids/WheelSurface" {
  fixed4 rim=SampleSpriteTexture(IN.texcoord),tire=SampleSpriteTexture(fixedUV);
  float edge=smoothstep(_RimRadius-.006,_RimRadius+.006,length(p));fixed4 c=lerp(rim,tire,edge)*IN.color;
  float2 dirtUV=lerp(IN.texcoord,fixedUV,edge);
- float grain=.55+.20*sin(dirtUV.x*41+dirtUV.y*23)+.17*cos(dirtUV.x*73-dirtUV.y*31);
- float grime=saturate(_WheelDirt*(.80+.12*edge+.08*grain));
- c.rgb=lerp(c.rgb,lerp(float3(.34,.19,.10),float3(.94,.97,1),_WheelSnow)*(.86+.16*grain),grime);c.rgb*=c.a;return c;
+ // Nonuniform, wheel-local material deposition: coarse splashes and fine breakup.
+ float patch=.50+.20*sin(dirtUV.x*31+dirtUV.y*19+sin(dirtUV.y*43)*1.3)
+                 +.17*cos(dirtUV.x*47-dirtUV.y*37+sin(dirtUV.x*29))
+                 +.09*sin(dirtUV.x*113+dirtUV.y*83);
+ float load=saturate(_WheelDirt/1.45);
+ float coverage=smoothstep(.66-load*.92,.82-load*.92,patch);
+ float grime=saturate(coverage*load*(.74+.36*edge))*step(.00001,load);
+ // Same RGB bounds as BrightPlayPaint road-wear seed and snow tint.
+ float3 mud=lerp(float3(70,39,22),float3(132,80,52),saturate(patch))/255;
+ float3 snow=float3(224+mud.r*255/8,234+mud.g*255/8,252)/255;
+ c.rgb=lerp(c.rgb,lerp(mud,snow,_WheelSnow),grime);c.rgb*=c.a;return c;
  }
  ENDCG
  }

@@ -19,6 +19,8 @@ namespace AhzaKids
         const float SnowInterval=1.0f,RampWidth=2.55f,RampHeight=.73f;
         static readonly float[] Potholes={8,24,44,52,64};
         readonly SpriteRenderer[] potholes=new SpriteRenderer[Potholes.Length];
+        readonly SpriteRenderer[] potholeLips=new SpriteRenderer[Potholes.Length];
+        readonly Sprite[] potholeLipArt=new Sprite[Potholes.Length];
         static readonly float[] HoleWidths={1.8f,1.25f,2.35f,1.48f,2.05f},HoleDepths={.17f,.11f,.23f,.14f,.19f},MudPositions={MudAt,39f,59f},MudWidths={3.06f,1.84f,2.45f};
         readonly SpriteRenderer[] puddles=new SpriteRenderer[MudPositions.Length];
         public int RoadObstacleVariants=>potholes.Length+puddles.Length;
@@ -201,11 +203,56 @@ namespace AhzaKids
         public int DriverAccessoryCount=>driver?.VisibleAccessories??0;
         FleetSceneryMotion scenery;
         FleetTreeWater treeWater;
+        SpriteRenderer fireFlame,fireSmoke;Sprite fireArt;Texture2D fireTexture;
+        bool fireExtinguished;
+        const float FireAt=12f;
+        public int FireExtinguishedCount{get;private set;}
+        public bool FireEncounterVisible=>fireFlame&&fireFlame.enabled&&fireFlame.gameObject.activeInHierarchy;
+        bool FireInReach=>FireEncounterVisible&&Mathf.Abs(FireAt-regionDistance)<=7f;
+        void CreateFireEncounter(Sprite smokeArt){
+            // One small, stylized roadside grass fire, authored as a bounded procedural sprite.
+            // No people, damage, scoring, time pressure, or per-frame texture allocation.
+            const int w=96,h=112;
+            fireTexture=new Texture2D(w,h,TextureFormat.RGBA32,false){name="Roadside flame",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            var px=new Color32[w*h];
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                float v=(y+.5f)/h,u=(x+.5f)/w;
+                float bend=.10f*Mathf.Sin(v*4.7f)-.025f;
+                float width=.42f*Mathf.Pow(Mathf.Max(0,1-v),.73f);
+                float outer=width-Mathf.Abs(u-.5f-bend);
+                float lobe=.23f*Mathf.Pow(Mathf.Max(0,1-v/.67f),.65f)-Mathf.Abs(u-.25f+.07f*v);
+                float right=.20f*Mathf.Pow(Mathf.Max(0,1-v/.77f),.65f)-Mathf.Abs(u-.73f+.13f*v);
+                float alpha=Mathf.Clamp01(Mathf.Max(outer,Mathf.Max(lobe,right))*48)*Mathf.SmoothStep(0,1,v*25);
+                float core=Mathf.Clamp01((.24f*Mathf.Pow(Mathf.Max(0,1-v/.68f),.8f)-Mathf.Abs(u-.49f+.04f*v))*18);
+                Color color=Color.Lerp(new Color(1,.25f+.40f*(1-v),.035f),new Color(1,.95f,.43f),core);
+                color.a=alpha;px[y*w+x]=color;
+            }
+            fireTexture.SetPixels32(px);fireTexture.Apply(false,true);
+            fireArt=Sprite.Create(fireTexture,new Rect(0,0,w,h),new Vector2(.5f,0),100,0,SpriteMeshType.FullRect);
+            fireFlame=Layer(outdoor,"Roadside fire",fireArt,-16,Vector3.zero,.86f);
+            fireSmoke=Layer(outdoor,"Roadside fire smoke",smokeArt,-17,Vector3.zero,1.15f);
+            fireFlame.enabled=fireSmoke.enabled=false;
+        }
+        void UpdateFireEncounter(){
+            if(!fireFlame)return;
+            float x=rideX+FireAt-regionDistance;
+            bool show=Mode==Stage.Ride&&ActiveRegion==0&&fleet.SelectedId=="fire"&&!fireExtinguished&&Mathf.Abs(x)<8.1f;
+            fireFlame.enabled=fireSmoke.enabled=show;
+            if(!show)return;
+            fireFlame.transform.localPosition=new Vector3(x,Ground+.95f,0);
+            float pulse=.96f+.045f*Mathf.Sin(motionClock*10f);
+            fireFlame.transform.localScale=Vector3.one*(.86f/fireArt.bounds.size.x*pulse);
+            fireSmoke.transform.localPosition=new Vector3(x+.15f+.10f*Mathf.Sin(motionClock*2),Ground+2.05f,0);
+            fireSmoke.color=new Color(.32f,.29f,.26f,.46f);
+        }
         SpriteRenderer gardenHintPlate,gardenHintDrop;
         TextMesh gardenHintText;
         void RefreshGardenHint(){
             if(!gardenHintPlate)return;
-            bool show=Mode==Stage.Ride&&fleet.SelectedId=="fire"&&speed<=.35f&&!Airborne&&!GardenWaterActive&&routeBlend<.5f&&scenery.ActiveCount>0;
+            bool fire=FireInReach&&!GardenWaterActive;
+            bool show=fire||Mode==Stage.Ride&&fleet.SelectedId=="fire"&&speed<=.35f&&!Airborne&&!GardenWaterActive&&routeBlend<.5f&&scenery.ActiveCount>0;
+            string label=fire?(speed>.35f?"Rem lalu sentuh api":"Sentuh api"):"Siram pohon";
+            if(gardenHintText.text!=label)SetShopText(gardenHintText,label,2.45f,.28f);
             gardenHintPlate.enabled=gardenHintDrop.enabled=show;
             if(gardenHintText.gameObject.activeSelf!=show)gardenHintText.gameObject.SetActive(show);
         }
@@ -421,6 +468,16 @@ namespace AhzaKids
             for(int i=0;i<puddles.Length;i++){puddles[i]=Layer(outdoor,"Mud puddle "+i,mudArts[i],-20,Vector3.zero,MudWidths[i]);var s=puddles[i].transform.localScale;s.y*=i==1?.72f:i==2?1.17f:1f;puddles[i].transform.localScale=s;puddles[i].flipX=i==1;}mud=puddles[0];
             ramp=Layer(outdoor,"Ramp",rampArt,-19,Vector3.zero,RampWidth);
             for(int i=0;i<potholes.Length;i++){potholes[i]=Layer(outdoor,"Jalan berlubang "+i,holeArt[i%3],-21,Vector3.zero,HoleWidths[i]);var s=potholes[i].transform.localScale;s.y*=i%2==0?1f:.68f;potholes[i].transform.localScale=s;potholes[i].flipX=(i%2)==1;}
+            // Reuse the exact lower half of each authored hole as its foreground rim.
+            // Matching source pivot, scale and flip keep both halves registered during reverse.
+            for(int i=0;i<potholes.Length;i++){
+                var hole=potholes[i];var src=hole.sprite;var rect=src.rect;
+                float h=Mathf.Clamp(Mathf.Ceil(src.pivot.y),1,rect.height);
+                var lip=Sprite.Create(src.texture,new Rect(rect.x,rect.y,rect.width,h),new Vector2(src.pivot.x/rect.width,src.pivot.y/h),src.pixelsPerUnit,0,SpriteMeshType.FullRect);
+                lip.name="Registered foreground pothole rim "+i;potholeLipArt[i]=lip;
+                var front=Layer(outdoor,"Pothole foreground "+i,lip,-1,hole.transform.localPosition,HoleWidths[i]);
+                front.transform.localScale=hole.transform.localScale;front.flipX=hole.flipX;potholeLips[i]=front;
+            }
             worldLighting=outdoor.GetComponentsInChildren<SpriteRenderer>(true);InitializeWeather();
             Layer(garage,"Garage wall",garageBackground,-100,Vector3.zero,16);
             var workshopArt=NewArt("premium-workshop");if(!workshopArt)workshopArt=NewArt("workshop-garage");if(!workshopArt)return false;
@@ -452,7 +509,7 @@ namespace AhzaKids
             var smokeArt=NewArt("drive-fx-smoke");var beamArt=NewArt("drive-fx-beam");var glowArt=NewArt("drive-fx-glow");var dropArt=NewArt("drive-fx-droplet");
             if(!smokeArt||!beamArt||!glowArt||!dropArt)return false;
             driveEffects=new FleetDriveEffects(outdoor,fleet.Body.transform,smokeArt,beamArt,glowArt,dropArt);
-            treeWater=new FleetTreeWater(outdoor,dropArt);
+            treeWater=new FleetTreeWater(outdoor,dropArt);CreateFireEncounter(smokeArt);
             upgrade=Layer(fleet.Body.transform,"Selected upgrade",null,10,Vector3.zero,1);
             feedback=new BrightPlayFeedback(transform,fleet.Body.sharedMaterial);
             startupStep="wash assets";
@@ -893,7 +950,7 @@ namespace AhzaKids
         {for(int i=0;i<3;i++)target[i].a.sprite=target[i].b.sprite=worlds[world][i];trees.Select(world);}
         void ResetRoute(int world)
         {
-            routeIndex=Array.IndexOf(RouteOrder,world);regionDistance=routeBlend=0;routeTransition=false;routeTravel=routeHighWater=0;
+            routeIndex=Array.IndexOf(RouteOrder,world);regionDistance=routeBlend=0;routeTransition=false;routeTravel=routeHighWater=0;fireExtinguished=false;
             BindRegion(strips,scenery,world);incomingScenery.Select(-1);
             foreach(var strip in incomingStrips)strip.a.enabled=strip.b.enabled=false;
         }
@@ -903,7 +960,7 @@ namespace AhzaKids
             if(regionDistance>=RegionDistance||regionDistance<0){
                 if(regionDistance>=RegionDistance){regionDistance-=RegionDistance;routeIndex=(routeIndex+1)%RouteOrder.Length;}
                 else{regionDistance+=RegionDistance;routeIndex=(routeIndex+RouteOrder.Length-1)%RouteOrder.Length;}
-                routeBlend=0;routeTransition=false;
+                routeBlend=0;routeTransition=false;fireExtinguished=false;
                 BindRegion(strips,scenery,ActiveRegion);worldButton.sprite=destinationCards[ActiveRegion];Fit(worldButton,1.5f);incomingScenery.Select(-1);
                 foreach(var strip in incomingStrips)strip.a.enabled=strip.b.enabled=false;
             }
@@ -925,7 +982,11 @@ namespace AhzaKids
             for(int i=0;i<3;i++){incomingStrips[i].a.transform.localPosition=strips[i].a.transform.localPosition;incomingStrips[i].b.transform.localPosition=strips[i].b.transform.localPosition;}
             for(int i=0;i<puddles.Length;i++)puddles[i].transform.localPosition=new Vector3(rideX+Relative(MudPositions[i],phase),Ground+.10f,0);
             ramp.transform.localPosition=new Vector3(rideX+Relative(RampAt,phase),Ground+.39f,0);
-            for(int i=0;i<potholes.Length;i++)potholes[i].transform.localPosition=new Vector3(rideX+Relative(Potholes[i],phase),Ground+.025f,0);
+            for(int i=0;i<potholes.Length;i++){
+                var pos=new Vector3(rideX+Relative(Potholes[i],phase),Ground+.025f,0);
+                potholes[i].transform.localPosition=potholeLips[i].transform.localPosition=pos;
+            }
+            UpdateFireEncounter();
         }
         // Analytic surface and launch profile: sample at each axle, not at the vehicle center.
         static float RampSurface(float x)
@@ -1167,9 +1228,14 @@ namespace AhzaKids
             UpdateWorld();UpdateWeather(dt);UpdateShopStop();
             if(treeWater.Active&&(gasInput>.1f||speed>1.5f||Airborne))treeWater.Cancel();
             if(treeWater.Advance(dt,scenery.BindingVersion,fleet.transform.TransformPoint(fleet.RoofSocket))){
-                if(scenery.Water(treeWater.Index))WateredTreeCount++;
+                if(treeWater.Index==-1){
+                    if(!fireExtinguished&&FireEncounterVisible){fireExtinguished=true;FireExtinguishedCount++;UpdateFireEncounter();
+                        if(Application.isPlaying)Debug.Log("AHZA_FIELD_FIRE_EXTINGUISHED",this);}
+                }else{
+                    if(scenery.Water(treeWater.Index))WateredTreeCount++;
+                    if(Application.isPlaying)Debug.Log("AHZA_FIELD_TREE_WATERED "+WateredTreeCount,this);
+                }
                 driver.React();feedback.PlayClick();
-                if(Application.isPlaying)Debug.Log("AHZA_FIELD_TREE_WATERED "+WateredTreeCount,this);
             }
             RefreshGardenHint();
             float load=reversing?(gasInput>.1f?0:brakeInput):brakeInput>0?0:gasInput;
@@ -1315,6 +1381,12 @@ namespace AhzaKids
                 if(driver.React()){CharacterTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_DRIVER_TOUCH",this);}return true;
             }
             if(Mode==Stage.Ride){
+                if(FireInReach&&fireFlame.bounds.Contains(p)&&!fleet.Body.bounds.Contains(p)){
+                    if(speed<=.35f&&!Airborne&&gasInput<=.1f&&treeWater.Begin(-1,scenery.BindingVersion,fireFlame.transform)){
+                        feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_FIRE_WATER_START",this);
+                    }
+                    return true;
+                }
                 if(!fleet.Body.bounds.Contains(p)){
                     if(ShopNearby&&BoutiqueVisible&&shopSign.bounds.Contains(p)){RequestShopStop();return true;}
                     bool useIncoming=routeBlend>=.5f;var trees=useIncoming?incomingScenery:scenery;
@@ -1408,7 +1480,7 @@ namespace AhzaKids
         }
         void OnDestroy()
         {
-            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);
+            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);foreach(var lip in potholeLipArt)BrightPlayPaint.Release(lip);BrightPlayPaint.Release(fireArt);BrightPlayPaint.Release(fireTexture);
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
             foam?.Dispose();DisposeWheelFoam();washEffects?.Dispose();BrightPlayPaint.Release(impactClip);BrightPlayPaint.Release(landingClip);BrightPlayPaint.Release(skidClip);feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }

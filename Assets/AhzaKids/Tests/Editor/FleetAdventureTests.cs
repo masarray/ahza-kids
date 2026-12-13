@@ -88,6 +88,24 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(Tap(tree.bounds.center),Is.True);a.Enter(FleetAdventure.Stage.Garage);
             Assert.That(a.GardenWaterActive,Is.False);Assert.That(a.GardenWaterDrops,Is.Zero);
             Assert.That(a.DriverOutfitMatches,Is.True);
+            // Real touch path: discover the reachable fire, stop and extinguish once.
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);
+            a.SetRunning(true);
+            for(int i=0;i<300&&a.RegionDistanceTravelled<6;i++)a.Advance(.02f);
+            a.SetRunning(false);for(int i=0;i<120;i++)a.Advance(.02f);
+            Assert.That(a.FireEncounterVisible,Is.True);
+            var flame=a.transform.Find("Driving World/Roadside fire").GetComponent<SpriteRenderer>();
+            Assert.That(Tap(flame.bounds.center),Is.True);Assert.That(a.GardenWaterActive,Is.True);
+            for(int i=0;i<12;i++)a.Advance(.1f);
+            Assert.That(a.FireExtinguishedCount,Is.EqualTo(1));Assert.That(a.FireEncounterVisible,Is.False);
+            Assert.That(a.GardenWaterActive,Is.False);
+            var hole=a.transform.Find("Driving World/Jalan berlubang 0").GetComponent<SpriteRenderer>();
+            var lip=a.transform.Find("Driving World/Pothole foreground 0").GetComponent<SpriteRenderer>();
+            Assert.That(lip.transform.position,Is.EqualTo(hole.transform.position));
+            Assert.That(lip.transform.localScale,Is.EqualTo(hole.transform.localScale));
+            Assert.That(lip.sortingOrder,Is.GreaterThan(a.Fleet.FrontWheel.GetComponent<SpriteRenderer>().sortingOrder));
+            Assert.That(lip.sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));
+            cam.Render();
         }finally{Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);}
     }
     [Test] public void CityBoutiqueReverseAndCabinRegistration()
