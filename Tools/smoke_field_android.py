@@ -169,7 +169,14 @@ def self_test():
             pass
         else:
             raise AssertionError("Persistent unrelated ANR must fail")
-    print("P0 command/launch/immersive/isolation/logcat/launcher ANR preflight PASS", flush=True)
+    assert latest_shop_balance("AHZA_FIELD_SHOP_BALANCE 12\nAHZA_FIELD_SHOP_BALANCE 14") == 14
+    try:
+        latest_shop_balance("no shop")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Missing shop balance must fail")
+    print("P0 command/launch/immersive/isolation/logcat/launcher ANR/shop preflight PASS", flush=True)
 
 def logs():
     # Runtime markers are in main; crash buffer preserves fatal diagnostics.
@@ -203,7 +210,7 @@ def wait_for(marker, previous="", timeout=90):
     while time.monotonic() < deadline:
         data = logs()
         # Restrict Unity managed errors to Unity messages; do not mistake unrelated OS logs for game errors.
-        bad = next((line for line in data.splitlines() if re.search(r"AHZA_FIELD_START_FAILED|Could not produce class with ID 331", line) or ("Unity" in line and re.search(r"NullReferenceException|MissingMethodException|InvalidOperationException|IndexOutOfRangeException", line))), None)
+        bad = next((line for line in data.splitlines() if re.search(r"AHZA_FIELD_START_FAILED|Could not produce class with ID 331|Invalid sorting group ID", line) or ("Unity" in line and re.search(r"NullReferenceException|MissingMethodException|InvalidOperationException|IndexOutOfRangeException", line))), None)
         if bad:
             raise RuntimeError("Android player error: " + bad)
         if data.count(marker) > baseline:
@@ -219,6 +226,38 @@ def tap(x, y):
         raise RuntimeError("Player is not landscape")
     scale = min(w / 16, h / 9)
     cmd("shell", "input", "tap", str(round(w / 2 + x * scale)), str(round(h / 2 - y * scale)))
+
+def latest_shop_balance(data):
+    values = re.findall(r"AHZA_FIELD_SHOP_BALANCE (\d+)\b", data)
+    if not values:
+        raise RuntimeError("Missing actual shop balance")
+    return int(values[-1])
+
+def drive_to_shop():
+    # Use a genuine held accelerator gesture, never a debug scene jump.
+    w, h = capture("05a-driving-controls")
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    previous = logs()
+    marker = "AHZA_FIELD_SHOP_NEARBY"
+    baseline = previous.count(marker)
+    deadline = time.monotonic() + 90
+    for _ in range(40):
+        if time.monotonic() >= deadline:
+            break
+        cmd("shell", "input", "swipe", str(gx), str(gy), str(gx), str(gy), "850")
+        data = logs()
+        if data.count(marker) > baseline:
+            steps.append(marker)
+            print("PASS", marker, flush=True)
+            # Avoid a screenshot/extra delay while coasting past a roadside stop.
+            sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
+            cmd("shell", "input", "tap", str(sx), str(sy))
+            wait_for("AHZA_FIELD_STAGE Shop", data, 45)
+            wait_for("AHZA_FIELD_SHOP_BALANCE ", data, 15)
+            capture("05b-boutique")
+            return latest_shop_balance(logs())
+    raise RuntimeError("Roadside boutique not reached through accelerator input")
 
 def transition(x, y, marker, name):
     previous = logs()
@@ -298,7 +337,19 @@ try:
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "03d-garage")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
     transition(-5.325, .88, "AHZA_FIELD_STAGE Ride", "05-ride")
-    transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "06-return-garage")
+    balance = drive_to_shop()
+    if balance < 4:
+        raise RuntimeError("Insufficient starter coins at first boutique")
+    bought = "AHZA_FIELD_LOOK 0 1 " + str(balance - 4)
+    transition(3.45, -1.32, bought, "05c-purchase-floral-look")
+    transition(3.45, -1.32, bought, "05d-reselect-without-charge")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05e-resume-with-look")
+    # Return directly to Select; driving through mud can legitimately make Garage go via Wash.
+    transition(-7.05, 3.56, "AHZA_FIELD_STAGE Select", "06-return-select")
+    transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "06a-return-garage")
+    transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "06b-owned-look")
+    transition(3.45, -1.32, bought, "06c-equip-owned-look-in-garage")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "06d-exit-wardrobe")
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)

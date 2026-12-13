@@ -654,13 +654,16 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(standing.GetComponentsInChildren<UnityEngine.Rendering.SortingGroup>(true),Is.Empty);
             Assert.That(driver.sortingOrder,Is.EqualTo(6));Assert.That(full.sortingOrder,Is.EqualTo(6));
             Capture("M13WardrobeDefault");Assert.That(a.SelectLook(1),Is.False,"Unowned clothing must be purchased at roadside shop");
-            a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
+            a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.ShopNearby,Is.False);a.SetPedals(1,0);
             for(int i=0;i<1600&&!a.ShopNearby;i++)a.Advance(.02f);
-            Assert.That(a.ShopNearby,Is.True);Assert.That(a.RequestShopStop(),Is.True);
+            Assert.That(a.ShopNearby,Is.True);Assert.That(a.Distance,Is.InRange(39d,41d),"Shop should be discoverable before passing the sign");Assert.That(a.RequestShopStop(),Is.True);
             for(int i=0;i<180&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
             Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Shop));Assert.That(a.Speed,Is.Zero);Assert.That(a.StandingWardrobeVisible,Is.True);
-            int balance=a.Coins;Assert.That(a.SelectLook(1),Is.True);Assert.That(a.Coins,Is.EqualTo(balance-4));Assert.That(a.OwnsLook(0,1),Is.True);
-            Assert.That(a.SelectLook(1),Is.True);Assert.That(a.Coins,Is.EqualTo(balance-4),"No duplicate charge");
+            int balance=a.Coins;
+            var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            void TapOutfitAction(int i){var plate=Direct(a.transform,"Outfit action plate "+i);Assert.That(plate.GetComponent<SpriteRenderer>().enabled,Is.True);Assert.That((bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(plate.position)}),Is.True);a.Advance(.1f);}
+            TapOutfitAction(1);Assert.That(a.Coins,Is.EqualTo(balance-4));Assert.That(a.OwnsLook(0,1),Is.True);
+            TapOutfitAction(1);Assert.That(a.Coins,Is.EqualTo(balance-4),"No duplicate charge");
             Assert.That(driver.sprite.name,Is.EqualTo("look-0-1-driving"));Assert.That(full.sprite.name,Is.EqualTo("look-0-1-standing"));Capture("M13Wardrobe1");
             Assert.That(a.SelectLook(2),Is.True);Assert.That(a.DriverOutfitMatches,Is.True);Capture("M13Wardrobe2");
             Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.LookChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");Capture("M13Wardrobe3");

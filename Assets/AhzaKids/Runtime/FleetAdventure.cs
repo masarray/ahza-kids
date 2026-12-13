@@ -164,17 +164,17 @@ namespace AhzaKids
         FleetLookArt lookArt;
         SpriteRenderer shopStop,shopSign,lookCatalogPanel;
         TextMesh shopStopText,shopSignText,coinText,shopTitle;
-        readonly SpriteRenderer[] lookCards=new SpriteRenderer[FleetLookArt.Count];
+        readonly SpriteRenderer[] lookCards=new SpriteRenderer[FleetLookArt.Count],lookStatus=new SpriteRenderer[FleetLookArt.Count];
         readonly TextMesh[] lookLabels=new TextMesh[FleetLookArt.Count];
         readonly int[] ownedLooks={1,1};
-        int coins=12;float coinProgress;bool shopStopping;
-        const float CoinInterval=24f,ShopAt=58f,ShopReach=8f;
+        int coins=12;float coinProgress;bool shopStopping,shopWasNearby;
+        const float CoinInterval=24f,ShopAt=58f,ShopApproach=18f,ShopExitReach=8f;
         static readonly int[] LookPrices={0,4,6};
         static readonly string[,] LookNames={{"Santai","Bunga","Stylish"},{"Santai","Petualang","Sporty"}};
         public int Coins=>coins;
         public int LookChoice=>ready?states[fleet.SelectedIndex].look:0;
         public bool OwnsLook(int character,int look)=>character>=0&&character<2&&look>=0&&look<FleetLookArt.Count&&(ownedLooks[character]&(1<<look))!=0;
-        public bool ShopNearby=>ready&&Mode==Stage.Ride&&Mathf.Abs(Relative(ShopAt,phase))<=ShopReach;
+        public bool ShopNearby=>ready&&Mode==Stage.Ride&&Relative(ShopAt,phase)<=ShopApproach&&Relative(ShopAt,phase)>=-ShopExitReach;
         bool Dressing=>Mode==Stage.Wardrobe||Mode==Stage.Shop;
         public bool StandingWardrobeVisible=>ready&&Dressing&&wardrobePreview.Root.gameObject.activeInHierarchy;
 
@@ -471,6 +471,8 @@ namespace AhzaKids
             for(int i=0;i<FleetLookArt.Count;i++){
                 int choice=i;float x=.80f+i*2.65f;
                 lookCards[i]=Button("Complete outfit "+i,lookArt.Standing(0,i),x,.45f,2.6f,dress,()=>SelectLook(choice));
+                lookStatus[i]=Layer(transform,"Outfit action plate "+i,garagePanel,309,new Vector3(x,-1.32f,0),2.48f);
+                lookStatus[i].transform.localScale=new Vector3(2.48f/garagePanel.bounds.size.x,.86f/garagePanel.bounds.size.y,1);
                 lookLabels[i]=ShopText(transform,"Look label "+i,new Vector3(x,-1.32f,0),"",2.50f,.36f,322);
             }
             shopStop=Button("Roadside clothing shop",garagePanel,-4.75f,3.56f,2.65f,0,()=>RequestShopStop());
@@ -722,6 +724,7 @@ namespace AhzaKids
                 var sr=lookCards[i];if(!sr)continue;sr.sprite=lookArt.Standing(CharacterChoice,i);
                 bool owned=OwnsLook(CharacterChoice,i);
                 sr.color=new Color(1,1,1,owned||Mode==Stage.Shop?1:.45f);
+                var plate=lookStatus[i];plate.enabled=show;plate.color=i==LookChoice?new Color(1.0f,.94f,.55f):owned||Mode==Stage.Shop&&coins>=LookPrices[i]?new Color(.86f,1f,1f):new Color(.68f,.75f,.79f);
                 var label=lookLabels[i];label.gameObject.SetActive(show);
                 string status=i==LookChoice?"Dipakai":owned?"Pakai":Mode==Stage.Shop?(coins>=LookPrices[i]?"Beli "+LookPrices[i]+" koin":"Butuh "+LookPrices[i]+" koin"):"Di toko";
                 SetShopText(label,LookNames[CharacterChoice,i]+"\n"+status,2.48f,.64f);
@@ -731,7 +734,10 @@ namespace AhzaKids
         }
         void UpdateShopStop(){
             if(!shopStop)return;
-            bool show=ShopNearby||Mode==Stage.Ride&&shopStopping;
+            bool nearby=ShopNearby;
+            if(nearby&&!shopWasNearby&&Application.isPlaying)Debug.Log("AHZA_FIELD_SHOP_NEARBY",this);
+            shopWasNearby=nearby;
+            bool show=nearby||Mode==Stage.Ride&&shopStopping;
             shopStop.enabled=show;shopStopText.gameObject.SetActive(show);
             string text=shopStopping?"Berhenti...":"Toko baju";
             if(shopStopText.text!=text)SetShopText(shopStopText,text,2.35f,.34f);
@@ -777,7 +783,7 @@ namespace AhzaKids
             pendingControl=null;
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}DisposeWheelFoam();
             washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;shopStopping=false;washWorked=false;
-            Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
+            shopWasNearby=false;Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
             bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld&&!Dressing);wardrobeRoom.enabled=Dressing;map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld&&!Dressing);wardrobePreview.Root.gameObject.SetActive(Dressing);
             rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,-.88f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
@@ -797,7 +803,7 @@ namespace AhzaKids
                 bodyTravel=(rearTravel+frontTravel)*.5f;
                 pitch=FleetVehicleView.AxleBodyPitch((fleet.FrontAxleX-fleet.RearAxleX)*RideScale,frontTravel-rearTravel,0);
                 fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,0,0,rearTravel/RideScale,frontTravel/RideScale);}
-            if(Application.isPlaying)Debug.Log("AHZA_FIELD_STAGE "+stage,this);
+            if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);}
         }
         void EnsureMask()
         {
@@ -1225,6 +1231,11 @@ namespace AhzaKids
             p=Vector3.zero;if(!view.pixelRect.Contains(screen))return false;
             p=view.ScreenToWorldPoint(new Vector3(screen.x,screen.y,-view.transform.position.z));p.z=0;return true;
         }
+        bool ControlContains(Control b,Vector3 point){
+            if(b.sprite.bounds.Contains(point))return true;
+            if(Dressing)for(int i=0;i<lookCards.Length;i++)if(b.sprite==lookCards[i]&&lookStatus[i]&&lookStatus[i].enabled&&lookStatus[i].bounds.Contains(point))return true;
+            return false;
+        }
         bool Press(Vector2 screen)
         {
             if(!ready||!WorldPoint(screen,out var p))return false;
@@ -1235,7 +1246,7 @@ namespace AhzaKids
                 SetWashTool(tool);ActivateControl(tool==WashTool.Rinse?rinseButton:soapButton);
                 washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);return true;
             }
-            foreach(var b in controls)if(b.sprite!=gasPedal&&b.sprite!=brakePedal&&b.sprite.enabled&&b.sprite.bounds.Contains(p)){if(pendingControl==null){ActivateControl(b.sprite);pendingControl=b;pendingControlTime=.065f;}return true;}
+            foreach(var b in controls)if(b.sprite!=gasPedal&&b.sprite!=brakePedal&&b.sprite.enabled&&ControlContains(b,p)){if(pendingControl==null){ActivateControl(b.sprite);pendingControl=b;pendingControlTime=.065f;}return true;}
             if(Mode==Stage.Wash){washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);WashStroke(p,p);return true;}
             if(Mode==Stage.Garage){
                 for(int i=PlacedStickerCount-1;i>=0;i--)if(stickerLayers[i].bounds.Contains(p)&&states[fleet.SelectedIndex].mask!=null&&states[fleet.SelectedIndex].mask.Contains(p)){stickerDrag=i;return true;}
