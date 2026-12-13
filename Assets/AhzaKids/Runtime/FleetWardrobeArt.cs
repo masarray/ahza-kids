@@ -8,7 +8,13 @@ namespace AhzaKids
         readonly Sprite[,] sprites=new Sprite[6,4],standing=new Sprite[3,3],icons=new Sprite[Slots,3];
         readonly Sprite[] labels=new Sprite[Slots];
         readonly List<Sprite> owned=new List<Sprite>(70);
-        public Sprite StandingBody{get;private set;}
+        Sprite kittenStandingBody,foxStandingBody;
+        public Sprite StandingBody=>Character==1&&foxStandingBody?foxStandingBody:kittenStandingBody;
+        public int Character{get;private set;}
+        public int CharacterCount=>foxParts!=null?2:1;
+        Sprite[] foxParts;readonly Sprite[,] foxSprites=new Sprite[6,3],foxIcons=new Sprite[6,3];
+        public void SelectCharacter(int index){Character=index>=0&&index<CharacterCount?index:0;}
+        public Sprite Portrait(int index)=>index==1&&foxParts!=null?foxParts[1]:cgiParts!=null?cgiParts[1]:Resources.Load<Sprite>("AhzaWorldV2/driver-head-happy");
         const string CgiRoot="AhzaWorldV2/CharacterV6/";
         static readonly string[] PartKeys={"driver-torso","driver-head-happy","driver-head-blink","driver-paw"};
         Sprite[] cgiParts;
@@ -17,6 +23,7 @@ namespace AhzaKids
         public Sprite DriverPart(string key)
         {
             int i=System.Array.IndexOf(PartKeys,key);
+            if(Character==1&&foxParts!=null&&i>=0)return foxParts[i];
             return cgiParts!=null&&i>=0?cgiParts[i]:Resources.Load<Sprite>("AhzaWorldV2/"+key);
         }
         static bool Registered(Sprite s,int w,int h,int ppu)=>s&&s.rect.size==new Vector2(w,h)&&s.pivot==new Vector2(w*.5f,h*.5f)&&Mathf.Approximately(s.pixelsPerUnit,ppu);
@@ -37,6 +44,26 @@ namespace AhzaKids
             if(scale==2)r=new Rect(r.x*scale,r.y*scale,r.width*scale,r.height*scale);
             var sp=Sprite.Create(t,r,new Vector2(.5f,.5f),100*scale,0,SpriteMeshType.FullRect);sp.name=name;owned.Add(sp);return sp;
         }
+        void LoadFox()
+        {
+            if(!CgiActive)return;
+            const string root="AhzaWorldV2/FoxV7/";
+            var parts=Resources.Load<Sprite>(root+"fox-parts");
+            var atlas=Resources.Load<Sprite>(root+"fox-wardrobe");
+            var full=Resources.Load<Sprite>(root+"standing-wardrobe");
+            if(!Registered(parts,600,110,100)||!Registered(atlas,720,440,100)||!Registered(full,960,960,100))return;
+            var candidate=new Sprite[4];int[] cells={0,1,2,4};
+            for(int i=0;i<candidate.Length;i++)candidate[i]=Make(parts.texture,new Rect(cells[i]*120,0,120,110),"fox-"+PartKeys[i]);
+            for(int row=0;row<3;row++)for(int slot=0;slot<6;slot++){
+                int x=slot*120,y=(3-row)*110;
+                foxSprites[slot,row]=Make(atlas.texture,new Rect(x,y,120,110),"fox-wardrobe-"+slot+"-"+row);
+                if(slot==0)continue;
+                Rect crop=slot==1?new Rect(15,60,90,50):slot==2?new Rect(20,43,70,36):slot==3?new Rect(25,28,62,30):slot==4?new Rect(13,30,94,80):new Rect(25,12,65,32);
+                crop.x+=x;crop.y+=y;foxIcons[slot,row]=Make(atlas.texture,crop,"fox-icon-"+slot+"-"+row);
+            }
+            foxStandingBody=Make(full.texture,new Rect(0,640,240,320),"fox-standing-body");
+            foxParts=candidate;
+        }
         public static FleetWardrobeArt Load()
         {
             var result=new FleetWardrobeArt();
@@ -55,7 +82,7 @@ namespace AhzaKids
                     crop.x+=x;crop.y+=y;result.icons[slot,row]=result.Make(atlas.texture,crop,"wardrobe-icon-"+slot+"-"+row);
                 }
             }
-            result.StandingBody=result.Make(full.texture,new Rect(0,640,240,320),"standing-body");
+            result.kittenStandingBody=result.Make(full.texture,new Rect(0,640,240,320),"standing-body");
             result.labels[6]=result.Make(full.texture,new Rect(0,440,240,60),"wardrobe-label-6");
             result.labels[7]=result.Make(full.texture,new Rect(0,120,240,60),"wardrobe-label-7");
             for(int row=0;row<3;row++)for(int col=0;col<3;col++){
@@ -66,11 +93,11 @@ namespace AhzaKids
             }
             var labelAtlas=Resources.Load<Sprite>("AhzaWorldV2/joy-wardrobe-labels");if(!labelAtlas||labelAtlas.texture.width!=960||labelAtlas.texture.height!=120){result.Dispose();return null;}
             for(int i=0;i<Slots;i++)result.labels[i]=result.Make(labelAtlas.texture,new Rect((i%4)*240,(1-i/4)*60,240,60),"joy-wardrobe-label-"+i);
-            return result;
+            result.LoadFox();return result;
         }
-        public Sprite Get(int slot,int choice)=>slot>=0&&slot<6&&choice>=1&&choice<=Variants?sprites[slot,choice-1]:null;
+        public Sprite Get(int slot,int choice)=>slot>=0&&slot<6&&choice>=1&&choice<=Variants?(Character==1&&foxParts!=null?foxSprites[slot,choice-1]:sprites[slot,choice-1]):null;
         public Sprite Clothing(int slot,int choice){int col=slot==0?0:slot==6?1:slot==7?2:-1;return col>=0&&choice>=1&&choice<=Variants?standing[col,choice-1]:null;}
-        public Sprite Icon(int slot,int choice)=>slot>=0&&slot<Slots&&choice>=1&&choice<=Variants?icons[slot,choice-1]:null;
+        public Sprite Icon(int slot,int choice)=>slot>=0&&slot<Slots&&choice>=1&&choice<=Variants?(Character==1&&foxParts!=null&&slot>0&&slot<6?foxIcons[slot,choice-1]:icons[slot,choice-1]):null;
         public Sprite Label(int slot)=>labels[slot];
         public void Dispose(){foreach(var sprite in owned)BrightPlayPaint.Release(sprite);owned.Clear();}
     }

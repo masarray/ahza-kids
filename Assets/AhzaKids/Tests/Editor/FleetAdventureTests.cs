@@ -531,7 +531,10 @@ public sealed partial class BrightPlayAdmissionTests
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             Directory.CreateDirectory("Qualification/out");
             void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/"+n+".png",tex.EncodeToPNG());}
+            Assert.That(a.CharacterCount,Is.EqualTo(2));Assert.That(a.CharacterChoice,Is.Zero);
             Capture("M13WardrobeDefault");
+            Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.CharacterChoice,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Musang");
+            Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.CharacterChoice,Is.Zero);Assert.That(a.DriverOutfitMatches,Is.True);Capture("FIELD158Kitten");
             for(int variant=1;variant<=3;variant++){
                 for(int slot=0;slot<a.WardrobeSlotCount;slot++)Assert.That(a.TryDressWardrobe(slot,variant,a.WardrobeTarget(slot)),Is.True);
                 Assert.That(a.DriverOutfitMatches,Is.True);Assert.That(a.DriverAccessoryCount,Is.EqualTo(4));
@@ -571,7 +574,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(placed,Is.True);var local=a.StickerLocalPosition(0);var color=(Color32)a.Fleet.Body.color;
             a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);
             a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);a.CycleUpgrade();Assert.That(a.UpgradeChoice,Is.Zero);
-            a.OpenWardrobe();for(int i=0;i<a.WardrobeSlotCount;i++)Assert.That(a.SetWardrobe(i,i%3+1),Is.True);
+            a.OpenWardrobe();Assert.That(a.ChooseCharacter(1),Is.True);for(int i=0;i<a.WardrobeSlotCount;i++)Assert.That(a.SetWardrobe(i,i%3+1),Is.True);
             a.Next();Assert.That(a.SelectVehicle(0),Is.True);a.Paint(1);
             string snapshot=a.CaptureCustomization();Assert.That(snapshot.Length,Is.GreaterThan(0));
             b=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());Assert.That(b.Initialize(),Is.True);

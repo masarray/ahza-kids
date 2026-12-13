@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "sourceNodes": [
+    "143:7118",
+    "144:7116",
+    "144:7117",
+    "144:7118",
+    "144:7119",
+    "144:7120"
+  ],
+  "assets": [
+    {
+      "name": "fox-parts",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/FoxV7/fox-parts.png",
+      "sha": "37227dbdc42c6ea1d1948c99e09ee452066cdf20",
+      "guid": "37227dbdc42c6ea1d1948c99e09ee452",
+      "w": 600,
+      "h": 110
+    },
+    {
+      "name": "fox-wardrobe",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/FoxV7/fox-wardrobe.png",
+      "sha": "182efb83c21fb984d629dcef3de3c4ce9071a7b8",
+      "guid": "182efb83c21fb984d629dcef3de3c4ce",
+      "w": 720,
+      "h": 440
+    },
+    {
+      "name": "standing-wardrobe",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/FoxV7/standing-wardrobe.png",
+      "sha": "88daaa2ed112a2155a88d5d94b77eb65334b212d",
+      "guid": "88daaa2ed112a2155a88d5d94b77eb65",
+      "w": 960,
+      "h": 960
+    }
+  ]
+}

@@ -8,7 +8,8 @@ namespace AhzaKids
         readonly FleetWardrobeArt art;
         readonly SpriteRenderer[] parts=new SpriteRenderer[FleetWardrobeArt.Slots];
         readonly Transform head;
-        readonly Sprite happy,blink;
+        Sprite happy,blink;
+        readonly SpriteRenderer body;
         int expression;
         public Transform Root{get;}
         static Transform Joint(Transform parent,string name,Vector3 position){
@@ -24,9 +25,9 @@ namespace AhzaKids
         }
         FleetStandingWardrobe(Transform parent,FleetWardrobeArt art,Sprite happy,Sprite blink){
             this.art=art;this.happy=happy;this.blink=blink;
-            Root=Joint(parent,"Standing fox / dress-up",new Vector3(-3.82f,0,0));Root.localScale=Vector3.one*2;
+            Root=Joint(parent,"Standing character / dress-up",new Vector3(-3.82f,0,0));Root.localScale=Vector3.one*2;
             Root.gameObject.AddComponent<SortingGroup>().sortingOrder=6;
-            Part(Root,"Standing body and feet",art.StandingBody,0,Vector3.zero);
+            body=Part(Root,"Standing body and feet",art.StandingBody,0,Vector3.zero);
             parts[6]=Part(Root,"Celana",null,1,Vector3.zero);
             parts[0]=Part(Root,"Baju",null,2,Vector3.zero);
             parts[7]=Part(Root,"Sepatu",null,3,Vector3.zero);
@@ -45,6 +46,7 @@ namespace AhzaKids
         }
         public void SetOutfit(int[] outfit){
             if(outfit==null||outfit.Length!=parts.Length)return;
+            happy=art.DriverPart("driver-head-happy");blink=art.DriverPart("driver-head-blink");body.sprite=art.StandingBody;
             expression=outfit[4];
             for(int i=0;i<parts.Length;i++){var sr=parts[i];sr.sprite=Expected(i,outfit[i]);sr.enabled=sr.sprite!=null;}
         }

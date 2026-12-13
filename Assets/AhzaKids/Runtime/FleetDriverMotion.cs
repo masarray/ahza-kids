@@ -8,15 +8,15 @@ namespace AhzaKids
     internal sealed class FleetDriverMotion
     {
         readonly Transform root,neck,grip;
-        readonly SpriteRenderer face,torso,steering;
+        readonly SpriteRenderer face,torso,steering,paw;
         readonly Vector3 steeringContact=Pixel(101,73);
         public bool SteeringRegistered=>steering&&steering.flipX&&(steering.transform.localPosition+new Vector3(-steeringContact.x,steeringContact.y,0)*steering.transform.localScale.x).sqrMagnitude<.000001f;
         readonly SpriteRenderer[] accessories=new SpriteRenderer[4];
-        readonly Sprite originalTorso;
+        Sprite originalTorso;
         readonly FleetWardrobeArt wardrobe;
         int expression;
         bool blinking;
-        readonly Sprite happy,blink;
+        Sprite happy,blink;
         public Transform Root=>root;
         public float HeadAngle=>Mathf.DeltaAngle(0,neck.localEulerAngles.z);
         public float GripAngle=>Mathf.DeltaAngle(0,grip.localEulerAngles.z);
@@ -57,12 +57,12 @@ namespace AhzaKids
             accessories[3]=Part(root,"Aksesori leher",null,2,Vector3.zero);foreach(var r in accessories)r.enabled=false;
             p=Pixel(94,79);grip=Joint(root,"Tangan dan setir",p);
             // Mirror around the actual steering contact, not the centre of the 120x110 canvas.
-            steering=Part(grip,"Setir",parts[3],7,new Vector3(steeringContact.x,-steeringContact.y,0)*1.35f);steering.transform.localScale=Vector3.one*1.35f;steering.flipX=true;Part(grip,"Tangan",parts[4],8,-p);
+            steering=Part(grip,"Setir",parts[3],7,new Vector3(steeringContact.x,-steeringContact.y,0)*1.35f);steering.transform.localScale=Vector3.one*1.35f;steering.flipX=true;paw=Part(grip,"Tangan",parts[4],8,-p);
         }
         public void Fit(Vector3 position,float width){root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);Reset();}
         public void Reset(){neck.localRotation=grip.localRotation=Quaternion.identity;ApplyFace(false);}
         void ApplyFace(bool closed){blinking=closed;face.sprite=closed?blink:expression==0||wardrobe==null?happy:wardrobe.Get(4,expression);}
-        public void SetOutfit(int[] choices){if(wardrobe==null||choices==null||choices.Length<6)return;torso.sprite=choices[0]==0?originalTorso:wardrobe.Get(0,choices[0]);expression=choices[4];SetAccessory(0,1,choices);SetAccessory(1,2,choices);SetAccessory(2,3,choices);SetAccessory(3,5,choices);ApplyFace(false);}
+        public void SetOutfit(int[] choices){if(wardrobe==null||choices==null||choices.Length<6)return;originalTorso=wardrobe.DriverPart("driver-torso");happy=wardrobe.DriverPart("driver-head-happy");blink=wardrobe.DriverPart("driver-head-blink");paw.sprite=wardrobe.DriverPart("driver-paw");torso.sprite=choices[0]==0?originalTorso:wardrobe.Get(0,choices[0]);expression=choices[4];SetAccessory(0,1,choices);SetAccessory(1,2,choices);SetAccessory(2,3,choices);SetAccessory(3,5,choices);ApplyFace(false);}
         void SetAccessory(int index,int slot,int[] choices){var r=accessories[index];r.sprite=wardrobe.Get(slot,choices[slot]);r.enabled=r.sprite!=null;}
         public void Pose(float clock,float effort,float honk,float brake,bool closed)
         {
