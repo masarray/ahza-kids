@@ -1,0 +1,370 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "reference": "128:7116",
+  "showroom": "129:7117",
+  "exportBoard": "129:7116",
+  "ppu": 100,
+  "assets": [
+    {
+      "key": "city-coat",
+      "node": "129:7121",
+      "sha": "f6dfb1c9886395321c5d9153959fd085aa34016b",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/city-coat.png",
+      "guid": "f3c70000f6dfb1c9886395321c5d9153"
+    },
+    {
+      "key": "rally-coat",
+      "node": "129:7149",
+      "sha": "b32084ff66652416942395457e1010a5c779e149",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/rally-coat.png",
+      "guid": "f3c70001b32084ff6665241694239545"
+    },
+    {
+      "key": "speed-coat",
+      "node": "129:7180",
+      "sha": "b8b2df3f7133f21efd71682bc389e878a9db49f3",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/speed-coat.png",
+      "guid": "f3c70002b8b2df3f7133f21efd71682b"
+    },
+    {
+      "key": "pickup-coat",
+      "node": "129:7209",
+      "sha": "12d49ac4bc20ae36553acb5896a374013820a74d",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/pickup-coat.png",
+      "guid": "f3c7000312d49ac4bc20ae36553acb58"
+    },
+    {
+      "key": "police-coat",
+      "node": "129:7240",
+      "sha": "f0ea130df1313fb1a54a41e1e595b33b5d7284f1",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/police-coat.png",
+      "guid": "f3c70004f0ea130df1313fb1a54a41e1"
+    },
+    {
+      "key": "ambulance-coat",
+      "node": "129:7249",
+      "sha": "b2de8c2f7b1d489dab74db9c90b2204ef1bb50e5",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/ambulance-coat.png",
+      "guid": "f3c70005b2de8c2f7b1d489dab74db9c"
+    },
+    {
+      "key": "fire-coat",
+      "node": "129:7258",
+      "sha": "1dba30123e81f03cd3dc02a7b21fdefc4d4d3096",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/fire-coat.png",
+      "guid": "f3c700061dba30123e81f03cd3dc02a7"
+    },
+    {
+      "key": "garbage-coat",
+      "node": "129:7267",
+      "sha": "afdd6b3f6b65dd924dcc991105e2103bbb70a95a",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/garbage-coat.png",
+      "guid": "f3c70007afdd6b3f6b65dd924dcc9911"
+    },
+    {
+      "key": "monster-coat",
+      "node": "129:7291",
+      "sha": "12d49ac4bc20ae36553acb5896a374013820a74d",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/monster-coat.png",
+      "guid": "f3c7000812d49ac4bc20ae36553acb58"
+    },
+    {
+      "key": "sports-coat",
+      "node": "129:7322",
+      "sha": "b8b2df3f7133f21efd71682bc389e878a9db49f3",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/sports-coat.png",
+      "guid": "f3c70009b8b2df3f7133f21efd71682b"
+    },
+    {
+      "key": "city-glass",
+      "node": "129:7126",
+      "sha": "c494cd5fc0d79aadb12663a0b62a3fb4e3907935",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/city-glass.png",
+      "guid": "f3c70010c494cd5fc0d79aadb12663a0"
+    },
+    {
+      "key": "rally-glass",
+      "node": "129:7154",
+      "sha": "492896e12cf418bf7fd10bb08b878c416fd17a97",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/rally-glass.png",
+      "guid": "f3c70011492896e12cf418bf7fd10bb0"
+    },
+    {
+      "key": "speed-glass",
+      "node": "129:7185",
+      "sha": "517345bfb3f8b7ca4aa350ef3e3839478b6627c1",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/speed-glass.png",
+      "guid": "f3c70012517345bfb3f8b7ca4aa350ef"
+    },
+    {
+      "key": "pickup-glass",
+      "node": "129:7214",
+      "sha": "eb59200aa1a3e8e0c5951eec1398d6429097e084",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/pickup-glass.png",
+      "guid": "f3c70013eb59200aa1a3e8e0c5951eec"
+    },
+    {
+      "key": "police-glass",
+      "node": "129:7244",
+      "sha": "68711497ee85bb8b4b18b51890cfff7934a832c6",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/police-glass.png",
+      "guid": "f3c7001468711497ee85bb8b4b18b518"
+    },
+    {
+      "key": "ambulance-glass",
+      "node": "129:7253",
+      "sha": "3c2f2b858eadac115a442c9bdd060a73c5214945",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/ambulance-glass.png",
+      "guid": "f3c700153c2f2b858eadac115a442c9b"
+    },
+    {
+      "key": "fire-glass",
+      "node": "129:7262",
+      "sha": "ba7affabaeadf4c3699f83a08657bac845138dd9",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/fire-glass.png",
+      "guid": "f3c70016ba7affabaeadf4c3699f83a0"
+    },
+    {
+      "key": "garbage-glass",
+      "node": "129:7271",
+      "sha": "de21985dbd5ebdf57aa37ab8a26cd419c9175cb9",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/garbage-glass.png",
+      "guid": "f3c70017de21985dbd5ebdf57aa37ab8"
+    },
+    {
+      "key": "monster-glass",
+      "node": "129:7296",
+      "sha": "eb59200aa1a3e8e0c5951eec1398d6429097e084",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/monster-glass.png",
+      "guid": "f3c70018eb59200aa1a3e8e0c5951eec"
+    },
+    {
+      "key": "sports-glass",
+      "node": "129:7327",
+      "sha": "517345bfb3f8b7ca4aa350ef3e3839478b6627c1",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/sports-glass.png",
+      "guid": "f3c70019517345bfb3f8b7ca4aa350ef"
+    },
+    {
+      "key": "city-trim",
+      "node": "129:7133",
+      "sha": "9219cb765eedd9708794fda9b7c7939bc9c8cf44",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/city-trim.png",
+      "guid": "f3c700209219cb765eedd9708794fda9"
+    },
+    {
+      "key": "rally-trim",
+      "node": "129:7161",
+      "sha": "70dec11d90dc6e14e229d5ab5968a883bdae1685",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/rally-trim.png",
+      "guid": "f3c7002170dec11d90dc6e14e229d5ab"
+    },
+    {
+      "key": "speed-trim",
+      "node": "129:7192",
+      "sha": "6d22705f61bc5cc7e17991c753dee57d4cb6174f",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/speed-trim.png",
+      "guid": "f3c700226d22705f61bc5cc7e17991c7"
+    },
+    {
+      "key": "pickup-trim",
+      "node": "129:7221",
+      "sha": "487394f2bc6e0ff8673b08d38284470b88740586",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/pickup-trim.png",
+      "guid": "f3c70023487394f2bc6e0ff8673b08d3"
+    },
+    {
+      "key": "garbage-trim",
+      "node": "129:7276",
+      "sha": "2b7bff55a60a6ff9a43fa8a167e2449d850db54a",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/garbage-trim.png",
+      "guid": "f3c700242b7bff55a60a6ff9a43fa8a1"
+    },
+    {
+      "key": "monster-trim",
+      "node": "129:7303",
+      "sha": "487394f2bc6e0ff8673b08d38284470b88740586",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/monster-trim.png",
+      "guid": "f3c70025487394f2bc6e0ff8673b08d3"
+    },
+    {
+      "key": "sports-trim",
+      "node": "129:7334",
+      "sha": "9e629d9128bb6b6c97516303c82661d670eaede5",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/sports-trim.png",
+      "guid": "f3c700269e629d9128bb6b6c97516303"
+    },
+    {
+      "key": "open-city",
+      "node": "129:7353",
+      "sha": "4f5916d806d270c74d13e45d3b3b5618f30060d4",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/open-city.png",
+      "guid": "f3c700274f5916d806d270c74d13e45d"
+    },
+    {
+      "key": "open-rally",
+      "node": "129:7358",
+      "sha": "7493e5a3dac06f5524567d95aa77fa9ffc9b40b4",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/open-rally.png",
+      "guid": "f3c700287493e5a3dac06f5524567d95"
+    },
+    {
+      "key": "open-speed",
+      "node": "129:7363",
+      "sha": "6bf66d33ddb0ab00587bb74027466fd1912720c3",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/open-speed.png",
+      "guid": "f3c700296bf66d33ddb0ab00587bb740"
+    },
+    {
+      "key": "open-pickup",
+      "node": "129:7368",
+      "sha": "e426161b8aa511d4726de159a003af298883f2fd",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/open-pickup.png",
+      "guid": "f3c70030e426161b8aa511d4726de159"
+    },
+    {
+      "key": "service-police-red",
+      "node": "129:7373",
+      "sha": "700b1584528ce71e175da30b11b7e6be5bc26551",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/service-police-red.png",
+      "guid": "f3c70031700b1584528ce71e175da30b"
+    },
+    {
+      "key": "service-police-blue",
+      "node": "129:7390",
+      "sha": "22f7ee5986e4ae228967f2ebe0bf7d1e59e44d37",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/service-police-blue.png",
+      "guid": "f3c7003222f7ee5986e4ae228967f2eb"
+    },
+    {
+      "key": "service-ambulance-red",
+      "node": "129:7407",
+      "sha": "2bcab293fc71f3cf78432698a23d50cc0fb4ab46",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/service-ambulance-red.png",
+      "guid": "f3c700332bcab293fc71f3cf78432698"
+    },
+    {
+      "key": "service-ambulance-blue",
+      "node": "129:7425",
+      "sha": "bc42a08f03c0526d68820988450025f44a4c9cee",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/service-ambulance-blue.png",
+      "guid": "f3c70034bc42a08f03c0526d68820988"
+    },
+    {
+      "key": "service-fire-red",
+      "node": "129:7443",
+      "sha": "8e4f4c07716ac355c9c965374286238962626db7",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/service-fire-red.png",
+      "guid": "f3c700358e4f4c07716ac355c9c96537"
+    },
+    {
+      "key": "service-fire-blue",
+      "node": "129:7475",
+      "sha": "408e39001ba9bb1cfe67c96b15415e730b12f652",
+      "width": 900,
+      "height": 400,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/service-fire-blue.png",
+      "guid": "f3c70036408e39001ba9bb1cfe67c96b"
+    },
+    {
+      "key": "wheel-road",
+      "node": "129:7507",
+      "sha": "c67d93bab8f25e6a851f5c7653717d13c33a16c4",
+      "width": 160,
+      "height": 160,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/wheel-road.png",
+      "guid": "f3c70037c67d93bab8f25e6a851f5c76"
+    },
+    {
+      "key": "wheel-monster",
+      "node": "129:7596",
+      "sha": "d992440946e714e8af1f7ff7599c81abd66afd19",
+      "width": 300,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/wheel-monster.png",
+      "guid": "f3c70038d992440946e714e8af1f7ff7"
+    },
+    {
+      "key": "contact-shadow",
+      "node": "129:7677",
+      "sha": "29a0b9902c038adc1a3c680e8d391adff2528fd5",
+      "width": 512,
+      "height": 96,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV3/contact-shadow.png",
+      "guid": "f3c7003929a0b9902c038adc1a3c680e"
+    }
+  ]
+}

@@ -709,15 +709,16 @@ namespace AhzaKids
         }
         // The track is geometry only. Each axle integrates gravity in elapsed time after takeoff.
         // Braking changes horizontal velocity but cannot pause the vertical trajectory.
-        static void AdvanceAxle(float position,float radius,float dt,bool launch,float takeoffSpeed,ref float height,ref float verticalSpeed,ref bool airborne)
+        static float AdvanceAxle(float position,float radius,float dt,bool launch,float takeoffSpeed,ref float height,ref float verticalSpeed,ref bool airborne)
         {
             float ground=WheelTrack(position,radius);
             if(launch&&!airborne){airborne=true;height=Mathf.Max(height,ground);verticalSpeed=takeoffSpeed*.32f;}
-            if(!airborne){height=ground;verticalSpeed=0;return;}
+            if(!airborne){height=ground;verticalSpeed=0;return ground;}
             height+=verticalSpeed*dt-.5f*Gravity*dt*dt;
             verticalSpeed-=Gravity*dt;
             if(height<=ground&&verticalSpeed<=0){height=ground;verticalSpeed=0;airborne=false;}
             else height=Mathf.Max(height,ground);
+            return ground;
         }
         void InitializeDepth()
         {
@@ -825,8 +826,8 @@ namespace AhzaKids
             float radius=fleet.WheelRadius*RideScale;
             bool wasRearAirborne=rearAirborne,wasFrontAirborne=frontAirborne;
             float rearFall=rearVerticalSpeed,frontFall=frontVerticalSpeed;
-            AdvanceAxle(phase+rearOffset,radius,dt,rearLaunch,priorSpeed,ref rearTravel,ref rearVerticalSpeed,ref rearAirborne);
-            AdvanceAxle(phase+frontOffset,radius,dt,frontLaunch,priorSpeed,ref frontTravel,ref frontVerticalSpeed,ref frontAirborne);
+            float rearGround=AdvanceAxle(phase+rearOffset,radius,dt,rearLaunch,priorSpeed,ref rearTravel,ref rearVerticalSpeed,ref rearAirborne);
+            float frontGround=AdvanceAxle(phase+frontOffset,radius,dt,frontLaunch,priorSpeed,ref frontTravel,ref frontVerticalSpeed,ref frontAirborne);
             float landingSpeed=Mathf.Max(wasRearAirborne&&!rearAirborne?Mathf.Max(0,-rearFall+Gravity*dt):0,wasFrontAirborne&&!frontAirborne?Mathf.Max(0,-frontFall+Gravity*dt):0);
             if(landingSpeed>.05f)PlayLandingImpact(landingSpeed);
             float mean=(rearTravel+frontTravel)*.5f;
@@ -847,7 +848,7 @@ namespace AhzaKids
             }
             bodyTravel=Mathf.Clamp(bodyTravel,mean-.12f*RideScale,mean+.12f*RideScale);
             fleet.transform.localPosition=new Vector3(CarX,Ground,0);
-            fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch);
+            fleet.SetSuspension(rearTravel/RideScale,frontTravel/RideScale,bodyTravel/RideScale,pitch,rearGround/RideScale,frontGround/RideScale);
             // Trigger at actual axle contact after gravity and suspension are resolved.
             for(int i=0;i<MudPositions.Length;i++){float edge=MudPositions[i]-MudWidths[i]*.5f;if(!frontAirborne&&Crosses(old+frontOffset,step,edge)){MudContact();driveEffects.Splash(fleet.FrontWheel.position-Vector3.up*radius,speed,true);}if(!rearAirborne&&Crosses(old+rearOffset,step,edge))driveEffects.Splash(fleet.RearWheel.position-Vector3.up*radius,speed,true);}
             impactCooldown=Mathf.Max(0,impactCooldown-dt);

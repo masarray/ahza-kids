@@ -9,8 +9,8 @@ namespace AhzaKids
     {
         [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
         [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX,wheelRadius,bodyLift; public float driverWidth; public Vector2 seat,roof,decal,boost; }
-        sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted; public Color32 coat; }
-        const string ResourceRoot="AhzaFleet/";
+        sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted,premium; public Color32 coat; }
+        const string ResourceRoot="AhzaFleet/",PremiumRoot="AhzaWorldV2/VehicleV3/";
         // Figma vehicle masters stack both wheels above every body/trim layer.
         // Reserve 40/41 for the wheel face and reflection, 42 for wheel wash foam;
         // body decals end at 34 and the independent road effects start at 46.
@@ -18,6 +18,9 @@ namespace AhzaKids
         Catalog catalog; Art[] assets; Sprite wheel,monsterWheel;
         SpriteRenderer body,shade,glass,trim,rear,front,openWindow,rearShine,frontShine;
         Sprite wheelShine;
+        SpriteRenderer chassisShadow,rearContact,frontContact;
+        public bool PremiumMaterialsActive=>index>=0&&assets[index].premium;
+        public bool PremiumGroundShadowActive=>chassisShadow&&rearContact&&frontContact;
         Material wheelMaterial;MaterialPropertyBlock wheelProps;float wheelDegrees,rimRadius=.3125f,wheelDirt;
         public float WheelDirt=>wheelDirt;
         // Dirt is derived from the canonical surface load. Do not discard small transitions:
@@ -66,7 +69,7 @@ namespace AhzaKids
             rearShine.transform.localScale=frontShine.transform.localScale=Vector3.one*shineScale;
             rearShine.enabled=frontShine.enabled=true;
         }
-        public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch)
+        public void SetSuspension(float rearLift,float frontLift,float bodyLift,float pitch,float rearGround=float.NaN,float frontGround=float.NaN)
         {
             if(index<0)return;
             // The axle pair owns the wheelbase. Pitch about the axle midpoint, never the image centre.
@@ -87,6 +90,7 @@ namespace AhzaKids
             var center=axlePivot+Vector3.up*heave+q*(BodyRestPosition-restPivot);
             body.transform.localPosition=shade.transform.localPosition=glass.transform.localPosition=trim.transform.localPosition=center;
             body.transform.localRotation=shade.transform.localRotation=glass.transform.localRotation=trim.transform.localRotation=q;
+            UpdateGroundShadows(float.IsNaN(rearGround)?rearLift:rearGround,float.IsNaN(frontGround)?frontLift:frontGround);
         }
         // Maximum wheel-centre displacement from the registered rest fender socket in body coordinates.
         public float SuspensionRegistrationError {
@@ -111,16 +115,49 @@ namespace AhzaKids
             var sr=n.AddComponent<SpriteRenderer>();sr.sortingOrder=order;return sr;
         }
         static bool Registered(Sprite s,int w,int h,int ppu)=>s&&s.rect.size==new Vector2(w,h)&&s.pivot==new Vector2(w*.5f,h*.5f)&&Mathf.Approximately(s.pixelsPerUnit,ppu);
+        static Sprite Premium(string key,int w=900,int h=400)
+        {
+            var sprite=Resources.Load<Sprite>(PremiumRoot+key);
+            return Registered(sprite,w,h,100)?sprite:null;
+        }
+        void InitializeShadows(Sprite art)
+        {
+            if(!art)return;
+            var group=new GameObject("Ground contact shadows");group.transform.SetParent(transform,false);
+            SpriteRenderer Make(string name,int order){
+                var n=new GameObject(name);n.transform.SetParent(group.transform,false);
+                var sr=n.AddComponent<SpriteRenderer>();sr.sprite=art;sr.sortingOrder=order;return sr;
+            }
+            chassisShadow=Make("Chassis penumbra",-6);rearContact=Make("Rear contact",-5);frontContact=Make("Front contact",-5);
+        }
+        void UpdateGroundShadows(float rearGround,float frontGround)
+        {
+            if(!PremiumGroundShadowActive)return;
+            float rGap=Mathf.Max(0,rear.transform.localPosition.y-WheelRadius-rearGround);
+            float fGap=Mathf.Max(0,front.transform.localPosition.y-WheelRadius-frontGround);
+            float gap=(rGap+fGap)*.5f;
+            float span=FrontAxleX-RearAxleX;
+            PoseShadow(chassisShadow,(rear.transform.localPosition.x+front.transform.localPosition.x)*.5f,(rearGround+frontGround)*.5f,span+2*WheelRadius+.3f,.40f+.20f*gap,.48f*Mathf.Exp(-gap*.95f));
+            chassisShadow.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(frontGround-rearGround,span)*Mathf.Rad2Deg);
+            PoseShadow(rearContact,rear.transform.localPosition.x,rearGround,WheelRadius*1.65f+.25f*rGap,.16f+.10f*rGap,.76f*Mathf.Exp(-rGap*3.5f));
+            PoseShadow(frontContact,front.transform.localPosition.x,frontGround,WheelRadius*1.65f+.25f*fGap,.16f+.10f*fGap,.76f*Mathf.Exp(-fGap*3.5f));
+        }
+        static void PoseShadow(SpriteRenderer sr,float x,float y,float width,float height,float alpha)
+        {
+            sr.transform.localPosition=new Vector3(x,y+.015f,0);
+            sr.transform.localScale=new Vector3(width/sr.sprite.bounds.size.x,height/sr.sprite.bounds.size.y,1);
+            sr.color=new Color(1,1,1,alpha);
+        }
         public bool Initialize()
         {
             if(catalog!=null)return index>=0||Select(0);
             var json=Resources.Load<TextAsset>(ResourceRoot+"catalog");if(!json)return false;
             var c=JsonUtility.FromJson<Catalog>(json.text);
             if(c==null||c.schema!=1||c.ppu!=100||c.width!=900||c.height!=400||c.vehicles==null||c.vehicles.Length==0)return false;
-            var w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
-            monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/joy-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
+            var w=Premium("wheel-road",160,160);if(!w)w=Resources.Load<Sprite>(ResourceRoot+"wheel");if(!Registered(w,160,160,c.ppu))return false;
+            monsterWheel=Premium("wheel-monster",300,300);if(!monsterWheel)monsterWheel=Resources.Load<Sprite>("AhzaWorldV2/joy-monster-wheel");if(!Registered(monsterWheel,300,300,c.ppu))return false;
             wheelShine=Resources.Load<Sprite>("AhzaWorldV2/wheel-studio-shine");if(!Registered(wheelShine,256,256,c.ppu))return false;
-            catalog=c;wheel=w;assets=new Art[Count];
+            catalog=c;wheel=w;assets=new Art[Count];InitializeShadows(Premium("contact-shadow",512,96));
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
             openWindow=new GameObject("Open front window").AddComponent<SpriteRenderer>();openWindow.transform.SetParent(glass.transform,false);openWindow.sortingOrder=5;
             rear=Layer("RearWheel",WheelOrder);front=Layer("FrontWheel",WheelOrder);var wheelShader=Resources.Load<Shader>("AhzaWorldV2/WheelSurface");if(!wheelShader||!wheelShader.isSupported)return false;wheelMaterial=new Material(wheelShader){name="Stationary tire and rotating rim"};wheelProps=new MaterialPropertyBlock();rear.sharedMaterial=front.sharedMaterial=wheelMaterial;
@@ -132,16 +169,23 @@ namespace AhzaKids
         Art Load(int i)
         {
             if(assets[i]!=null)return assets[i];
-            string p=ResourceRoot+catalog.vehicles[i].id+"/";
-            var a=new Art{body=Resources.Load<Sprite>(p+"body"),mask=Resources.Load<Sprite>(p+"paint-mask"),shade=Resources.Load<Sprite>(p+"shading"),glass=Resources.Load<Sprite>(p+"glass"),trim=Resources.Load<Sprite>(p+"trim")};
-            foreach(var s in new[]{a.body,a.mask,a.shade,a.glass,a.trim})if(!Registered(s,catalog.width,catalog.height,catalog.ppu))return null;
-            var id=catalog.vehicles[i].id;
-            if(id=="police"||id=="ambulance"||id=="fire"){
-                a.serviceRed=Resources.Load<Sprite>("AhzaWorldV2/service-"+id+"-red");a.serviceBlue=Resources.Load<Sprite>("AhzaWorldV2/service-"+id+"-blue");
-                if(!Registered(a.serviceRed,catalog.width,catalog.height,catalog.ppu)||!Registered(a.serviceBlue,catalog.width,catalog.height,catalog.ppu))return null;
+            var id=catalog.vehicles[i].id;var window=catalog.vehicles[i].openWindow;
+            string p=ResourceRoot+id+"/";
+            var a=new Art{body=Resources.Load<Sprite>(p+"body"),mask=Resources.Load<Sprite>(p+"paint-mask")};
+            if(!Registered(a.body,catalog.width,catalog.height,catalog.ppu)||!Registered(a.mask,catalog.width,catalog.height,catalog.ppu))return null;
+            bool service=id=="police"||id=="ambulance"||id=="fire";
+            a.shade=Premium(id+"-coat");a.glass=Premium(id+"-glass");
+            if(service){a.serviceRed=Premium("service-"+id+"-red");a.serviceBlue=Premium("service-"+id+"-blue");a.trim=a.serviceRed;}
+            else a.trim=Premium(id+"-trim");
+            if(!string.IsNullOrEmpty(window))a.open=Premium(window);
+            a.premium=a.shade&&a.glass&&a.trim&&(!service||a.serviceBlue)&&(string.IsNullOrEmpty(window)||a.open);
+            // Keep the original registered material pack as one coherent fallback.
+            if(!a.premium){
+                a.shade=Resources.Load<Sprite>(p+"shading");a.glass=Resources.Load<Sprite>(p+"glass");a.trim=Resources.Load<Sprite>(p+"trim");
+                if(service){a.serviceRed=Resources.Load<Sprite>("AhzaWorldV2/service-"+id+"-red");a.serviceBlue=Resources.Load<Sprite>("AhzaWorldV2/service-"+id+"-blue");if(!Registered(a.serviceRed,900,400,100)||!Registered(a.serviceBlue,900,400,100))return null;}
+                if(!string.IsNullOrEmpty(window)){a.open=Resources.Load<Sprite>("AhzaWorldV2/"+window);if(!Registered(a.open,900,400,100))return null;}
             }
-            var window=catalog.vehicles[i].openWindow;
-            if(!string.IsNullOrEmpty(window)){a.open=Resources.Load<Sprite>("AhzaWorldV2/"+window);if(!Registered(a.open,catalog.width,catalog.height,catalog.ppu))return null;}
+            foreach(var sprite in new[]{a.shade,a.glass,a.trim})if(!Registered(sprite,900,400,100))return null;
             assets[i]=a;return a;
         }
         public bool Select(int i)

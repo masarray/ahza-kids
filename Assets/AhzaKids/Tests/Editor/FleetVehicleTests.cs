@@ -15,8 +15,21 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(f.FrontWheel.localPosition.x-f.RearWheel.localPosition.x,Is.EqualTo(wb[i]).Within(.001f));
                 Assert.That(f.FrontWheel.localPosition.y,Is.EqualTo(i==8?1.12f:.75f).Within(.001f));
                 Assert.That(f.RearWheel.localPosition.y,Is.EqualTo(i==8?1.12f:.75f).Within(.001f));
-                Assert.That(f.Seat.y,Is.GreaterThan(1.9f));Assert.That(go.transform.childCount,Is.EqualTo(8));Assert.That(f.WheelShineStationary,Is.True);Assert.That(f.CabinOpen,Is.True);Assert.That(f.DriverWidth,Is.GreaterThan(.5f));
+                Assert.That(f.Seat.y,Is.GreaterThan(1.9f));Assert.That(go.transform.childCount,Is.EqualTo(9));Assert.That(f.WheelShineStationary,Is.True);Assert.That(f.CabinOpen,Is.True);Assert.That(f.DriverWidth,Is.GreaterThan(.5f));
                 Assert.That((Color32)f.Body.color,Is.EqualTo(i==0?tint:new Color32(255,255,255,255)));
+                Assert.That(f.PremiumMaterialsActive&&f.PremiumGroundShadowActive,Is.True,ids[i]);
+                Assert.That(f.PaintMask,Is.SameAs(Resources.Load<Sprite>("AhzaFleet/"+ids[i]+"/paint-mask")));
+                Assert.That(f.DefaultWheel.name,Is.EqualTo(i==8?"wheel-monster":"wheel-road"));
+                var coat=f.transform.Find("Shading").GetComponent<SpriteRenderer>().sprite;
+                Assert.That(coat.name,Is.EqualTo(ids[i]+"-coat"));
+                f.SetPaint(new Color32(20,180,255,255));Assert.That(f.Body.sprite,Is.SameAs(f.PaintMask));
+                Assert.That(f.transform.Find("Shading").GetComponent<SpriteRenderer>().sprite,Is.SameAs(coat));
+                if(i==0)f.SetPaint(tint);else f.ClearPaint();
+                var contact=f.transform.Find("Ground contact shadows/Rear contact").GetComponent<SpriteRenderer>();
+                float grounded=contact.color.a,groundY=contact.transform.localPosition.y;
+                f.SetSuspension(1,1,1,0,0,0);
+                Assert.That(contact.color.a,Is.LessThan(grounded*.2f));Assert.That(contact.transform.localPosition.y,Is.EqualTo(groundY).Within(.001f));
+                f.SetSuspension(0,0,0,0);
             }
             Assert.That(f.Cycle(1),Is.True);Assert.That(f.SelectedId,Is.EqualTo("city"));Assert.That((Color32)f.Body.color,Is.EqualTo(tint));
             Assert.That(f.Body.sprite.name,Does.Contain("paint-mask"));f.ClearPaint();Assert.That(f.Body.sprite.name,Is.EqualTo("body"));

@@ -66,7 +66,9 @@ public sealed partial class BrightPlayAdmissionTests
             }
             for(int i=0;i<a.Fleet.Count;i++){
                 Assert.That(a.SelectVehicle(i),Is.True);
+                Assert.That(a.Fleet.PremiumMaterialsActive,Is.True);
                 a.Fleet.SetSuspension(0,0,0,0);a.Fleet.SetServicePhase(false);VerifyWheels("rest");
+                if(i==0||i==5||i==8){a.Fleet.SetPaint(new Color32(245,58,165,255));Render("PremiumVehiclePaint-"+a.Fleet.SelectedId);a.Fleet.ClearPaint();}
                 if(a.Fleet.HasServiceLight){a.Fleet.SetServicePhase(true);VerifyWheels("blue");}
                 a.Fleet.SetSuspension(.04f,.34f,.25f,6f);a.Fleet.SetWheelAngle(45);VerifyWheels("suspension");
             }
