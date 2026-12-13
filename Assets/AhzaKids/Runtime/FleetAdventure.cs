@@ -191,6 +191,14 @@ namespace AhzaKids
         public int DriverAccessoryCount=>driver?.VisibleAccessories??0;
         FleetSceneryMotion scenery;
         FleetTreeWater treeWater;
+        SpriteRenderer gardenHintPlate,gardenHintDrop;
+        TextMesh gardenHintText;
+        void RefreshGardenHint(){
+            if(!gardenHintPlate)return;
+            bool show=Mode==Stage.Ride&&fleet.SelectedId=="fire"&&speed<=.35f&&!Airborne&&!GardenWaterActive&&routeBlend<.5f&&scenery.ActiveCount>0;
+            gardenHintPlate.enabled=gardenHintDrop.enabled=show;
+            if(gardenHintText.gameObject.activeSelf!=show)gardenHintText.gameObject.SetActive(show);
+        }
         public int CharacterTouchEvents{get;private set;}
         public int SceneryTouchEvents{get;private set;}
         public int WateredTreeCount{get;private set;}
@@ -201,6 +209,8 @@ namespace AhzaKids
         public float DriverHeadAngle=>driver?.HeadAngle??0;
         public float DriverGripAngle=>driver?.GripAngle??0;
         public bool DriverBlink=>driver!=null&&driver.IsBlinking;
+        public bool StandingBlink=>wardrobePreview!=null&&wardrobePreview.IsBlinking;
+        public bool CharacterExpressionsAvailable=>lookArt!=null&&lookArt.HasExpressions;
         public int MovingSceneryCount=>scenery?.ActiveCount??0;
         public float SceneryAngle=>scenery?.FirstAngle??0;
         public string VisibleStageTitle=>stageHeading&&stageHeading.enabled?stageHeading.sprite.name:"";
@@ -486,6 +496,9 @@ namespace AhzaKids
             shopStop=Button("Roadside clothing shop",garagePanel,-4.75f,3.56f,2.65f,0,()=>RequestShopStop());
             shopStop.transform.localScale=new Vector3(2.65f/garagePanel.bounds.size.x,.78f/garagePanel.bounds.size.y,1);
             shopStopText=ShopText(transform,"Shop stop instruction",new Vector3(-4.75f,3.56f,0),"Toko baju",2.35f,.34f,321);
+            gardenHintPlate=Layer(transform,"Garden activity hint",garagePanel,299,new Vector3(0,2.38f,0),3.3f);gardenHintPlate.transform.localScale=new Vector3(3.3f/garagePanel.bounds.size.x,.56f/garagePanel.bounds.size.y,1);
+            gardenHintDrop=Layer(transform,"Garden water icon",dropArt,300,new Vector3(-1.27f,2.38f,0),.27f);
+            gardenHintText=ShopText(transform,"Garden activity text",new Vector3(.18f,2.38f,0),"Siram pohon",2.45f,.28f,321);RefreshGardenHint();
             shopSign=Layer(outdoor,"Roadside boutique sign",garagePanel,-17,new Vector3(0,Ground+1.8f,0),2.15f);
             shopSign.transform.localScale=new Vector3(2.15f/garagePanel.bounds.size.x,.65f/garagePanel.bounds.size.y,1);
             shopSignText=ShopText(outdoor,"Roadside boutique label",new Vector3(0,Ground+1.8f,0),"Toko baju",1.96f,.30f,-16);
@@ -811,6 +824,7 @@ namespace AhzaKids
                 bodyTravel=(rearTravel+frontTravel)*.5f;
                 pitch=FleetVehicleView.AxleBodyPitch((fleet.FrontAxleX-fleet.RearAxleX)*RideScale,frontTravel-rearTravel,0);
                 fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,0,0,rearTravel/RideScale,frontTravel/RideScale);}
+            RefreshGardenHint();
             if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);}
         }
         void EnsureMask()
@@ -1018,8 +1032,8 @@ namespace AhzaKids
             motionClock=Mathf.Repeat(motionClock+dt,120f);blinkClock=Mathf.Repeat(blinkClock+dt,3.7f);
             fleet.SetServicePhase(Mathf.Repeat(motionClock,1.4f)>=.7f);
             honkMotion=Mathf.Max(0,honkMotion-dt);float reaction=Mathf.Sin(Mathf.PI*honkMotion/.36f);
-            driver.Pose(motionClock,dt,Mathf.Clamp01(speed/MaxSpeed),gasInput,reaction,brakeInput,Airborne);
-            if(Dressing)wardrobePreview.Pose(motionClock,dt);
+            driver.Pose(motionClock,dt,Mathf.Clamp01(speed/MaxSpeed),gasInput,reaction,brakeInput,Airborne,blinkClock>3.54f);
+            if(Dressing)wardrobePreview.Pose(motionClock,dt,blinkClock>3.54f);
             feedback.Advance(dt);soundscape?.Advance(dt);
             if(Mode==Stage.Wash){states[fleet.SelectedIndex].dirt?.Flush();foam?.Flush();rearFoam?.Flush();frontFoam?.Flush();washEffects.Advance(dt);shine.Advance(dt);}
             if(Mode!=Stage.Ride){
@@ -1125,6 +1139,7 @@ namespace AhzaKids
                 driver.React();feedback.PlayClick();
                 if(Application.isPlaying)Debug.Log("AHZA_FIELD_TREE_WATERED "+WateredTreeCount,this);
             }
+            RefreshGardenHint();
             float load=brakeInput>0?0:gasInput;
             if(load>.12f&&previousGas<=.12f)revEnvelope=LaunchGrowlSeconds;
             previousGas=load;revEnvelope=Mathf.Max(0,revEnvelope-dt);

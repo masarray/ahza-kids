@@ -334,6 +334,7 @@ try:
     transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "03a-wardrobe")
     transition(-4.05, 3.82, "AHZA_FIELD_CHARACTER 1", "03b-musang")
     transition(-5.65, 3.82, "AHZA_FIELD_CHARACTER 0", "03c-kitten")
+    transition(-3.8, -.35, "AHZA_FIELD_CHARACTER_TOUCH", "03c-kitten-reaction")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "03d-garage")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
     transition(-5.325, .88, "AHZA_FIELD_STAGE Ride", "05-ride")
@@ -350,6 +351,15 @@ try:
     transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "06b-owned-look")
     transition(3.45, -1.32, bought, "06c-equip-owned-look-in-garage")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "06d-exit-wardrobe")
+    for vehicle in ("speed", "pickup", "police", "ambulance", "fire"):
+        transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "07-role-" + vehicle)
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "07a-garden-destination")
+    transition(-5.325, .88, "AHZA_FIELD_STAGE Ride", "07b-garden-ride")
+    previous = logs()
+    tap(2.605, -.60)
+    wait_for("AHZA_FIELD_TREE_WATER_START", previous, 20)
+    wait_for("AHZA_FIELD_TREE_WATERED 1", previous, 20)
+    capture("07c-garden-watered")
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)

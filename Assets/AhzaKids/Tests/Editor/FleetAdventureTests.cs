@@ -56,7 +56,7 @@ public sealed partial class BrightPlayAdmissionTests
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(1600,900,24);
         try{
-            Assert.That(a.Initialize(),Is.True);
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.CharacterExpressionsAvailable,Is.True);
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             bool Tap(Vector3 p)=>(bool)press.Invoke(a,new object[]{(Vector2)cam.WorldToScreenPoint(p)});
@@ -64,9 +64,12 @@ public sealed partial class BrightPlayAdmissionTests
             var actor=a.transform.Find("Standing character / dress-up/Complete standing look").GetComponent<SpriteRenderer>();
             Assert.That(Tap(actor.bounds.center),Is.True);Assert.That(a.CharacterReacting,Is.True);
             Assert.That(a.CharacterTouchEvents,Is.EqualTo(1));Assert.That(a.DriverOutfitMatches,Is.True);
+            a.Advance(.1f);a.Advance(.1f);Assert.That(actor.sprite.name,Is.EqualTo("look-0-0-standing-smile"));
             for(int i=0;i<8;i++)a.Advance(.1f);
             Assert.That(a.CharacterReacting,Is.False);Assert.That(a.DriverOutfitMatches,Is.True);
-            a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);
+            bool blink=false;for(int i=0;i<90;i++){a.Advance(.05f);if(a.StandingBlink){blink=true;Assert.That(actor.sprite.name,Is.EqualTo("look-0-0-standing-blink"));Assert.That(a.DriverOutfitMatches,Is.True);break;}}
+            Assert.That(blink,Is.True);a.Next();a.Next();Assert.That(a.ChooseWorld(0),Is.True);
+            blink=false;for(int i=0;i<90;i++){a.Advance(.05f);if(a.DriverBlink){blink=true;Assert.That(a.DriverOutfitMatches,Is.True);break;}}Assert.That(blink,Is.True);
             var tree=a.transform.Find("Driving World/Strip 1 A/Pangkal pohon 2/Pohon").GetComponent<SpriteRenderer>();
             var point=tree.bounds.center;double distance=a.Distance;int coins=a.Coins;
             Assert.That(Tap(point),Is.True);Assert.That(a.SceneryTouchEvents,Is.EqualTo(1));Assert.That(a.GardenWaterActive,Is.False);

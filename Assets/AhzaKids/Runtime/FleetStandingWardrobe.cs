@@ -8,6 +8,7 @@ namespace AhzaKids
         int character,look;
         FleetPoseResponse reaction;
         public bool Reacting=>reaction.Active;
+        public bool IsBlinking=>art.Blinking(actor.sprite,character,look,0);
         public bool React()=>reaction.Trigger();
         public bool Hit(Vector3 p)=>Root.gameObject.activeInHierarchy&&actor.enabled&&actor.bounds.Contains(p);
         public void Reset(){reaction.Reset();actor.transform.localPosition=Vector3.zero;actor.transform.localRotation=Quaternion.identity;actor.transform.localScale=Vector3.one;}
@@ -20,9 +21,10 @@ namespace AhzaKids
             var child=new GameObject("Complete standing look");child.transform.SetParent(Root,false);actor=child.AddComponent<SpriteRenderer>();actor.sortingOrder=6;actor.sprite=art.Standing(0,0);
         }
         public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Standing(c,i);}
-        public bool OutfitMatches(int c,int i)=>character==c&&look==i&&actor.sprite==art.Standing(c,i);
-        public void Pose(float clock,float dt){
+        public bool OutfitMatches(int c,int i)=>character==c&&look==i&&art.Matches(actor.sprite,c,i,0);
+        public void Pose(float clock,float dt,bool closed){
             float action=reaction.Advance(dt);
+            var pose=art.Pose(character,look,0,closed,action>.25f);if(actor.sprite!=pose)actor.sprite=pose;
             float stretch=1+.018f*Mathf.Sin(clock*2f)+.035f*action;
             actor.transform.localScale=new Vector3(1-(stretch-1)*.55f,stretch,1);
             actor.transform.localRotation=Quaternion.Euler(0,0,Mathf.Sin(clock*Mathf.PI)*.65f+2.2f*action);

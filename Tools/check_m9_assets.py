@@ -203,3 +203,19 @@ for character in ("kitten","musang"):
             assert alpha.getextrema()==(0,255) and sum(alpha.histogram()[128:])>14000,(character,row,col)
 assert Image.open(root/"LookV9"/"boutique.png").size==(1280,720)
 print("V9 complete character looks and boutique asset gates PASS")
+
+# V10 first complete expression pack: exact source and independently registered full sprites.
+manifest=json.loads(Path("docs/FIELD-V10-assets.json").read_text())
+entry=manifest["assets"][0];p=Path(entry["path"]);data=p.read_bytes()
+assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==entry["sha"]
+im=Image.open(p).convert("RGBA");assert im.size==(1152,768)
+for row in range(2):
+    boxes=[]
+    for col in range(3):
+        cell=im.crop((col*384,row*384,(col+1)*384,(row+1)*384));alpha=cell.getchannel("A");box=alpha.getbbox()
+        assert box and box[0]>0 and box[1]>0 and box[2]<384 and box[3]<=368 and alpha.getextrema()==(0,255),(row,col,box)
+        assert sum(alpha.histogram()[128:])>14000,(row,col)
+        boxes.append(box)
+        if col: assert ImageChops.difference(im.crop((0,row*384,384,(row+1)*384)).convert("RGB"),cell.convert("RGB")).getbbox(),(row,col)
+    assert max(b[3] for b in boxes)-min(b[3] for b in boxes)<=2,(row,boxes)
+print("V10 registered neutral/blink/smile expression atlas PASS")

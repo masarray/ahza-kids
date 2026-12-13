@@ -7,6 +7,8 @@ namespace AhzaKids
     {
         public const int Count=3;
         readonly Sprite[,,] poses=new Sprite[2,Count,2];
+        readonly Sprite[,] kittenDefaultExpressions=new Sprite[2,3];
+        public bool HasExpressions=>kittenDefaultExpressions[0,0]&&kittenDefaultExpressions[1,0];
         public static FleetLookArt Load()
         {
             var atlas=new[]{Resources.Load<Sprite>("AhzaWorldV2/LookV9/kitten"),Resources.Load<Sprite>("AhzaWorldV2/LookV9/musang")};
@@ -16,11 +18,25 @@ namespace AhzaKids
                 var s=Sprite.Create(atlas[c].texture,new Rect(p*384,(2-i)*384,384,384),new Vector2(.5f,.5f),320,0,SpriteMeshType.FullRect);
                 s.name="look-"+c+"-"+i+(p==0?"-standing":"-driving");art.poses[c,i,p]=s;
             }
+            // Admit all six frames atomically; all other looks retain their original V9 neutral pose.
+            var expressions=Resources.Load<Sprite>("AhzaWorldV2/LookV9/kitten-expressions");
+            if(expressions&&expressions.texture.width==1152&&expressions.texture.height==768){
+                for(int p=0;p<2;p++)for(int e=0;e<3;e++){
+                    var s=Sprite.Create(expressions.texture,new Rect(e*384,(1-p)*384,384,384),new Vector2(.5f,.5f),320,0,SpriteMeshType.FullRect);
+                    s.name="look-0-0"+(p==0?"-standing":"-driving")+(e==0?"":e==1?"-blink":"-smile");art.kittenDefaultExpressions[p,e]=s;
+                }
+            }
             return art;
         }
-        public Sprite Standing(int c,int i)=>poses[c,i,0];
-        public Sprite Driving(int c,int i)=>poses[c,i,1];
-        public void Dispose(){foreach(var s in poses)BrightPlayPaint.Release(s);}
+        public Sprite Pose(int c,int i,int p,bool closed=false,bool happy=false)=>c==0&&i==0&&HasExpressions?kittenDefaultExpressions[p,closed?1:happy?2:0]:poses[c,i,p];
+        public Sprite Standing(int c,int i)=>Pose(c,i,0);
+        public Sprite Driving(int c,int i)=>Pose(c,i,1);
+        public bool Matches(Sprite s,int c,int i,int p){
+            if(s==Pose(c,i,p))return true;
+            return c==0&&i==0&&HasExpressions&&(s==kittenDefaultExpressions[p,1]||s==kittenDefaultExpressions[p,2]);
+        }
+        public bool Blinking(Sprite s,int c,int i,int p)=>c==0&&i==0&&HasExpressions&&s==kittenDefaultExpressions[p,1];
+        public void Dispose(){foreach(var s in poses)BrightPlayPaint.Release(s);foreach(var s in kittenDefaultExpressions)BrightPlayPaint.Release(s);}
     }
     // Bounded action envelope. This changes presentation only, never a vehicle's physical pose.
     internal struct FleetPoseResponse
@@ -54,9 +70,9 @@ namespace AhzaKids
         public bool SteeringRegistered=>true;
         public float HeadAngle=>Mathf.DeltaAngle(0,actor.transform.localEulerAngles.z);
         public float GripAngle=>0;
-        public bool IsBlinking=>false;
+        public bool IsBlinking=>art.Blinking(actor.sprite,character,look,1);
         public int VisibleAccessories=>0; // No accessory renderers: all are baked into the look.
-        public bool OutfitMatches(int c,int i)=>character==c&&look==i&&actor.sprite==art.Driving(c,i);
+        public bool OutfitMatches(int c,int i)=>character==c&&look==i&&art.Matches(actor.sprite,c,i,1);
         public static FleetDriverMotion Create(Transform parent,FleetLookArt art)=>art==null?null:new FleetDriverMotion(parent,art);
         FleetDriverMotion(Transform parent,FleetLookArt art)
         {
@@ -69,9 +85,10 @@ namespace AhzaKids
         public void SetCabinSteering(bool baked){} // Vehicle art exclusively owns its steering wheel.
         public void Reset(){reaction.Reset();lean=lift=0;actor.transform.localRotation=Quaternion.identity;actor.transform.localPosition=Vector3.zero;}
         public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Driving(c,i);}
-        public void Pose(float clock,float dt,float effort,float gas,float honk,float brake,bool airborne)
+        public void Pose(float clock,float dt,float effort,float gas,float honk,float brake,bool airborne,bool closed)
         {
             float action=reaction.Advance(dt),smooth=1-Mathf.Exp(-dt*13f);
+            var pose=art.Pose(character,look,1,closed,action>.25f||honk>.4f||airborne);if(actor.sprite!=pose)actor.sprite=pose;
             lean=Mathf.Lerp(lean,-1.4f*gas+2.2f*brake+(airborne?-2f:0),smooth);
             lift=Mathf.Lerp(lift,airborne?.019f:0,smooth);
             float angle=Mathf.Sin(clock*Mathf.PI)*1.1f+Mathf.Sin(clock*Mathf.PI*4)*.45f*effort-2f*honk+lean-1.8f*action;
