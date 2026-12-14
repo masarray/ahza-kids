@@ -4,10 +4,10 @@
     {
       "id": "city",
       "wheelRadius": 67,
-      "driverWidth": 92,
+      "driverWidth": 89,
       "seat": {
-        "x": 451,
-        "y": 88
+        "x": 423,
+        "y": 91
       },
       "window": {
         "x": 356,
@@ -15,19 +15,15 @@
         "z": 574,
         "w": 137
       },
-      "steering": {
-        "x": 519,
-        "y": 112
-      },
       "sill": 125
     },
     {
       "id": "rally",
       "wheelRadius": 76,
-      "driverWidth": 90,
+      "driverWidth": 86,
       "seat": {
-        "x": 427,
-        "y": 97
+        "x": 415,
+        "y": 99
       },
       "window": {
         "x": 362,
@@ -35,19 +31,15 @@
         "z": 510,
         "w": 140
       },
-      "steering": {
-        "x": 482,
-        "y": 109
-      },
       "sill": 133
     },
     {
       "id": "speed",
-      "wheelRadius": 63,
-      "driverWidth": 67,
+      "wheelRadius": 64,
+      "driverWidth": 90,
       "seat": {
-        "x": 448,
-        "y": 125
+        "x": 417,
+        "y": 132
       },
       "window": {
         "x": 349,
@@ -55,19 +47,18 @@
         "z": 545,
         "w": 158
       },
-      "steering": {
-        "x": 502,
-        "y": 140
-      },
-      "sill": 152
+      "sill": 152,
+      "rearX": 201,
+      "frontX": 678,
+      "axleY": 286
     },
     {
       "id": "pickup",
-      "wheelRadius": 69,
-      "driverWidth": 92,
+      "wheelRadius": 66,
+      "driverWidth": 89,
       "seat": {
-        "x": 487,
-        "y": 101
+        "x": 467,
+        "y": 102
       },
       "window": {
         "x": 412,
@@ -75,19 +66,18 @@
         "z": 585,
         "w": 150
       },
-      "steering": {
-        "x": 547,
-        "y": 117
-      },
-      "sill": 138
+      "sill": 138,
+      "rearX": 217,
+      "frontX": 688,
+      "axleY": 289
     },
     {
       "id": "police",
       "wheelRadius": 64,
-      "driverWidth": 77,
+      "driverWidth": 75,
       "seat": {
-        "x": 478,
-        "y": 129
+        "x": 451,
+        "y": 130
       },
       "window": {
         "x": 405,
@@ -95,29 +85,21 @@
         "z": 555,
         "w": 170
       },
-      "steering": {
-        "x": 533,
-        "y": 151
-      },
       "sill": 160
     },
     {
       "id": "ambulance",
       "wheelRadius": 62,
-      "driverWidth": 90,
+      "driverWidth": 85,
       "seat": {
-        "x": 545,
-        "y": 119
+        "x": 530,
+        "y": 122
       },
       "window": {
         "x": 486,
         "y": 78,
         "z": 642,
         "w": 166
-      },
-      "steering": {
-        "x": 598,
-        "y": 138
       },
       "sill": 155
     },
@@ -135,10 +117,6 @@
         "z": 780,
         "w": 183
       },
-      "steering": {
-        "x": 751,
-        "y": 156
-      },
       "sill": 166
     },
     {
@@ -147,7 +125,7 @@
       "driverWidth": 68,
       "seat": {
         "x": 716,
-        "y": 124
+        "y": 123
       },
       "window": {
         "x": 680,
@@ -155,19 +133,15 @@
         "z": 795,
         "w": 172
       },
-      "steering": {
-        "x": 764,
-        "y": 144
-      },
       "sill": 151
     },
     {
       "id": "monster",
       "wheelRadius": 106,
-      "driverWidth": 86,
+      "driverWidth": 80,
       "seat": {
-        "x": 481,
-        "y": 136
+        "x": 462,
+        "y": 138
       },
       "window": {
         "x": 410,
@@ -175,19 +149,15 @@
         "z": 590,
         "w": 183
       },
-      "steering": {
-        "x": 540,
-        "y": 150
-      },
       "sill": 170
     },
     {
       "id": "sports",
-      "wheelRadius": 66,
-      "driverWidth": 58,
+      "wheelRadius": 67,
+      "driverWidth": 86,
       "seat": {
-        "x": 486,
-        "y": 141
+        "x": 445,
+        "y": 150
       },
       "window": {
         "x": 393,
@@ -195,11 +165,10 @@
         "z": 582,
         "w": 179
       },
-      "steering": {
-        "x": 528,
-        "y": 153
-      },
-      "sill": 164
+      "sill": 164,
+      "rearX": 185,
+      "frontX": 671,
+      "axleY": 290
     }
   ]
 }

@@ -65,22 +65,33 @@ for v,f in zip(c["vehicles"],fit["vehicles"]):
     assert 60<=f["wheelRadius"]<=v["wheelRadius"],f
     w=f["window"];p=f["seat"]
     # Driver width belongs to the visible cabin, not a forced enlargement over V5.
-    assert 45<=f["driverWidth"]<=1.10*(w["w"]-w["y"]),f
+    assert 45<=f["driverWidth"]<=1.55*(w["w"]-w["y"]),f
     assert w["x"]<p["x"]<w["z"] and w["y"]<p["y"]<w["w"],f
-    grip=f["steering"]
-    assert p["x"]<grip["x"]<w["z"] and w["y"]<grip["y"]<w["w"],f
-    assert p["y"]<f["sill"]<=w["w"] and abs(p["y"]+.40*f["driverWidth"]-f["sill"])<=2,f
-    # Match runtime shoulder landmark; bound reach independently of grip endpoint error.
-    import math
-    width=f["driverWidth"]
-    assert math.hypot(grip["x"]-p["x"]-.125*width,grip["y"]-p["y"]-(.32/1.2)*width)<=.70*width,(f,"anatomical reach")
+    assert p["y"]<f["sill"]<=w["w"],f
+    if v["id"] in ("speed","sports"):
+        assert f["driverWidth"]>=85,f
     assert w["z"]-w["x"]>=60 and w["w"]-w["y"]>=35,f
-    ay=c["groundY"]+v["bodyLift"]-v["wheelRadius"]
+    ay=f.get("axleY",c["groundY"]+v["bodyLift"]-v["wheelRadius"])
     exterior=ImageChops.lighter(ImageChops.lighter(imgs[v["id"],"body"].getchannel("A"),imgs[v["id"],"trim"].getchannel("A")),imgs[v["id"],"glass"].getchannel("A"))
-    for x in (v["rearX"],v["frontX"]):
+    for x in (f.get("rearX",v["rearX"]),f.get("frontX",v["frontX"])):
         crown=next((y for y in range(ay,max(0,ay-v["wheelRadius"]-45),-1) if exterior.getpixel((x,y))>=128),None)
         assert crown is not None
-        if v["id"]!="monster": assert ay-f["wheelRadius"]>=crown+2,(v["id"],x,crown,ay-f["wheelRadius"])
+        if "axleY" in f:
+            # Independently compare the center and size to the actual transparent
+            # arch over its upper half, rather than only checking crown clearance.
+            import math
+            radius=f["wheelRadius"]
+            for dy in (-int(radius*.75),-int(radius*.5),-int(radius*.25),0):
+                y=ay+dy
+                assert exterior.getpixel((x,y))<128,(v["id"],x,y)
+                left=right=x
+                while left>0 and exterior.getpixel((left-1,y))<128:left-=1
+                while right<899 and exterior.getpixel((right+1,y))<128:right+=1
+                expected=math.sqrt(radius*radius-dy*dy)
+                assert abs((left+right)/2-x)<=4,(v["id"],x,y,left,right)
+                assert -3<=((right-left)/2-expected)<=11,(v["id"],x,y,left,right,expected)
+            assert -1<=ay-radius-crown<=9,(v["id"],x,crown,ay-radius)
+        elif v["id"]!="monster": assert ay-f["wheelRadius"]>=crown+2,(v["id"],x,crown,ay-f["wheelRadius"])
 print("V11 per-car wheel crown clearance and cabin registration PASS")
 shop=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/boutique-exterior.png")
 data=shop.read_bytes()

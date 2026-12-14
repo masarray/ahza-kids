@@ -73,11 +73,7 @@ namespace AhzaKids
     internal sealed class FleetDriverMotion
     {
         readonly Transform root;
-        readonly SpriteRenderer actor,arm;
-        readonly Sprite kittenArm,foxArm;
-        Vector3 grip;Vector2 armShoulder,armGrip;float driverWidth;
-        public float GripReachRatio{get;private set;}
-        public float ArmAspectRatio=>arm.enabled?arm.transform.localScale.x/Mathf.Max(.001f,arm.transform.localScale.y):1f;
+        readonly SpriteRenderer actor;
         readonly FleetLookArt art;
         readonly SpriteMask cabinMask;
         readonly Sprite maskSprite;
@@ -92,8 +88,7 @@ namespace AhzaKids
         public bool Hit(Vector3 p)=>root.gameObject.activeInHierarchy&&actor.enabled&&actor.bounds.Contains(p)&&(!CabinMasked||aperture.Contains((Vector2)cabinParent.InverseTransformPoint(p)));
         public Transform Root=>root;
         public bool UsesCabinSteering=>true;
-        public bool SteeringRegistered=>!CabinMasked||arm.enabled&&GripError<.005f;
-        public float GripError=>arm.enabled?Vector3.Distance(arm.transform.TransformPoint(armGrip),cabinParent.TransformPoint(grip+new Vector3(0,0,.025f))):0;
+        public int RendererCount=>root.GetComponentsInChildren<SpriteRenderer>(true).Length;
         public float HeadAngle=>Mathf.DeltaAngle(0,actor.transform.localEulerAngles.z);
         public float GripAngle=>0;
         public bool IsBlinking=>art.Blinking(actor.sprite,character,look,1);
@@ -111,46 +106,16 @@ namespace AhzaKids
             // A complete look is one renderer: no native sorting-group registration to recycle on stage changes.
             var body=new GameObject("Complete driving look");body.transform.SetParent(root,false);
             actor=body.AddComponent<SpriteRenderer>();actor.sortingOrder=6;actor.sprite=art.Driving(0,0);
-            // Real CGI forelimbs from the existing character masters, not a drawn overlay.
-            kittenArm=Resources.Load<Sprite>("AhzaWorldV2/CharacterV6/driver-paw");
-            var foxParts=Resources.Load<Sprite>("AhzaWorldV2/FoxV7/fox-parts");
-            if(foxParts)foxArm=Sprite.Create(foxParts.texture,new Rect(480,0,120,110),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
-            var limb=new GameObject("Registered steering forelimb");limb.transform.SetParent(parent,false);
-            arm=limb.AddComponent<SpriteRenderer>();arm.sortingOrder=-1;arm.maskInteraction=SpriteMaskInteraction.VisibleInsideMask;arm.enabled=false;
         }
-        public void Fit(Vector3 position,float width,Rect window,bool masked,Vector3 wheel){
-            root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);aperture=window;grip=wheel;driverWidth=width;
+        public void Fit(Vector3 position,float width,Rect window,bool masked){
+            root.localPosition=position;root.localScale=Vector3.one*(width/1.2f);aperture=window;
             cabinMask.transform.localPosition=new Vector3(window.center.x,window.center.y,0);
             if(masked)cabinMask.transform.localScale=new Vector3(window.width/maskSprite.bounds.size.x,window.height/maskSprite.bounds.size.y,1);
             cabinMask.enabled=masked;actor.sortingOrder=masked?-1:6;actor.maskInteraction=masked?SpriteMaskInteraction.VisibleInsideMask:SpriteMaskInteraction.None;Reset();
         }
-        public void Dispose(){BrightPlayPaint.Release(maskSprite);BrightPlayPaint.Release(foxArm);}
-        public void SetCabinSteering(bool baked){UpdateGrip();}
-        public void Reset(){reaction.Reset();lean=lift=0;actor.transform.localRotation=Quaternion.identity;actor.transform.localPosition=Vector3.zero;UpdateGrip();}
-        public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Driving(c,i);UpdateGrip();}
-        void UpdateGrip(){
-            // The shoulder follows the animated pose; the paw stays on the authored
-            // steering-wheel rim in body-local coordinates through suspension and pitch.
-            var sprite=character==0?kittenArm:foxArm;
-            arm.enabled=CabinMasked&&sprite;
-            if(!arm.enabled){GripReachRatio=0;return;}
-            arm.sprite=sprite;
-            // Registered pixel landmarks of the actual arm assets (top-left source coordinates).
-            armShoulder=character==0?new Vector2((90-120)/200f,(110-169)/200f):new Vector2((58-60)/100f,(55-91)/100f);
-            armGrip=character==0?new Vector2((195-120)/200f,(110-153)/200f):new Vector2((90-60)/100f,(55-76)/100f);
-            Vector3 shoulder=cabinParent.InverseTransformPoint(actor.transform.TransformPoint(new Vector3(.15f,-.32f,0)));
-            Vector2 target=(Vector2)(grip-shoulder),source=armGrip-armShoulder;
-            // Preserve the authored elbow curvature and paw proportions. Independent
-            // horizontal scaling produced a rubber-like forelimb in actual render review.
-            GripReachRatio=target.magnitude/Mathf.Max(.001f,driverWidth);
-            const float aspect=.94f;
-            float sx=target.magnitude/Mathf.Max(.001f,new Vector2(source.x,source.y*aspect).magnitude);
-            float sy=sx*aspect;
-            Vector2 scaled=new Vector2(source.x*sx,source.y*sy);
-            Quaternion rotation=Quaternion.Euler(0,0,(Mathf.Atan2(target.y,target.x)-Mathf.Atan2(scaled.y,scaled.x))*Mathf.Rad2Deg);
-            arm.transform.localRotation=rotation;arm.transform.localScale=new Vector3(sx,sy,1);
-            arm.transform.localPosition=shoulder+new Vector3(0,0,.025f)-rotation*new Vector3(armShoulder.x*sx,armShoulder.y*sy,0);
-        }
+        public void Dispose(){BrightPlayPaint.Release(maskSprite);}
+        public void Reset(){reaction.Reset();lean=lift=0;actor.transform.localRotation=Quaternion.identity;actor.transform.localPosition=Vector3.zero;}
+        public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Driving(c,i);}
         public void Pose(float clock,float dt,float effort,float gas,float honk,float brake,bool airborne,bool closed)
         {
             float action=reaction.Advance(dt),smooth=1-Mathf.Exp(-dt*13f);
@@ -163,7 +128,7 @@ namespace AhzaKids
             float angle=Mathf.Sin(clock*Mathf.PI)*1.3f+Mathf.Sin(clock*Mathf.PI*4)*.45f*effort-2f*honk+lean-2.5f*action+3.1f*lookAside;
             actor.transform.localRotation=Quaternion.Euler(0,0,angle);
             actor.transform.localPosition=new Vector3(-.008f*gas+.009f*brake-.025f*lookAside,Mathf.Sin(clock*3.1f)*.009f+lift+.025f*action+(idleSmile?.006f*Mathf.Sin(clock*18f):0),0);
-            UpdateGrip();
+
         }
     }
 }

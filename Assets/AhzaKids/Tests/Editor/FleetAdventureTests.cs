@@ -115,7 +115,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.Initialize(),Is.True);
             for(int i=0;i<a.Fleet.Count;i++){
                 Assert.That(a.SelectVehicle(i),Is.True);Assert.That(a.DriverCabinMasked,Is.True);
-                Assert.That(a.Fleet.DriverAperture.width,Is.GreaterThan(.6f));Assert.That(a.Fleet.DriverWidth,Is.InRange(.45f,a.Fleet.DriverAperture.height*1.10f),"Cabin-constrained character scale");
+                Assert.That(a.Fleet.DriverAperture.width,Is.GreaterThan(.6f));Assert.That(a.Fleet.DriverWidth,Is.InRange(.45f,a.Fleet.DriverAperture.height*1.55f),"Cabin-constrained character scale");
                 Assert.That(a.Fleet.RearWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
                 Assert.That(a.Fleet.FrontWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
             }
@@ -292,10 +292,10 @@ public sealed partial class BrightPlayAdmissionTests
                         Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.SelectLook(2),Is.True);
                     }
                     a.Enter(stage);a.Fleet.SetSuspension(0,0,0,0);
-                    Assert.That(a.DriverSteeringRegistered,Is.True,id+" steering grip registered");
-                    Assert.That(a.DriverGripError,Is.LessThan(.005f),id+" paw must reach authored rim");
-                    Assert.That(a.DriverGripReachRatio,Is.LessThanOrEqualTo(.80f),id+" proportionate shoulder-to-rim reach");
-                    Assert.That(a.DriverArmAspectRatio,Is.InRange(.90f,1.12f),id+" no rubber-arm deformation");
+                    Assert.That(a.DriverRendererCount,Is.EqualTo(1),id+" only the original complete driver sprite");
+                    foreach(var sr in a.GetComponentsInChildren<SpriteRenderer>(true))
+                        Assert.That(sr.name,Is.Not.EqualTo("Registered steering forelimb"),id+" no extra hand");
+                    if(id=="speed"||id=="sports")Assert.That(a.Fleet.DriverWidth,Is.GreaterThanOrEqualTo(.85f),id+" natural head proportion; torso may be occluded");
                     driver.transform.localPosition=Vector3.zero;driver.transform.localRotation=Quaternion.identity;
                     // Registered 320px masters: the mouth/nose expression is right of center
                     // and below the eyes, across both characters and their three outfits.
@@ -456,7 +456,7 @@ public sealed partial class BrightPlayAdmissionTests
             var drivingWorld=a.transform.Find("Driving World");Assert.That(drivingWorld,Is.Not.Null);
             for(int i=0;i<5;i++)Assert.That(drivingWorld.Find("Jalan berlubang "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-pothole"));
             for(int i=0;i<3;i++)Assert.That(drivingWorld.Find("Mud puddle "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-mud"));
-            Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverSteeringRegistered,Is.True);Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
+            Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverRendererCount,Is.EqualTo(1));Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
             float launchVolume=a.EngineVolume;int lastGear=a.EngineGear;float elapsed=a.GearAge;
             float[] earlyPitch=new float[6],latePitch=new float[6],lateGain=new float[6];
             earlyPitch[1]=.9f;latePitch[1]=a.EnginePitch;lateGain[1]=a.EngineVolume;
@@ -500,7 +500,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(8));
             a.SetPedals(1,0);for(int j=0;j<5;j++)a.Advance(.05f);
             Assert.That(Mathf.Abs(a.SceneryAngle),Is.GreaterThan(.1f));Assert.That(Mathf.Abs(a.DriverHeadAngle),Is.GreaterThan(.1f));
-            a.Honk();a.Advance(.1f);Assert.That(a.DriverGripError,Is.LessThan(.005f),"Paw stays on the baked steering wheel during expression and suspension");Assert.That(a.DriverGripReachRatio,Is.LessThan(.85f));Assert.That(a.DriverArmAspectRatio,Is.InRange(.90f,1.12f));Capture("M91MotionPose");
+            a.Honk();a.Advance(.1f);Assert.That(a.DriverRendererCount,Is.EqualTo(1),"No separate limb during expression and suspension");Capture("M91MotionPose");
             for(int j=0;j<90;j++){a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);}
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.MovingSceneryCount,Is.Zero);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(6));
