@@ -66,6 +66,73 @@
       1536,
       480
     ],
-    "physics": "Existing FleetCanyonCourse Surface / RampStart / Lip / RampRise unchanged; near-edge interior registration visually estimated; actual Unity review required."
+    "physics": "Measured 16-point near-deck rail, circular tire envelope, projected wheelbase; original launch impulse and road datums retained. Endpoints authored, interior samples measured from rail highlight. Actual Unity raster required.",
+    "railSamplesTopOrigin": [
+      [
+        46,
+        640
+      ],
+      [
+        120,
+        639
+      ],
+      [
+        225,
+        617
+      ],
+      [
+        350,
+        607
+      ],
+      [
+        450,
+        596
+      ],
+      [
+        550,
+        585
+      ],
+      [
+        650,
+        570
+      ],
+      [
+        750,
+        553
+      ],
+      [
+        850,
+        533
+      ],
+      [
+        950,
+        509
+      ],
+      [
+        1050,
+        480
+      ],
+      [
+        1150,
+        447
+      ],
+      [
+        1250,
+        409
+      ],
+      [
+        1350,
+        365
+      ],
+      [
+        1430,
+        325
+      ],
+      [
+        1484,
+        310
+      ]
+    ],
+    "registrationReview": "235:7116"
   }
 }

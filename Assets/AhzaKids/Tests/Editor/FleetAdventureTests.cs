@@ -221,10 +221,21 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.OwnsLook(0,3)&&a.OwnsLook(1,3),Is.True);
             a.SelectVehicle(0);a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
             Assert.That(a.CanyonVisible,Is.True);Capture("Canyon-approach");a.SetPedals(1,0);
-            bool gap=false,lip=false;
+            bool gap=false,lip=false,contact=false;
             for(int i=0;i<2200&&a.RegionDistanceTravelled<FleetCanyonCourse.End+3;i++){
                 a.Advance(.02f);
                 if(!lip&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip-3.5f){Capture("Canyon-lip");lip=true;}
+                if(!a.Airborne){
+                    var view=a.Fleet;float radius=view.WheelRadius*view.transform.lossyScale.y;
+                    foreach(var wheel in new[]{view.FrontWheel,view.RearWheel}){
+                        float x=a.RegionDistanceTravelled+wheel.position.x-view.transform.position.x;
+                        if(x>FleetCanyonCourse.RampStart+.15f&&x<FleetCanyonCourse.Lip-.20f){
+                            float bottom=wheel.position.y-view.transform.position.y-radius;
+                            Assert.That(bottom,Is.EqualTo(FleetCanyonCourse.WheelHeight(x,radius)).Within(.035f),"Rendered tire must follow measured CGI rail");
+                            if(!contact){Capture("Canyon-ramp-contact");contact=true;}
+                        }
+                    }
+                }
                 if(!gap&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip+1.5f){
                     Assert.That(a.CanyonArtworkActive,Is.True);Assert.That(a.CanyonFramingLift,Is.EqualTo(FleetCanyonCourse.MaxFramingLift).Within(.01f));
                     Capture("Canyon-gap");
@@ -280,7 +291,7 @@ public sealed partial class BrightPlayAdmissionTests
                     gap=true;
                 }
             }
-            Assert.That(lip&&gap&&a.CanyonClears>0,Is.True);Capture("Canyon-exit");
+            Assert.That(lip&&gap&&contact&&a.CanyonClears>0,Is.True);Capture("Canyon-exit");
         }finally{
             var camera=a.GetComponentInChildren<Camera>();if(camera&&camera.targetTexture==rt)camera.targetTexture=null;
             RenderTexture.active=previous;rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);Object.DestroyImmediate(a.gameObject);
@@ -292,6 +303,20 @@ public sealed partial class BrightPlayAdmissionTests
         try{
             Assert.That(FleetCanyonCourse.Supported((FleetCanyonCourse.Lip+FleetCanyonCourse.Landing)*.5f),Is.False);
             Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Lip),Is.GreaterThan(.7f));
+            int[] xs={46,120,225,350,450,550,650,750,850,950,1050,1150,1250,1350,1430,1484};
+            int[] ys={640,639,617,607,596,585,570,553,533,509,480,447,409,365,325,310};
+            for(int i=0;i<xs.Length;i++){
+                float x=Mathf.Lerp(FleetCanyonCourse.RampStart,FleetCanyonCourse.Lip,(xs[i]-46f)/1438f);
+                float expected=.82f*(640-ys[i])/330f;
+                Assert.That(FleetCanyonCourse.Surface(x),Is.EqualTo(expected).Within(.002f));
+                Assert.That(FleetCanyonCourse.WheelHeight(x,.45f),Is.GreaterThanOrEqualTo(expected-.002f));
+            }
+            float r=.45f,cornerX=FleetCanyonCourse.Landing-r*.5f;
+            Assert.That(FleetCanyonCourse.LandingCorner(cornerX,r,out float corner),Is.True);
+            Assert.That(FleetCanyonCourse.CanCatchLanding(cornerX,r,corner+.02f,-1),Is.True);
+            Assert.That(FleetCanyonCourse.CanCatchLanding(cornerX,r,-1.1f,-1),Is.False,"No magical recovery below cliff face");
+            Assert.That(FleetCanyonCourse.CanCatchLanding(cornerX,r,corner,1),Is.False,"No false upward contact");
+            Assert.That(FleetCanyonCourse.ProjectedHalfSpan(3,1),Is.EqualTo(Mathf.Sqrt(8)*.5f).Within(.001f));
             Assert.That(a.Initialize(),Is.True);a.SelectVehicle(0);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(3),Is.True);
             a.SetPedals(1,0);
@@ -299,7 +324,17 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.ActiveRegion,Is.EqualTo(3));
             a.SetRunning(false);for(int i=0;i<300&&a.Speed>.01f;i++)a.Advance(.02f);
             int before=a.Coins;a.SetPedals(.08f,0);
-            for(int i=0;i<2200&&a.CanyonRetries==0;i++)a.Advance(.02f);
+            bool fell=false;float fallSeconds=0,lowest=0;
+            void CanyonCapture(string name){
+                var camera=a.GetComponentInChildren<Camera>();
+                var target=new RenderTexture(1600,900,24);var image=new Texture2D(1600,900,TextureFormat.RGBA32,false);
+                var oldTarget=camera.targetTexture;var oldActive=RenderTexture.active;var oldRect=camera.rect;float oldAspect=camera.aspect;
+                try{camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();Directory.CreateDirectory("Qualification/out");File.WriteAllBytes("Qualification/out/V13-"+name+".png",image.EncodeToPNG());}
+                finally{camera.targetTexture=oldTarget;camera.rect=oldRect;camera.aspect=oldAspect;RenderTexture.active=oldActive;target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(image);}
+            }
+            bool fallCapture=false;
+            for(int i=0;i<2200&&a.CanyonRetries==0;i++){a.Advance(.02f);if(a.CanyonFalling){fell=true;fallSeconds+=.02f;lowest=Mathf.Min(lowest,a.BodyTravel);if(!fallCapture&&fallSeconds>.10f){CanyonCapture("Canyon-falling");fallCapture=true;}}}
+            Assert.That(fell,Is.True,"Failed jump must display a falling phase before retry");Assert.That(fallSeconds,Is.GreaterThan(.55f));Assert.That(lowest,Is.LessThan(-3f));
             Assert.That(a.CanyonRetries,Is.EqualTo(1),"Insufficient speed falls, then returns to checkpoint");
             Assert.That(a.RegionDistanceTravelled,Is.EqualTo(FleetCanyonCourse.Checkpoint).Within(.10f));
             Assert.That(a.Speed,Is.LessThan(.05f));Assert.That(a.Coins,Is.GreaterThanOrEqualTo(before));
@@ -309,6 +344,20 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(visible&&airborne,Is.True);Assert.That(a.CanyonClears,Is.EqualTo(1),"Successful jump lands both axles");
             Assert.That(a.CanyonRetries,Is.EqualTo(1));Assert.That(a.Coins,Is.GreaterThanOrEqualTo(retryCoins+FleetCanyonCourse.Reward));
             Assert.That(a.RegionDistanceTravelled,Is.GreaterThan(FleetCanyonCourse.Landing));
+            // A separate moderate-speed attempt deliberately targets the near-edge landing envelope.
+            // Use real pedal input and feedback, never inject solver state.
+            bool climbed=false;
+            foreach(float target in new[]{7.4f,7.7f,8f}){
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
+                int priorClears=a.CanyonClears,priorRetries=a.CanyonRetries;
+                for(int i=0;i<1000&&a.CanyonClears==priorClears&&a.CanyonRetries==priorRetries;i++){
+                    if(a.CanyonClimbing){a.SetPedals(1,0);if(!climbed){CanyonCapture("Canyon-climbing");climbed=true;}}
+                    else if(!a.Airborne)a.SetPedals(a.Speed<target-.10f?.65f:a.Speed<target+.10f?.055f:0,a.Speed>target+.10f?.20f:0);
+                    a.Advance(.02f);
+                }
+                if(climbed){Assert.That(a.CanyonClears,Is.GreaterThan(priorClears),"Front-wheel lip grip must finish the climb");break;}
+            }
+            Assert.That(climbed,Is.True,"At least one measured-speed near-edge attempt must show climbing");
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
     [Test, Timeout(360000)] public void FleetDrivingExpressionsAndApertureRaster()

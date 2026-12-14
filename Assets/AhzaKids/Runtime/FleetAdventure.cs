@@ -217,6 +217,11 @@ namespace AhzaKids
         readonly TextMesh[] mapActivityLabels=new TextMesh[5];
          bool canyonAttempt,canyonForward,canyonRewarded;
         float canyonMessageTime;
+        float canyonFallTime=-1,canyonFallMean,canyonFallVelocity,canyonFallPitch;
+        bool canyonClimbing;
+        public bool CanyonFalling=>canyonFallTime>=0;
+        public bool CanyonClimbing=>canyonClimbing;
+        public int CanyonClimbEvents{get;private set;}
         float nextCanyonFieldSample;int canyonFieldSample;
         public int CanyonRetries{get;private set;}
         public int CanyonClears{get;private set;}
@@ -1085,7 +1090,7 @@ namespace AhzaKids
             pendingControl=null;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();wardrobePreview?.Reset();
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}DisposeWheelFoam();
             washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;shopStopping=false;washWorked=false;
-            shopWasNearby=false;reversing=false;reverseHold=0;allowReverse=false;Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
+            canyonFallTime=-1;canyonClimbing=false;shopWasNearby=false;reversing=false;reverseHold=0;allowReverse=false;Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
             bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld&&!Dressing);wardrobeRoom.enabled=Dressing;map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld&&!Dressing);wardrobePreview.Root.gameObject.SetActive(Dressing);
             rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,-.88f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
@@ -1169,7 +1174,7 @@ namespace AhzaKids
         void ResetRoute(int world)
         {
             routeIndex=Array.IndexOf(RouteOrder,world);regionDistance=routeBlend=0;routeTransition=false;routeTravel=routeHighWater=0;fireExtinguished=false;
-            canyonAttempt=canyonForward=canyonRewarded=false;canyonMessageTime=0;
+            canyonAttempt=canyonForward=canyonRewarded=canyonClimbing=false;canyonFallTime=-1;canyonMessageTime=0;
             BindRegion(strips,scenery,world);incomingScenery.Select(-1);
             foreach(var strip in incomingStrips)strip.a.enabled=strip.b.enabled=false;
         }
@@ -1228,7 +1233,7 @@ namespace AhzaKids
         float WheelTrack(float position,float radius)
         {
             float x=RouteCoordinate(position);
-            if(CanyonAt(x))return FleetCanyonCourse.Surface(x);
+            if(CanyonAt(x))return FleetCanyonCourse.WheelHeight(x,radius);
             return NormalWheelTrack(position,radius);
         }
         void UpdateCanyonVisual(){
@@ -1237,9 +1242,34 @@ namespace AhzaKids
             bool show=ride&&(regionDistance>=FleetCanyonCourse.Checkpoint-7&&regionDistance<FleetCanyonCourse.Landing+6||canyonMessageTime>0);
             canyonHintPlate.enabled=show;canyonHint.gameObject.SetActive(show);
             if(show){
-                string message=canyonMessageTime>0?(canyonRewarded?"Berhasil! +5 koin":"Coba lagi! Tahan GAS"):canyonRewarded?"Jalan lagi!":"Tahan GAS untuk melompat";
+                string message=CanyonFalling?"Ups! Coba lagi":CanyonClimbing?"Tahan GAS untuk naik":canyonMessageTime>0?(canyonRewarded?"Berhasil! +5 koin":"Coba lagi! Tahan GAS"):canyonRewarded?"Jalan lagi!":"Tahan GAS untuk melompat";
                 if(canyonHint.text!=message)SetShopText(canyonHint,message,3.65f,.29f);
             }
+        }
+        // Falling is a bounded continuation of the actual axle pose, not an instant teleport.
+        void BeginCanyonFall(float span)
+        {
+            canyonClimbing=false;canyonFallTime=0;
+            canyonFallMean=(rearTravel+frontTravel)*.5f;
+            canyonFallPitch=Mathf.Asin(Mathf.Clamp((frontTravel-rearTravel)/span,-.95f,.95f))*Mathf.Rad2Deg;
+            canyonFallVelocity=Mathf.Min(-.8f,(rearVerticalSpeed+frontVerticalSpeed)*.5f);
+            rearAirborne=frontAirborne=true;speed=0;driver.React();
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_FALL",this);
+        }
+        void AdvanceCanyonFall(float dt)
+        {
+            canyonFallTime+=dt;canyonFallMean+=canyonFallVelocity*dt-.5f*Gravity*dt*dt;canyonFallVelocity-=Gravity*dt;
+            float span=(fleet.FrontAxleX-fleet.RearAxleX)*RideScale;
+            float fallPitch=Mathf.Lerp(canyonFallPitch,-52f,Mathf.SmoothStep(0,1,Mathf.Clamp01(canyonFallTime/.48f)));
+            float delta=span*Mathf.Sin(fallPitch*Mathf.Deg2Rad);
+            rearTravel=canyonFallMean-delta*.5f;frontTravel=canyonFallMean+delta*.5f;
+            rearVerticalSpeed=frontVerticalSpeed=canyonFallVelocity;
+            rearSpring.Advance(canyonFallVelocity,0,dt,RideScale);frontSpring.Advance(canyonFallVelocity,0,dt,RideScale);
+            bodyTravel=canyonFallMean+(rearSpring.Offset+frontSpring.Offset)*.5f;pitch=fallPitch;
+            fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,rearSpring.Offset/RideScale,frontSpring.Offset/RideScale,-6f/RideScale,-6f/RideScale);
+            motor.volume=Mathf.MoveTowards(motor.volume,.06f,dt*4f);skid.volume=Mathf.MoveTowards(skid.volume,0,dt*6f);
+            UpdateWorld();
+            if(canyonFallTime>=.78f)RetryCanyon();
         }
         void RetryCanyon(){
             int beforeCoins=coins;
@@ -1273,14 +1303,18 @@ namespace AhzaKids
         // Braking changes horizontal velocity but cannot pause the vertical trajectory.
         float AdvanceAxle(float position,float radius,float dt,bool launch,float takeoffSpeed,ref float height,ref float verticalSpeed,ref bool airborne)
         {
-            float ground=WheelTrack(position,radius);
-            bool canyon=CanyonAt(RouteCoordinate(position)),supported=TrackSupported(position);
-            if(launch&&!airborne){airborne=true;if(supported)height=Mathf.Max(height,ground);verticalSpeed=takeoffSpeed*(canyon?FleetCanyonCourse.LaunchSlope:.32f);}
+            float ground=WheelTrack(position,radius),route=RouteCoordinate(position);
+            bool canyon=CanyonAt(route),supported=TrackSupported(position);
+            if(launch&&!airborne){airborne=true;if(canyon)height=Mathf.Max(height,FleetCanyonCourse.RampRise);else if(supported)height=Mathf.Max(height,ground);verticalSpeed=takeoffSpeed*(canyon?FleetCanyonCourse.LaunchSlope:.32f);}
+            // Retain a previously acquired upper-corner contact while rolling forward.
+            if(canyon&&!airborne&&FleetCanyonCourse.LandingCorner(route,radius,out float corner)&&height>=-radius*.65f){ground=corner;supported=true;}
             if(!supported&&!airborne){airborne=true;verticalSpeed=0;}
             if(!airborne){height=ground;verticalSpeed=0;return ground;}
             float previousHeight=height;
             height+=verticalSpeed*dt-.5f*Gravity*dt*dt;
             verticalSpeed-=Gravity*dt;
+            // Sweep the circular tire into the rounded upper corner; never attach below the face.
+            if(canyon&&!supported&&FleetCanyonCourse.LandingCorner(route,radius,out float edge)&&height<=edge&&FleetCanyonCourse.CanCatchLanding(route,radius,previousHeight,verticalSpeed)){height=edge;verticalSpeed=0;airborne=false;return edge;}
             // A cliff face cannot magically lift a wheel that is already below the landing road.
             if(supported&&height<=ground&&verticalSpeed<=0&&(!canyon||previousHeight>=ground-.13f)){height=ground;verticalSpeed=0;airborne=false;}
             else if(supported&&!canyon)height=Mathf.Max(height,ground);
@@ -1423,6 +1457,7 @@ namespace AhzaKids
             scenery.Advance(motionClock,dt);incomingScenery.Advance(motionClock,dt);
             hornCooldown=Mathf.Max(0,hornCooldown-dt);
             rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);
+            if(CanyonFalling){AdvanceCanyonFall(dt);return;}
             float priorSpeed=speed,priorSigned=SignedSpeed;
             float traction=rearAirborne&&frontAirborne?0f:1f;
             if(reversing){
@@ -1437,6 +1472,8 @@ namespace AhzaKids
                 reverseHold=reverseIntent?reverseHold+dt:0;
                 if(reverseHold>=ReverseDelay){reversing=true;reverseHold=0;speed=Mathf.Min(MaxReverseSpeed,6f*brakeInput*dt);if(Application.isPlaying)Debug.Log("AHZA_FIELD_REVERSE",this);}
             }
+            // A hanging rear axle puts real load on the front tire; slow the climb, not the controls.
+            if(canyonClimbing&&rearTravel<-.025f&&!reversing)speed=Mathf.MoveTowards(speed,Mathf.Min(speed,2.8f),dt*15f);
             float step=(priorSigned+SignedSpeed)*.5f*dt,old=phase;distance+=Mathf.Abs(step);phase+=step;
             if(phase>=Period){phase-=Period;laps++;}else if(phase<0){phase+=Period;laps=Mathf.Max(0,laps-1);}
             AdvanceRoute(step);ApplyLighting();
@@ -1461,9 +1498,14 @@ namespace AhzaKids
             
             canyonMessageTime=Mathf.Max(0,canyonMessageTime-dt);
             float frontOffset=fleet.FrontAxleX*RideScale,rearOffset=fleet.RearAxleX*RideScale;
+            // The renderer preserves a rigid wheelbase and contracts its horizontal projection when pitched.
+            // Use that same projection for support/crossing throughout the canyon, not the flat rest sockets.
+            float canyonSpan=frontOffset-rearOffset,canyonMid=(frontOffset+rearOffset)*.5f;
+            bool canyonZone=ActiveRegion==3&&regionDistance>=FleetCanyonCourse.Start-canyonSpan&&regionDistance<=FleetCanyonCourse.End+canyonSpan;
+            if(canyonZone){float half=FleetCanyonCourse.ProjectedHalfSpan(canyonSpan,frontTravel-rearTravel);rearOffset=canyonMid-half;frontOffset=canyonMid+half;}
             float frontRoute=regionDistance+frontOffset,rearRoute=regionDistance+rearOffset;
-            bool frontCanyon=ActiveRegion==3&&step>0&&frontRoute-step<=FleetCanyonCourse.Lip&&frontRoute>FleetCanyonCourse.Lip;
-            bool rearCanyon=ActiveRegion==3&&step>0&&rearRoute-step<=FleetCanyonCourse.Lip&&rearRoute>FleetCanyonCourse.Lip;
+            bool frontCanyon=canyonZone&&step>0&&!frontAirborne&&frontRoute>FleetCanyonCourse.Lip&&frontRoute<FleetCanyonCourse.Landing&&frontRoute-step<=FleetCanyonCourse.Lip+.08f;
+            bool rearCanyon=canyonZone&&step>0&&!rearAirborne&&rearRoute>FleetCanyonCourse.Lip&&rearRoute<FleetCanyonCourse.Landing&&rearRoute-step<=FleetCanyonCourse.Lip+.08f;
             bool frontLaunch=frontCanyon&&priorSpeed>0||!CanyonAt(frontRoute)&&step>0&&priorSpeed>2f&&Crosses(old+frontOffset,step,RampAt+RampWidth*.5f);
             bool rearLaunch=rearCanyon&&priorSpeed>0||!CanyonAt(rearRoute)&&step>0&&priorSpeed>2f&&Crosses(old+rearOffset,step,RampAt+RampWidth*.5f);
             if(frontCanyon){canyonAttempt=canyonForward=true;if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_LAUNCH",this);}
@@ -1477,14 +1519,40 @@ namespace AhzaKids
             float rearGround=AdvanceAxle(phase+rearOffset,radius,dt,rearLaunch,priorSpeed,ref rearTravel,ref rearVerticalSpeed,ref rearAirborne);
             float frontGround=AdvanceAxle(phase+frontOffset,radius,dt,frontLaunch,priorSpeed,ref frontTravel,ref frontVerticalSpeed,ref frontAirborne);
             if(ActiveRegion==3&&canyonAttempt){
-                if(frontTravel<FleetCanyonCourse.DropThreshold||rearTravel<FleetCanyonCourse.DropThreshold){RetryCanyon();return;}
+                // Front tire has reached the right bank; remaining rear droop is bounded by rigid wheelbase.
+                // Traction on the upper bank pulls the rear tire around the same corner instead of snapping the car flat.
+                bool climbing=!frontAirborne&&rearAirborne&&frontRoute>=FleetCanyonCourse.Landing-radius*.85f&&(canyonClimbing||rearRoute<FleetCanyonCourse.Landing+radius);
+                if(climbing&&!canyonClimbing){CanyonClimbEvents++;if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_CLIMB",this);}
+                canyonClimbing=climbing;
+                if(climbing){
+                    rearTravel=Mathf.Max(rearTravel,frontTravel-canyonSpan*.85f);
+                    if((gasInput>.05f||speed>.35f)&&rearRoute>=FleetCanyonCourse.Landing-canyonSpan*.65f){
+                        float target=rearRoute>=FleetCanyonCourse.Landing?0:-radius*.45f;
+                        float previousRear=rearTravel;
+                        rearTravel=Mathf.MoveTowards(rearTravel,Mathf.Max(rearTravel,target),dt*Mathf.Max(1.5f,speed*.7f));
+                        rearVerticalSpeed=Mathf.Max(0,(rearTravel-previousRear)/dt);
+                        if(rearRoute>=FleetCanyonCourse.Landing&&rearTravel>=-.025f){rearTravel=rearGround=0;rearVerticalSpeed=0;rearAirborne=false;}
+                    }
+                }
+                if(!climbing&&(frontTravel<FleetCanyonCourse.DropThreshold||rearTravel<FleetCanyonCourse.DropThreshold)){BeginCanyonFall(canyonSpan);AdvanceCanyonFall(dt);return;}
                 if(canyonForward&&!rearAirborne&&!frontAirborne&&rearRoute>=FleetCanyonCourse.Landing&&frontRoute>=FleetCanyonCourse.Landing){
-                    canyonAttempt=canyonForward=false;CanyonClears++;
+                    canyonAttempt=canyonForward=canyonClimbing=false;CanyonClears++;
                     if(!canyonRewarded){int beforeCoins=coins;canyonRewarded=true;coins=Mathf.Min(999,coins+FleetCanyonCourse.Reward);MarkCustomizationChanged();canyonMessageTime=2.4f;
                         driver.React();feedback.Emit(fleet.Body.bounds.center,new Color32(255,222,79,255),3,false);feedback.PlayClick();
                         if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_CLEAR "+coins+" "+(coins-beforeCoins)+" "+Mathf.RoundToInt(regionDistance*1000),this);
                     }
                 }else if(!rearAirborne&&!frontAirborne&&frontRoute<FleetCanyonCourse.Lip&&step<0){canyonAttempt=canyonForward=false;}
+            }
+            // Fixed-count geometry reconciliation after axle integration. Correct both supported tires
+            // against their rendered positions; airborne trajectories remain independent.
+            if(canyonZone){
+                for(int i=0;i<5;i++){
+                    float half=FleetCanyonCourse.ProjectedHalfSpan(canyonSpan,frontTravel-rearTravel);
+                    rearOffset=canyonMid-half;frontOffset=canyonMid+half;
+                    rearRoute=regionDistance+rearOffset;frontRoute=regionDistance+frontOffset;
+                    if(!rearAirborne&&CanyonAt(rearRoute)){if(FleetCanyonCourse.Supported(rearRoute))rearTravel=rearGround=FleetCanyonCourse.WheelHeight(rearRoute,radius);else if(FleetCanyonCourse.LandingCorner(rearRoute,radius,out float edge))rearTravel=rearGround=edge;}
+                    if(!frontAirborne&&CanyonAt(frontRoute)){if(FleetCanyonCourse.Supported(frontRoute))frontTravel=frontGround=FleetCanyonCourse.WheelHeight(frontRoute,radius);else if(FleetCanyonCourse.LandingCorner(frontRoute,radius,out float edge))frontTravel=frontGround=edge;}
+                }
             }
             float landingSpeed=Mathf.Max(wasRearAirborne&&!rearAirborne?Mathf.Max(0,-rearFall+Gravity*dt):0,wasFrontAirborne&&!frontAirborne?Mathf.Max(0,-frontFall+Gravity*dt):0);
             // Touchdown is an audio event, not a second source of mechanical impulse.
@@ -1496,7 +1564,7 @@ namespace AhzaKids
             float transfer=Mathf.Clamp((SignedSpeed-priorSigned)/dt*.0025f,-.04f,.04f);
             rearSpring.Advance(rearWheelVelocity,-transfer,dt,RideScale);
             frontSpring.Advance(frontWheelVelocity,transfer,dt,RideScale);
-            float mean=(rearTravel+frontTravel)*.5f,span=frontOffset-rearOffset;
+            float mean=(rearTravel+frontTravel)*.5f,span=canyonZone?canyonSpan:frontOffset-rearOffset;
             bodyTravel=mean+(rearSpring.Offset+frontSpring.Offset)*.5f;
             pitch=FleetVehicleView.AxleBodyPitch(span,frontTravel-rearTravel,frontSpring.Offset-rearSpring.Offset);
             // Keep the established chassis clearance on ramp crests. Apply a bounded
@@ -1506,7 +1574,9 @@ namespace AhzaKids
             for(int i=0;i<=8;i++){
                 float offset=Mathf.Lerp(rearOffset,frontOffset,i/8f);
                 float x=Relative(phase+offset,RampAt);
-                if(!CanyonAt(regionDistance+offset)&&x>=-RampWidth*.5f&&x<=RampWidth*.5f)support=Mathf.Max(support,RampSurface(x)-clearance-(offset-midOffset)*slope);
+                float route=regionDistance+offset;
+                if(CanyonAt(route)&&FleetCanyonCourse.Supported(route))support=Mathf.Max(support,FleetCanyonCourse.Surface(route)-clearance-(offset-midOffset)*slope);
+                else if(!CanyonAt(route)&&x>=-RampWidth*.5f&&x<=RampWidth*.5f)support=Mathf.Max(support,RampSurface(x)-clearance-(offset-midOffset)*slope);
             }
             float lift=Mathf.Min(support-bodyTravel,FleetVehicleView.SuspensionTravel*RideScale-Mathf.Max(rearSpring.Offset,frontSpring.Offset));
             if(lift>0){rearSpring.Support(lift,RideScale);frontSpring.Support(lift,RideScale);bodyTravel+=lift;}
