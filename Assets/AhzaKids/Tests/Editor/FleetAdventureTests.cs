@@ -183,8 +183,12 @@ public sealed partial class BrightPlayAdmissionTests
     [Test] public void RegionalStopsAndContinuousCanyon()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
         try{
             Assert.That(a.Initialize(),Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/V13-"+n+".png",tex.EncodeToPNG());}
             Assert.That(a.TexturedTerrainActive,Is.True);
             Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Landing),Is.Zero);
             Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.End),Is.Zero);
@@ -195,15 +199,33 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(FleetAdventure.DestinationCount(region,1),Is.EqualTo(1));
                 Assert.That(FleetAdventure.DestinationCount(region,2),Is.EqualTo(region<=1?1:0));
                 Assert.That(FleetAdventure.DestinationCount(region,3),Is.EqualTo(region<=1?1:0));
-                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(region),Is.True);
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(region),Is.True);Capture("Biome-"+region);
                 a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(1),Is.True);
                 Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Shop));Assert.That(a.ActiveRegion,Is.EqualTo(region));
-                if(region==4)Assert.That(a.RegionalBoutiqueName,Is.EqualTo("Baju musim dingin"));
-                a.Next();Assert.That(a.ActiveRegion,Is.EqualTo(region));Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
+                if(region==0){Assert.That(a.VisibleLookCount,Is.EqualTo(3));Assert.That(a.SelectLook(3),Is.False);}
+                if(region==4){
+                    Assert.That(a.RegionalBoutiqueName,Is.EqualTo("Baju musim dingin"));Assert.That(a.VisibleLookCount,Is.EqualTo(4));
+                    for(int c=0;c<2;c++){
+                        Assert.That(a.ChooseCharacter(c),Is.True);int balance=a.Coins;
+                        Assert.That(a.SelectLook(3),Is.True);Assert.That(a.Coins,Is.EqualTo(balance-6));Assert.That(a.OwnsLook(c,3),Is.True);
+                        Assert.That(a.DriverOutfitMatches,Is.True);Capture("Winter-shop-"+c);
+                    }
+                }
+                a.Next();Assert.That(a.ActiveRegion,Is.EqualTo(region));Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));if(region==4){Assert.That(a.DriverOutfitMatches,Is.True);Capture("Winter-ride");}
                 a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(0),Is.True);
                 Assert.That(a.ActiveRegion,Is.EqualTo(region));Assert.That(a.ServiceInteriorId,Is.EqualTo("wash"));
             }
-        }finally{Object.DestroyImmediate(a.gameObject);}
+            string snapshot=a.CaptureCustomization();a.Enter(FleetAdventure.Stage.Select);Assert.That(a.RestoreCustomization(snapshot),Is.True);
+            Assert.That(a.OwnsLook(0,3)&&a.OwnsLook(1,3),Is.True);
+            a.SelectVehicle(0);a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
+            Assert.That(a.CanyonVisible,Is.True);Capture("Canyon-approach");a.SetPedals(1,0);
+            bool gap=false;
+            for(int i=0;i<2200&&a.RegionDistanceTravelled<FleetCanyonCourse.End+3;i++){
+                a.Advance(.02f);
+                if(!gap&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip){Capture("Canyon-gap");gap=true;}
+            }
+            Assert.That(gap&&a.CanyonClears>0,Is.True);Capture("Canyon-exit");
+        }finally{RenderTexture.active=previous;rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);Object.DestroyImmediate(a.gameObject);}
     }
     [Test] public void CanyonJumpCheckpointAndReward()
     {

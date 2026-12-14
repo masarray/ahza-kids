@@ -73,7 +73,7 @@ namespace AhzaKids
         public string CaptureCustomization()
         {
             if(!ready)return "";
-            var data=new SavedGarage{schema=1,shopVersion=1,coins=coins,kittenOwned=ownedLooks[0],musangOwned=ownedLooks[1],coinProgress=coinProgress,vehicles=new SavedVehicle[states.Length]};
+            var data=new SavedGarage{schema=1,shopVersion=2,coins=coins,kittenOwned=ownedLooks[0],musangOwned=ownedLooks[1],coinProgress=coinProgress,vehicles=new SavedVehicle[states.Length]};
             for(int i=0;i<states.Length;i++){
                 var st=states[i];var v=new SavedVehicle{id=fleet.VehicleIdAt(i),paint=st.paint,wheel=st.wheel,sticker=st.sticker,upgrade=st.upgrade,character=st.character,look=st.look,outfit=(int[])st.outfit.Clone(),stickers=new SavedSticker[st.stickers.Count]};
                 for(int k=0;k<v.stickers.Length;k++){var t=st.stickers[k];v.stickers[k]=new SavedSticker{art=t.art,x=t.position.x,y=t.position.y};}
@@ -90,24 +90,25 @@ namespace AhzaKids
             SavedGarage data;
             try{data=JsonUtility.FromJson<SavedGarage>(json);}catch(ArgumentException){return false;}
             if(data==null||data.schema!=1||data.vehicles==null||data.vehicles.Length>states.Length)return false;
-            if(data.shopVersion!=0&&data.shopVersion!=1)return false;
-            if(data.shopVersion==1&&(data.coins<0||data.coins>999||!Finite(data.coinProgress)||data.coinProgress<0||data.coinProgress>=CoinInterval||data.kittenOwned<1||data.kittenOwned>7||(data.kittenOwned&1)==0||data.musangOwned<1||data.musangOwned>7||(data.musangOwned&1)==0))return false;
+            if(data.shopVersion<0||data.shopVersion>2)return false;
+            int ownedLimit=data.shopVersion==1?7:(1<<FleetLookArt.Count)-1;
+            if(data.shopVersion>0&&(data.coins<0||data.coins>999||!Finite(data.coinProgress)||data.coinProgress<0||data.coinProgress>=CoinInterval||data.kittenOwned<1||data.kittenOwned>ownedLimit||(data.kittenOwned&1)==0||data.musangOwned<1||data.musangOwned>ownedLimit||(data.musangOwned&1)==0))return false;
             var indices=new int[data.vehicles.Length];var seen=new bool[states.Length];
             for(int i=0;i<data.vehicles.Length;i++){
                 var v=data.vehicles[i];if(v==null||string.IsNullOrEmpty(v.id))return false;
                 int index=-1;for(int k=0;k<states.Length;k++)if(fleet.VehicleIdAt(k)==v.id){index=k;break;}
                 if(index<0||seen[index]||v.paint< -1||v.paint>=Palette.Length||v.wheel<0||v.wheel>=WheelOptionCount||v.sticker<0||v.sticker>StickerOptionCount||v.upgrade<0||v.upgrade>2||v.character<0||v.character>1||v.outfit==null||(v.outfit.Length!=6&&v.outfit.Length!=WardrobeSlotCount)||v.stickers==null||v.stickers.Length>StickerCapacity)return false;
-                if(v.look<0||v.look>=FleetLookArt.Count||data.shopVersion==1&&(((v.character==0?data.kittenOwned:data.musangOwned)&(1<<v.look))==0))return false;
+                if(v.look<0||v.look>=FleetLookArt.Count||data.shopVersion>0&&(((v.character==0?data.kittenOwned:data.musangOwned)&(1<<v.look))==0))return false;
                 foreach(int n in v.outfit)if(n<0||n>FleetWardrobeArt.Variants)return false;
                 foreach(var t in v.stickers)if(t==null||t.art<1||t.art>StickerOptionCount||!Finite(t.x)||!Finite(t.y)||Mathf.Abs(t.x)>5.5f||Mathf.Abs(t.y)>3f)return false;
                 indices[i]=index;seen[index]=true;
             }
-            if(data.shopVersion==1){coins=data.coins;ownedLooks[0]=data.kittenOwned;ownedLooks[1]=data.musangOwned;coinProgress=data.coinProgress;}
+            if(data.shopVersion>0){coins=data.coins;ownedLooks[0]=data.kittenOwned;ownedLooks[1]=data.musangOwned;coinProgress=data.coinProgress;}
             else{coins=12;ownedLooks[0]=ownedLooks[1]=1;coinProgress=0;}
             for(int i=0;i<data.vehicles.Length;i++){
                 var v=data.vehicles[i];var st=states[indices[i]];
                 st.paint=v.paint;st.wheel=v.wheel;st.sticker=v.sticker==1?0:v.sticker;
-                st.character=v.character;st.look=data.shopVersion==1?v.look:0;
+                st.character=v.character;st.look=data.shopVersion>0?v.look:0;
                 st.upgrade=0; // legacy rocket and spoiler are retired; preserve snapshot schema
                 Array.Clear(st.outfit,0,st.outfit.Length);Array.Copy(v.outfit,st.outfit,v.outfit.Length);st.stickers.Clear();
                 foreach(var t in v.stickers)if(t.art!=1)st.stickers.Add(new Sticker{art=t.art,position=new Vector3(t.x,t.y,0)});
@@ -251,8 +252,10 @@ namespace AhzaKids
         public string NearbyPlaceId=>NearbyPlace>=0?PlaceId[NearbyPlace]:"";
         public string ActiveVisitId=>activeVisit>=0?PlaceId[activeVisit]:"";
         public bool RequestNearbyPlaceStop()=>RequestPlaceStop(NearbyPlace);
-        static readonly int[] LookPrices={0,4,6};
-        static readonly string[,] LookNames={{"Santai","Bunga","Stylish"},{"Santai","Petualang","Sporty"}};
+        static readonly int[] LookPrices={0,4,6,6};
+        static readonly string[,] LookNames={{"Santai","Bunga","Stylish","Musim dingin"},{"Santai","Petualang","Sporty","Musim dingin"}};
+        public bool WinterStock=>ActiveRegion==3||ActiveRegion==4||ActiveRegion==5;
+        public int VisibleLookCount=>Dressing?(WinterStock&&Mode==Stage.Shop||OwnsLook(CharacterChoice,FleetLookArt.Winter)?4:3):0;
         public int Coins=>coins;
         public int LookChoice=>ready?states[fleet.SelectedIndex].look:0;
         public bool OwnsLook(int character,int look)=>character>=0&&character<2&&look>=0&&look<FleetLookArt.Count&&(ownedLooks[character]&(1<<look))!=0;
@@ -640,7 +643,7 @@ namespace AhzaKids
             shopTitle=ShopText(transform,"Boutique heading",new Vector3(0,3.56f,0),"Toko baju",3.6f,.50f,321);
             coinText=ShopText(transform,"Coin balance",new Vector3(3.10f,2.20f,0),"12 koin",3.5f,.43f,321);
             for(int i=0;i<FleetLookArt.Count;i++){
-                int choice=i;float x=.80f+i*2.65f;
+                int choice=i;float x=.80f+Mathf.Min(i,2)*2.65f;
                 lookCards[i]=Button("Complete outfit "+i,lookArt.Standing(0,i),x,.45f,2.6f,dress,()=>SelectLook(choice));
                 lookStatus[i]=Layer(transform,"Outfit action plate "+i,garagePanel,309,new Vector3(x,-1.32f,0),2.48f);
                 lookStatus[i].transform.localScale=new Vector3(2.48f/garagePanel.bounds.size.x,.86f/garagePanel.bounds.size.y,1);
@@ -917,7 +920,7 @@ namespace AhzaKids
             if(!ready||!Dressing||choice<0||choice>=FleetLookArt.Count)return false;
             var st=states[fleet.SelectedIndex];
             if(!OwnsLook(st.character,choice)){
-                if(Mode!=Stage.Shop||coins<LookPrices[choice])return false;
+                if(Mode!=Stage.Shop||coins<LookPrices[choice]||choice==FleetLookArt.Winter&&!WinterStock)return false;
                 coins-=LookPrices[choice];ownedLooks[st.character]|=1<<choice;
             }
             st.look=choice;MarkCustomizationChanged();RefreshWardrobe();wardrobePreview.React();soundscape?.Play(FleetAudio.Effect.Dress);
@@ -929,14 +932,27 @@ namespace AhzaKids
             if(lookCatalogPanel)lookCatalogPanel.enabled=show;
             if(shopTitle){shopTitle.gameObject.SetActive(Mode==Stage.Shop);SetShopText(shopTitle,RegionalBoutiqueName,5.5f,.5f);}
             if(coinText){coinText.gameObject.SetActive(show);SetShopText(coinText,coins+" koin",3.5f,.43f);}
+            int visible=VisibleLookCount;bool four=visible==4;
+            float cardWidth=four?1.82f:2.6f,plateWidth=four?1.76f:2.48f;
             for(int i=0;i<lookCards.Length;i++){
-                var sr=lookCards[i];if(!sr)continue;sr.sprite=lookArt.Standing(CharacterChoice,i);
+                var sr=lookCards[i];if(!sr)continue;
+                bool shown=show&&i<visible;
+                sr.enabled=shown;
+                var plate=lookStatus[i];plate.enabled=shown;
+                var label=lookLabels[i];label.gameObject.SetActive(shown);
+                if(!shown)continue;
+                float x=four?.62f+i*1.89f:.80f+i*2.65f;
+                sr.sprite=lookArt.Standing(CharacterChoice,i);Fit(sr,cardWidth);
+                sr.transform.localPosition=new Vector3(x,.45f,0);
+                foreach(var control in controls)if(control.sprite==sr){control.rest=sr.transform.localPosition;break;}
+                plate.transform.localPosition=new Vector3(x,-1.32f,0);
+                plate.transform.localScale=new Vector3(plateWidth/garagePanel.bounds.size.x,.86f/garagePanel.bounds.size.y,1);
+                label.transform.localPosition=plate.transform.localPosition;
                 bool owned=OwnsLook(CharacterChoice,i);
                 sr.color=new Color(1,1,1,owned||Mode==Stage.Shop?1:.45f);
-                var plate=lookStatus[i];plate.enabled=show;plate.color=i==LookChoice?new Color(1.0f,.94f,.55f):owned||Mode==Stage.Shop&&coins>=LookPrices[i]?new Color(.86f,1f,1f):new Color(.68f,.75f,.79f);
-                var label=lookLabels[i];label.gameObject.SetActive(show);
+                plate.color=i==LookChoice?new Color(1.0f,.94f,.55f):owned||Mode==Stage.Shop&&coins>=LookPrices[i]?new Color(.86f,1f,1f):new Color(.68f,.75f,.79f);
                 string status=i==LookChoice?"Dipakai":owned?"Pakai":Mode==Stage.Shop?(coins>=LookPrices[i]?"Beli "+LookPrices[i]+" koin":"Butuh "+LookPrices[i]+" koin"):"Di toko";
-                SetShopText(label,LookNames[CharacterChoice,i]+"\n"+status,2.48f,.64f);
+                SetShopText(label,LookNames[CharacterChoice,i]+"\n"+status,plateWidth,.64f);
                 label.color=i==LookChoice?new Color(1,.88f,.35f):new Color(1,.98f,.86f);
             }
             UpdateShopStop();

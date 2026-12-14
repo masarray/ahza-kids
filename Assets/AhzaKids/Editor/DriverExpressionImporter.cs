@@ -8,9 +8,12 @@ namespace AhzaKids.Editor
     // Exact master PNGs stay untouched. Imported GPU textures need no runtime pixel processing.
     public sealed class DriverExpressionImporter : AssetPostprocessor
     {
-        const int N=320,W=1280,H=960;
-        bool Target=>assetPath.EndsWith("/LookV9/driver-kitten-v11.png",StringComparison.Ordinal)||assetPath.EndsWith("/LookV9/driver-musang-v11.png",StringComparison.Ordinal);
-        public override uint GetVersion()=>2;
+        const int N=320,W=1280;
+        bool Winter=>assetPath.EndsWith("/TerrainV13/winter-kitten-driver.png",StringComparison.Ordinal)||assetPath.EndsWith("/TerrainV13/winter-musang-driver.png",StringComparison.Ordinal);
+        int Rows=>Winter?1:3;
+        int H=>N*Rows;
+        bool Target=>Winter||assetPath.EndsWith("/LookV9/driver-kitten-v11.png",StringComparison.Ordinal)||assetPath.EndsWith("/LookV9/driver-musang-v11.png",StringComparison.Ordinal);
+        public override uint GetVersion()=>3;
         void OnPreprocessTexture()
         {
             if(!Target)return;
@@ -38,9 +41,9 @@ namespace AhzaKids.Editor
         }
         static int Difference(Color32 a,Color32 b)=>Math.Max(Math.Abs(a.r-b.r),Math.Max(Math.Abs(a.g-b.g),Math.Abs(a.b-b.b)));
         static Color32 Pixel(Color32[] src,Cell c,int x,int y)=>src[(c.y+y)*W+c.x+x];
-        static Cell Extract(Color32[] src,int col,int row)
+        static Cell Extract(Color32[] src,int col,int row,int rows)
         {
-            var c=new Cell{x=col*N,y=(2-row)*N};
+            var c=new Cell{x=col*N,y=(rows-1-row)*N};
             c.bg=Pixel(src,c,2,N-3);c.transparent=c.bg.a<12;
             var seen=new bool[N*N];var q=new int[N*N];int first=0,last=0;
             void Push(int x,int y)
@@ -69,11 +72,11 @@ namespace AhzaKids.Editor
         void OnPostprocessTexture(Texture2D texture)
         {
             if(!Target)return;
-            if(texture.width!=W||texture.height!=H)throw new InvalidOperationException("Expected exact 1280x960 expression master: "+assetPath);
+            if(texture.width!=W||texture.height!=H)throw new InvalidOperationException("Unexpected expression master dimensions: "+assetPath);
             var src=texture.GetPixels32();var dst=new Color32[src.Length];
-            for(int row=0;row<3;row++){
+            for(int row=0;row<Rows;row++){
                 var cells=new Cell[4];int height=0;
-                for(int col=0;col<4;col++){cells[col]=Extract(src,col,row);height=Math.Max(height,cells[col].maxY-cells[col].minY+1);}
+                for(int col=0;col<4;col++){cells[col]=Extract(src,col,row,Rows);height=Math.Max(height,cells[col].maxY-cells[col].minY+1);}
                 float scale=255f/height;
                 for(int col=0;col<4;col++){
                     var c=cells[col];
@@ -97,7 +100,7 @@ namespace AhzaKids.Editor
                 throw new InvalidOperationException("Driver matte requires real RGBA32 storage: "+texture.format);
             texture.SetPixels32(dst);texture.Apply(false,false);
             var admitted=texture.GetPixels32();
-            for(int row=0;row<3;row++)for(int col=0;col<4;col++){
+            for(int row=0;row<Rows;row++)for(int col=0;col<4;col++){
                 int x=col*N,y=row*N;
                 if(admitted[y*W+x].a!=0||admitted[(y+N-1)*W+x+N-1].a!=0)
                     throw new InvalidOperationException("Imported driver matte lost transparent cell corners: "+col+"/"+row);

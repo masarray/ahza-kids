@@ -87,6 +87,15 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      - name: Upload V13 terrain and regional boutique visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v13-terrain-visual-evidence
+          path: Qualification/out/V13-*.png
+          if-no-files-found: warn
+          retention-days: 14
+
   android:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1' || github.ref == 'refs/heads/bright-play-audio' || github.ref == 'refs/heads/art/premium-raster-v1' || github.ref == 'refs/heads/v12-immersive-adventure'
     needs: native
@@ -120,8 +129,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.16.1
-          androidVersionCode: 42
+          version: 0.16.2
+          androidVersionCode: 43
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |
