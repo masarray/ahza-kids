@@ -67,6 +67,9 @@ for v,f in zip(c["vehicles"],fit["vehicles"]):
     # Driver width belongs to the visible cabin, not a forced enlargement over V5.
     assert 45<=f["driverWidth"]<=1.10*(w["w"]-w["y"]),f
     assert w["x"]<p["x"]<w["z"] and w["y"]<p["y"]<w["w"],f
+    grip=f["steering"]
+    assert p["x"]<grip["x"]<w["z"] and w["y"]<grip["y"]<w["w"],f
+    assert p["y"]<f["sill"]<=w["w"] and abs(p["y"]+.40*f["driverWidth"]-f["sill"])<=2,f
     assert w["z"]-w["x"]>=60 and w["w"]-w["y"]>=35,f
     ay=c["groundY"]+v["bodyLift"]-v["wheelRadius"]
     exterior=ImageChops.lighter(ImageChops.lighter(imgs[v["id"],"body"].getchannel("A"),imgs[v["id"],"trim"].getchannel("A")),imgs[v["id"],"glass"].getchannel("A"))

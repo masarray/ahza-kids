@@ -10,13 +10,26 @@ namespace AhzaKids.Editor
     {
         const int N=320,W=1280,H=960;
         bool Target=>assetPath.EndsWith("/LookV9/driver-kitten-v11.png",StringComparison.Ordinal)||assetPath.EndsWith("/LookV9/driver-musang-v11.png",StringComparison.Ordinal);
-        public override uint GetVersion()=>1;
+        public override uint GetVersion()=>2;
         void OnPreprocessTexture()
         {
             if(!Target)return;
             var i=(TextureImporter)assetImporter;
             i.isReadable=true;i.alphaSource=TextureImporterAlphaSource.FromInput;i.alphaIsTransparency=true;
             i.mipmapEnabled=false;i.npotScale=TextureImporterNPOTScale.None;
+            // The Figma masters have an opaque background; alpha is GENERATED below.
+            // Automatic RGB-only import silently discards that new alpha on some targets.
+            // Explicit RGBA storage precedes the matte operation on every FIELD platform.
+            i.textureCompression=TextureImporterCompression.Uncompressed;
+            var defaults=i.GetDefaultPlatformTextureSettings();
+            defaults.format=TextureImporterFormat.RGBA32;defaults.textureCompression=TextureImporterCompression.Uncompressed;
+            i.SetPlatformTextureSettings(defaults);
+            foreach(string platform in new[]{"Standalone","Android","iPhone"}){
+                var settings=i.GetPlatformTextureSettings(platform);
+                settings.name=platform;settings.overridden=true;settings.format=TextureImporterFormat.RGBA32;
+                settings.textureCompression=TextureImporterCompression.Uncompressed;settings.maxTextureSize=2048;
+                i.SetPlatformTextureSettings(settings);
+            }
         }
         sealed class Cell
         {
@@ -80,7 +93,15 @@ namespace AhzaKids.Editor
                     }
                 }
             }
+            if(texture.format!=TextureFormat.RGBA32)
+                throw new InvalidOperationException("Driver matte requires real RGBA32 storage: "+texture.format);
             texture.SetPixels32(dst);texture.Apply(false,false);
+            var admitted=texture.GetPixels32();
+            for(int row=0;row<3;row++)for(int col=0;col<4;col++){
+                int x=col*N,y=row*N;
+                if(admitted[y*W+x].a!=0||admitted[(y+N-1)*W+x+N-1].a!=0)
+                    throw new InvalidOperationException("Imported driver matte lost transparent cell corners: "+col+"/"+row);
+            }
             // Importer owns the source texture; final compression and readability policy are applied by Unity.
             ((TextureImporter)assetImporter).isReadable=false;
         }

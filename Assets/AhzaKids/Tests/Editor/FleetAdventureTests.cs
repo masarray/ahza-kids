@@ -215,6 +215,29 @@ public sealed partial class BrightPlayAdmissionTests
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             SpriteRenderer driver=null;foreach(var sr in a.GetComponentsInChildren<SpriteRenderer>(true))if(sr.name=="Complete driving look"){driver=sr;break;}Assert.That(driver,Is.Not.Null);
             Directory.CreateDirectory("Qualification/out");
+            // Inspect the FINAL GPU-imported atlas, not the original opaque Figma master.
+            // This catches a black rectangular portrait even when the mouth contrast test passes.
+            foreach(string key in new[]{"driver-kitten-v11","driver-musang-v11"}){
+                var atlas=Resources.Load<Sprite>("AhzaWorldV2/LookV9/"+key).texture;
+                Assert.That(atlas.format,Is.EqualTo(TextureFormat.RGBA32),key+" alpha-capable imported format");
+                var alphaRT=RenderTexture.GetTemporary(1280,960,0,RenderTextureFormat.ARGB32);
+                var alphaRead=new Texture2D(1280,960,TextureFormat.RGBA32,false);
+                try{
+                    Graphics.Blit(atlas,alphaRT);RenderTexture.active=alphaRT;
+                    alphaRead.ReadPixels(new Rect(0,0,1280,960),0,0);alphaRead.Apply();
+                    var pixels=alphaRead.GetPixels32();
+                    for(int row=0;row<3;row++)for(int col=0;col<4;col++){
+                        int ox=col*320,oy=row*320,opaque=0,clear=0;
+                        for(int y=0;y<320;y++)for(int x=0;x<320;x++){
+                            byte alpha=pixels[(oy+y)*1280+ox+x].a;
+                            if(alpha>240)opaque++;if(alpha<8)clear++;
+                            if(x<4||x>=316||y<4||y>=316)Assert.That(alpha,Is.LessThan(8),key+" cell border "+col+"/"+row);
+                        }
+                        Assert.That(clear,Is.GreaterThan(15000),key+" transparent silhouette "+col+"/"+row);
+                        Assert.That(opaque,Is.GreaterThan(10000),key+" solid character "+col+"/"+row);
+                    }
+                }finally{RenderTexture.active=rt;RenderTexture.ReleaseTemporary(alphaRT);Object.DestroyImmediate(alphaRead);}
+            }
             var expressionFrames=new Sprite[2,3,2];
             Color32[] Render(string name=null){
                 cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,800,450),0,0);tex.Apply();
@@ -265,6 +288,8 @@ public sealed partial class BrightPlayAdmissionTests
                     Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);
                     foreach(var stage in new[]{FleetAdventure.Stage.Garage,FleetAdventure.Stage.Ride}){
                     a.Enter(stage);a.Fleet.SetSuspension(0,0,0,0);
+                    Assert.That(a.DriverSteeringRegistered,Is.True,id+" steering grip registered");
+                    Assert.That(a.DriverGripError,Is.LessThan(.005f),id+" paw must reach authored rim");
                     driver.transform.localPosition=Vector3.zero;driver.transform.localRotation=Quaternion.identity;
                     // Registered 320px masters: the mouth/nose expression is right of center
                     // and below the eyes, across both characters and their three outfits.
@@ -471,7 +496,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(8));
             a.SetPedals(1,0);for(int j=0;j<5;j++)a.Advance(.05f);
             Assert.That(Mathf.Abs(a.SceneryAngle),Is.GreaterThan(.1f));Assert.That(Mathf.Abs(a.DriverHeadAngle),Is.GreaterThan(.1f));
-            a.Honk();a.Advance(.1f);Assert.That(a.DriverGripAngle,Is.Zero,"No separate hand or steering rig");Capture("M91MotionPose");
+            a.Honk();a.Advance(.1f);Assert.That(a.DriverGripError,Is.LessThan(.005f),"Paw stays on the baked steering wheel during expression and suspension");Capture("M91MotionPose");
             for(int j=0;j<90;j++){a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);}
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.MovingSceneryCount,Is.Zero);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(6));

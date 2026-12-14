@@ -404,6 +404,7 @@ namespace AhzaKids
         public int LandingImpactEvents{get;private set;}
         public float LastLandingStrength{get;private set;}
         public bool DriverSteeringRegistered=>driver!=null&&driver.SteeringRegistered;
+        public float DriverGripError=>driver?.GripError??float.PositiveInfinity;
         public bool DriverUsesCabinSteering=>driver!=null&&driver.UsesCabinSteering;
         public int DirtCapacity=>ready?states[fleet.SelectedIndex].dirt?.Capacity??0:0;
         public int BodyFoamCapacity=>foam?.Capacity??0;
@@ -792,7 +793,7 @@ namespace AhzaKids
         void FitDriverAndAccessories()
         {
             var s=states[fleet.SelectedIndex];
-            driver.Fit(fleet.Seat-fleet.BodyRestPosition,fleet.DriverWidth,fleet.DriverAperture,fleet.CgiMaterialsActive);driver.SetCabinSteering(fleet.CgiMaterialsActive);
+            driver.Fit(fleet.Seat-fleet.BodyRestPosition,fleet.DriverWidth,fleet.DriverAperture,fleet.CgiMaterialsActive,fleet.DriverSteering);driver.SetCabinSteering(fleet.CgiMaterialsActive);
             RefreshWardrobe();
             carLabel.sprite=carTitles[fleet.SelectedIndex];
             var selectedWheel=s.wheel==0?fleet.DefaultWheel:wheelStyles[s.wheel-1];fleet.SetWheelStyle(selectedWheel);

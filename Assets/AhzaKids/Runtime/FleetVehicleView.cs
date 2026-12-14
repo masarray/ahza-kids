@@ -10,7 +10,7 @@ namespace AhzaKids
         [Serializable] sealed class Catalog { public int schema,width,height,ppu,axleY,groundY,wheelRadius; public Vehicle[] vehicles; }
         [Serializable] sealed class Vehicle { public string id,name,openWindow; public int rearX,frontX,wheelRadius,bodyLift; public float driverWidth; public Vector2 seat,roof,decal,boost; }
         [Serializable] sealed class FitCatalog { public int schema; public VehicleFit[] vehicles; }
-        [Serializable] sealed class VehicleFit { public string id;public int wheelRadius;public float driverWidth;public Vector2 seat;public Vector4 window; }
+        [Serializable] sealed class VehicleFit { public string id;public int wheelRadius;public float driverWidth;public Vector2 seat,steering;public float sill;public Vector4 window; }
         FitCatalog fitCatalog;
         VehicleFit Fit=>index>=0&&CgiMaterialsActive?fitCatalog.vehicles[index]:null;
         sealed class Art { public Sprite body,mask,shade,glass,trim,open,serviceRed,serviceBlue; public bool painted,premium,cgi; public Color32 coat; }
@@ -86,6 +86,7 @@ namespace AhzaKids
         }
         public Sprite DefaultWheel=>SelectedId=="monster"?monsterWheel:wheel;
         public float DriverWidth=>Fit!=null?Fit.driverWidth/100f:index<0?.7f:catalog.vehicles[index].driverWidth/100f;
+        public Vector3 DriverSteering=>Fit==null?Vector3.zero:Point(Fit.steering)+Vector3.up*RegistrationLift-BodyRestPosition;
         public bool CabinOpen=>index>=0&&(openWindow.enabled||string.IsNullOrEmpty(catalog.vehicles[index].openWindow));
         public void SetWheelStyle(Sprite sprite)
         {
@@ -223,7 +224,7 @@ namespace AhzaKids
             var fitJson=Resources.Load<TextAsset>(CgiRoot+"fit-v11");if(!fitJson)return false;
             fitCatalog=JsonUtility.FromJson<FitCatalog>(fitJson.text);
             if(fitCatalog==null||fitCatalog.schema!=1||fitCatalog.vehicles==null||fitCatalog.vehicles.Length!=Count)return false;
-            for(int i=0;i<Count;i++){var f=fitCatalog.vehicles[i];if(f==null||f.id!=c.vehicles[i].id||f.wheelRadius<60||f.wheelRadius>112||f.driverWidth<45||f.driverWidth>1.10f*(f.window.w-f.window.y)||f.window.x<0||f.window.y<0||f.window.z>c.width||f.window.w>c.height||f.window.z-f.window.x<60||f.window.w-f.window.y<35||f.seat.x<f.window.x||f.seat.x>f.window.z||f.seat.y<f.window.y||f.seat.y>f.window.w)return false;}
+            for(int i=0;i<Count;i++){var f=fitCatalog.vehicles[i];if(f==null||f.id!=c.vehicles[i].id||f.wheelRadius<60||f.wheelRadius>112||f.driverWidth<45||f.driverWidth>1.10f*(f.window.w-f.window.y)||f.window.x<0||f.window.y<0||f.window.z>c.width||f.window.w>c.height||f.window.z-f.window.x<60||f.window.w-f.window.y<35||f.seat.x<f.window.x||f.seat.x>f.window.z||f.seat.y<f.window.y||f.seat.y>f.window.w||f.steering.x<=f.seat.x||f.steering.x>f.window.z||f.steering.y<f.window.y||f.steering.y>f.window.w||f.sill<=f.seat.y||f.sill>f.window.w||Mathf.Abs(f.seat.y+f.driverWidth*.40f-f.sill)>2f)return false;}
             var cgiJson=Resources.Load<TextAsset>(CgiRoot+"catalog");
             if(cgiJson){var candidate=JsonUtility.FromJson<Catalog>(cgiJson.text);if(candidate!=null&&candidate.schema==c.schema&&candidate.width==c.width&&candidate.height==c.height&&candidate.ppu==c.ppu&&candidate.axleY==c.axleY&&candidate.groundY==c.groundY&&candidate.vehicles!=null&&candidate.vehicles.Length==Count)cgiCatalog=candidate;}InitializeShadows(Premium("contact-shadow",512,96));
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);
