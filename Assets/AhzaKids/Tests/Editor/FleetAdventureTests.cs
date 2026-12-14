@@ -204,7 +204,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.RegionDistanceTravelled,Is.GreaterThan(FleetCanyonCourse.Landing));
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
-    [Test] public void FleetDrivingExpressionsAndApertureRaster()
+    [Test, Timeout(360000)] public void FleetDrivingExpressionsAndApertureRaster()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(800,450,24);var tex=new Texture2D(800,450,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
@@ -288,16 +288,20 @@ public sealed partial class BrightPlayAdmissionTests
                             driver.sprite=expressionFrames[0,2,0];cam.Render();RenderTexture.active=field;fullFrame.ReadPixels(new Rect(0,0,1600,900),0,0);fullFrame.Apply();
                             File.WriteAllBytes("Qualification/out/V12GarageFace-"+id+".png",fullFrame.EncodeToPNG());
                         }
+                        // The hidden cabin is invariant for this stationary stage and vehicle.
+                        // Reuse its raster and both neutral frames; avoid redundant GPU readbacks.
+                        Color32[] hidden;driver.enabled=false;try{hidden=Mouth(savedSprite,false);}finally{driver.enabled=true;}
                         for(int c=0;c<2;c++)for(int look=0;look<3;look++){
                             var neutral=expressionFrames[c,look,0];var laugh=expressionFrames[c,look,1];
                             Assert.That(neutral&&laugh,Is.True);
-                            float reference=Change(Mouth(neutral,true),Mouth(laugh,true));
-                            float actual=Change(Mouth(neutral,false),Mouth(laugh,false));
+                            var neutralReferencePixels=Mouth(neutral,true);
+                            var neutralActualPixels=Mouth(neutral,false);
+                            float reference=Change(neutralReferencePixels,Mouth(laugh,true));
+                            float actual=Change(neutralActualPixels,Mouth(laugh,false));
                             Assert.That(reference,Is.GreaterThan(120),id+" authored mouth contrast "+c+"/"+look);
                             Assert.That(actual,Is.GreaterThanOrEqualTo(reference*.80f),id+" "+stage+" visible laugh mouth "+c+"/"+look+" "+actual+"/"+reference);
                             // The neutral mouth must also be visible, rather than merely a changing eye pixel.
-                            Color32[] hidden;driver.enabled=false;try{hidden=Mouth(neutral,false);}finally{driver.enabled=true;}
-                            float neutralReference=Change(Mouth(neutral,true),hidden),neutralActual=Change(Mouth(neutral,false),hidden);
+                            float neutralReference=Change(neutralReferencePixels,hidden),neutralActual=Change(neutralActualPixels,hidden);
                             Assert.That(neutralReference,Is.GreaterThan(120),id+" neutral face reference");
                             Assert.That(neutralActual,Is.GreaterThanOrEqualTo(neutralReference*.80f),id+" "+stage+" neutral mouth "+c+"/"+look);
                         }

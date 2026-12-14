@@ -73,6 +73,15 @@ jobs:
           path: |
             unity-test-results/
             Qualification/out/
+      - name: Upload focused V12 garage visual evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v12-garage-visual-evidence
+          path: Qualification/out/V12GarageFace-*.png
+          if-no-files-found: warn
+          retention-days: 14
+
   android:
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1' || github.ref == 'refs/heads/bright-play-audio' || github.ref == 'refs/heads/art/premium-raster-v1' || github.ref == 'refs/heads/v12-immersive-adventure'
     needs: native
