@@ -193,6 +193,7 @@ namespace AhzaKids
         Material canyonMaterial;
         bool canyonAttempt,canyonForward,canyonRewarded;
         float canyonMessageTime;
+        float nextCanyonFieldSample;int canyonFieldSample;
         public int CanyonRetries{get;private set;}
         public int CanyonClears{get;private set;}
         public bool CanyonVisible=>canyonPanorama&&canyonPanorama.enabled&&canyonPanorama.gameObject.activeInHierarchy;
@@ -864,6 +865,7 @@ namespace AhzaKids
             activeVisit=place==1?-1:place;
             if(Application.isPlaying)Debug.Log("AHZA_FIELD_PLACE_ENTER "+PlaceId[place],this);
             Enter(PlaceStage[place]);
+            if(Application.isPlaying&&place!=1&&ServiceInteriorId==PlaceId[place])Debug.Log("AHZA_FIELD_INTERIOR "+ServiceInteriorId,this);
         }
         public bool SelectLook(int choice){
             if(!ready||!Dressing||choice<0||choice>=FleetLookArt.Count)return false;
@@ -931,7 +933,9 @@ namespace AhzaKids
                 sign.enabled=show&&ActiveRegion==1&&Mathf.Abs(x)<11f;
                 float light=1f-.10f*nightAmount;sign.color=new Color(light,light,light,1);
                 var beacon=placeBeacons[i];if(beacon){
+                    bool becameVisible=sign.enabled&&!beacon.enabled;
                     beacon.enabled=sign.enabled;
+                    if(becameVisible&&Application.isPlaying)Debug.Log("AHZA_FIELD_BEACON "+PlaceId[i],this);
                     if(beacon.enabled){
                         // The source sign remains unchanged. Radiance follows the actual building roof.
                         var roof=sign.bounds;Vector3 center=outdoor.InverseTransformPoint(new Vector3(roof.center.x,roof.max.y-.45f,roof.center.z));
@@ -1136,6 +1140,7 @@ namespace AhzaKids
             }
         }
         void RetryCanyon(){
+            int beforeCoins=coins;
             CanyonRetries++;canyonAttempt=canyonForward=false;canyonMessageTime=2.4f;
             float rewind=regionDistance-FleetCanyonCourse.Checkpoint;
             float oldPhase=phase;phase=Mathf.Repeat(phase-rewind,Period);
@@ -1144,8 +1149,8 @@ namespace AhzaKids
             AdvanceRoute(-rewind);routeTravel-=rewind;
             float lead=rideX-CarX;
             foreach(var strip in strips)strip.offset=Mathf.Repeat(strip.offset+(-rewind+lead)*strip.ratio,Tile);
-            if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_RETRY "+CanyonRetries,this);
             Enter(Stage.Ride);
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_RETRY "+CanyonRetries+" "+Mathf.RoundToInt(regionDistance*1000)+" "+beforeCoins+" "+coins,this);
         }
         static float NormalWheelTrack(float position,float radius)
         {
@@ -1340,9 +1345,9 @@ namespace AhzaKids
                 if(frontTravel<FleetCanyonCourse.DropThreshold||rearTravel<FleetCanyonCourse.DropThreshold){RetryCanyon();return;}
                 if(canyonForward&&!rearAirborne&&!frontAirborne&&rearRoute>=FleetCanyonCourse.Landing&&frontRoute>=FleetCanyonCourse.Landing){
                     canyonAttempt=canyonForward=false;CanyonClears++;
-                    if(!canyonRewarded){canyonRewarded=true;coins=Mathf.Min(999,coins+FleetCanyonCourse.Reward);MarkCustomizationChanged();canyonMessageTime=2.4f;
+                    if(!canyonRewarded){int beforeCoins=coins;canyonRewarded=true;coins=Mathf.Min(999,coins+FleetCanyonCourse.Reward);MarkCustomizationChanged();canyonMessageTime=2.4f;
                         driver.React();feedback.Emit(fleet.Body.bounds.center,new Color32(255,222,79,255),3,false);feedback.PlayClick();
-                        if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_CLEAR "+coins,this);
+                        if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_CLEAR "+coins+" "+(coins-beforeCoins)+" "+Mathf.RoundToInt(regionDistance*1000),this);
                     }
                 }else if(!rearAirborne&&!frontAirborne&&frontRoute<FleetCanyonCourse.Lip&&step<0){canyonAttempt=canyonForward=false;}
             }
@@ -1655,6 +1660,11 @@ namespace AhzaKids
             else {if(Input.GetMouseButtonDown(0))Press(Input.mousePosition);else if(Input.GetMouseButton(0))Move(Input.mousePosition);if(Input.GetMouseButtonUp(0))ReleasePointer(Input.mousePosition);}
 #endif
             Advance(Time.deltaTime);
+            // Read-only, bounded telemetry for actual FIELD touch qualification. Never drives game state.
+            if(Application.isPlaying&&Mode==Stage.Ride&&ActiveRegion==3&&Time.unscaledTime>=nextCanyonFieldSample){
+                nextCanyonFieldSample=Time.unscaledTime+.35f;
+                Debug.Log("AHZA_FIELD_CANYON_STATE "+(++canyonFieldSample)+" "+Mathf.RoundToInt(regionDistance*1000)+" "+Mathf.RoundToInt(SignedSpeed*1000)+" "+coins+" "+CanyonRetries+" "+CanyonClears,this);
+            }
         }
         void OnDestroy()
         {

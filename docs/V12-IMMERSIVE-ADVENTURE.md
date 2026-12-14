@@ -19,3 +19,6 @@ Figma design file https://www.figma.com/design/0tragGxvcEVEny6odT6Gml and saved 
 
 ## Admission
 Keep baseline PR #3 independent. Targeted NUnit tests for service beacon/interior round-trip, canyon slow retry and fast successful landing, preserving prior gates. Before integration refresh main and PR #3 HEAD and reconcile. Require actual exact-source native & Android gameplay plus physical device feedback; do not claim delivery from source alone.
+
+## Exact APK adventure gate
+The integrated FIELD candidate exercises all existing Android touch checks plus three actual service-interior bindings, four visible destination beacon events, and a mountain challenge through the real world-card/GAS/REM controls: slow attempt, retry at 88 units with unchanged coins, then full-GAS successful landing and actual five-coin increment. Read-only mountain telemetry is rate-limited to one sample per 0.35 seconds; no scene or physics injection. Native and Android execution pending; physical artwork, motion and device acceptance remain separate. Main and baseline branch unchanged.

@@ -255,12 +255,91 @@ def drive_to_place(place, stage):
             cmd("shell", "input", "tap", str(sx), str(sy))
             wait_for("AHZA_FIELD_PLACE_ENTER " + place, data, 45)
             wait_for("AHZA_FIELD_STAGE " + stage, data, 45)
+            if place != "boutique":
+                wait_for("AHZA_FIELD_INTERIOR " + place, data, 15)
+            wait_for("AHZA_FIELD_BEACON " + place, timeout=10)
             capture("arrive-" + place)
             if stage == "Shop":
                 wait_for("AHZA_FIELD_SHOP_BALANCE ", data, 15)
                 return latest_shop_balance(logs())
             return None
     raise RuntimeError("Roadside destination not reached through accelerator input: " + place)
+
+def canyon_sample(after=-1):
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        rows = re.findall(r"AHZA_FIELD_CANYON_STATE (\d+) (-?\d+) (-?\d+) (\d+) (\d+) (\d+)\b", logs())
+        if rows:
+            sample = tuple(map(int, rows[-1]))
+            if sample[0] > after:
+                return sample
+        time.sleep(.2)
+    raise RuntimeError("Missing fresh mountain runtime telemetry")
+
+def qualify_canyon():
+    # Use the existing world card and held touch controls exclusively.
+    transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "09-mountain-map")
+    transition(5.325, .88, "AHZA_FIELD_STAGE Ride", "09a-mountain-ride")
+    w, h = capture("09b-mountain-start")
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    def pedal(gas, duration):
+        x, y = (gx, gy) if gas else (bx, by)
+        cmd("shell", "input", "swipe", str(x), str(y), str(x), str(y), str(duration))
+    sample = canyon_sample()
+    initial_retry, initial_clear = sample[4:6]
+    previous = logs()
+    deadline = time.monotonic() + 150
+    # Approach at normal speed, then use short gas/brake pulses to reach the lip slowly.
+    # A fresh actual player sample is required between decisions. No state injection.
+    while time.monotonic() < deadline:
+        seq, distance, speed, coins, retries, clears = sample
+        if clears != initial_clear:
+            raise RuntimeError("Slow canyon attempt unexpectedly cleared before retry")
+        if retries > initial_retry:
+            break
+        if distance < 74000:
+            pedal(True, 850)
+        elif speed > 4000:
+            pedal(False, 250)
+        elif speed < 2000:
+            pedal(True, 180)
+        else:
+            time.sleep(.3)
+        sample = canyon_sample(seq)
+    else:
+        raise RuntimeError("Canyon retry not reached using real pedals")
+    wait_for("AHZA_FIELD_CANYON_RETRY ", previous, 10)
+    retry = re.findall(r"AHZA_FIELD_CANYON_RETRY (\d+) (\d+) (\d+) (\d+)\b", logs())
+    if not retry:
+        raise RuntimeError("Missing actual checkpoint and coin evidence")
+    retry_count, checkpoint, before, after = map(int, retry[-1])
+    if retry_count != initial_retry + 1 or abs(checkpoint - 88000) > 100 or before != after:
+        raise RuntimeError("Incorrect retry checkpoint or lost coins")
+    capture("09c-canyon-retry")
+    previous = logs()
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        seq, distance, speed, coins, retries, clears = sample
+        if retries != initial_retry + 1:
+            raise RuntimeError("Full accelerator retry fell again")
+        if clears > initial_clear:
+            break
+        pedal(True, 850)
+        sample = canyon_sample(seq)
+    else:
+        raise RuntimeError("Canyon clear not reached using held GAS")
+    wait_for("AHZA_FIELD_CANYON_LAUNCH", previous, 10)
+    wait_for("AHZA_FIELD_CANYON_CLEAR ", previous, 10)
+    clear = re.findall(r"AHZA_FIELD_CANYON_CLEAR (\d+) (\d+) (\d+)\b", logs())
+    if not clear:
+        raise RuntimeError("Missing actual canyon reward evidence")
+    balance, bonus, landing = map(int, clear[-1])
+    if bonus != 5 or landing < 107100 or balance < after + 5:
+        raise RuntimeError("Incorrect landing or five-coin reward")
+    capture("09d-canyon-cleared")
+    state["canyon"] = {"retry_checkpoint_mm": checkpoint, "retry_coins_preserved": after, "reward": bonus, "landing_mm": landing, "balance": balance}
 
 def transition(x, y, marker, name):
     previous = logs()
@@ -413,6 +492,7 @@ try:
     wait_for("AHZA_FIELD_FIRE_WATER_START", previous, 20)
     wait_for("AHZA_FIELD_FIRE_EXTINGUISHED", previous, 20)
     capture("08b-fire-extinguished")
+    qualify_canyon()
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)
