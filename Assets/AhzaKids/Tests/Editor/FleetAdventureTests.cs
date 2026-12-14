@@ -193,6 +193,8 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Landing),Is.Zero);
             Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.End),Is.Zero);
             Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Start),Is.Zero);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.RampStart),Is.EqualTo(FleetCanyonCourse.RoadDatum));
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Landing+.5f),Is.EqualTo(FleetCanyonCourse.RoadDatum));
             Assert.That(FleetCanyonCourse.Supported((FleetCanyonCourse.Lip+FleetCanyonCourse.Landing)*.5f),Is.False);
             for(int region=0;region<7;region++){
                 Assert.That(FleetAdventure.DestinationCount(region,0),Is.EqualTo(2));
@@ -222,10 +224,44 @@ public sealed partial class BrightPlayAdmissionTests
             bool gap=false;
             for(int i=0;i<2200&&a.RegionDistanceTravelled<FleetCanyonCourse.End+3;i++){
                 a.Advance(.02f);
-                if(!gap&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip){Capture("Canyon-gap");gap=true;}
+                if(!gap&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip+1.5f){
+                    Capture("Canyon-gap");
+                    // Freeze the actual camera/world state and move only the shader's
+                    // obstacle coordinates out of view for an ordinary mountain reference.
+                    var road=a.transform.Find("Driving World/Strip 2 A").GetComponent<SpriteRenderer>();
+                    var mat=road.sharedMaterial;var saved=mat.GetVector("_Course");
+                    var interrupted=tex.GetPixels32();
+                    try{
+                        mat.SetVector("_Course",saved+new Vector4(1000,1000,1000,0));
+                        Capture("Canyon-mountain-reference");
+                        var reference=tex.GetPixels32();
+                        var props=new MaterialPropertyBlock();road.GetPropertyBlock(props);
+                        float origin=props.GetFloat("_RouteOrigin"),ground=props.GetFloat("_GroundY");
+                        int SameRoad(float routeX){
+                            var pixel=cam.WorldToScreenPoint(new Vector3(routeX-origin,ground+.85f,0));
+                            int px=Mathf.RoundToInt(pixel.x),py=Mathf.RoundToInt(pixel.y);
+                            Assert.That(px,Is.InRange(0,1599));Assert.That(py,Is.InRange(0,899));
+                            int idx=py*1600+px;
+                            return interrupted[idx].Equals(reference[idx])?1:0;
+                        }
+                        Assert.That(SameRoad(FleetCanyonCourse.Landing+.5f),Is.EqualTo(1),"Landing bank must be identical to ordinary mountain asphalt");
+                        int visibleGapPixels=0;
+                        for(int k=1;k<10;k++){
+                            float sample=Mathf.Lerp(FleetCanyonCourse.Lip,FleetCanyonCourse.Landing,k*.1f);
+                            visibleGapPixels+=1-SameRoad(sample);
+                        }
+                        Assert.That(visibleGapPixels,Is.GreaterThan(0),"Gap must remove ordinary asphalt even if the car occludes some samples");
+                        for(int row=650;row<900;row+=31)for(int col=0;col<1600;col+=37)
+                            Assert.That(interrupted[row*1600+col],Is.EqualTo(reference[row*1600+col]),"Mountain sky/parallax unchanged");
+                    }finally{mat.SetVector("_Course",saved);}
+                    gap=true;
+                }
             }
             Assert.That(gap&&a.CanyonClears>0,Is.True);Capture("Canyon-exit");
-        }finally{RenderTexture.active=previous;rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);Object.DestroyImmediate(a.gameObject);}
+        }finally{
+            var camera=a.GetComponentInChildren<Camera>();if(camera&&camera.targetTexture==rt)camera.targetTexture=null;
+            RenderTexture.active=previous;rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);Object.DestroyImmediate(a.gameObject);
+        }
     }
     [Test] public void CanyonJumpCheckpointAndReward()
     {

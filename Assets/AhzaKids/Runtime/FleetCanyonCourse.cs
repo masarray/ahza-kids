@@ -12,13 +12,16 @@ namespace AhzaKids
         public const int Reward=5;
         public static bool Contains(float x)=>x>=Start&&x<=End;
         public static bool Supported(float x)=>x<=Lip||x>=Landing;
+        // Both road banks have the ordinary mountain datum. Surface adds
+        // only the independent launch device for wheel contact.
+        public const float RoadDatum=0f;
         public static float Surface(float x)
         {
-            if(!Contains(x))return 0;
+            if(!Contains(x))return RoadDatum;
             if(!Supported(x))return -6f; // shadow plane only; never used as a landing surface
             if(x<=Lip)return RampRise*Mathf.SmoothStep(0,1,Mathf.InverseLerp(RampStart,Lip,x));
             // The opposite cliff has a straight, level exit, continuous with the road.
-            return 0;
+            return RoadDatum;
         }
     }
 }
