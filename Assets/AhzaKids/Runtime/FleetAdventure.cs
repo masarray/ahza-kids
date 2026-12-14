@@ -1043,7 +1043,13 @@ namespace AhzaKids
                 pitch=FleetVehicleView.AxleBodyPitch((fleet.FrontAxleX-fleet.RearAxleX)*RideScale,frontTravel-rearTravel,0);
                 fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,0,0,rearTravel/RideScale,frontTravel/RideScale);}
             RefreshGardenHint();UpdateCanyonVisual();
-            if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);if(stage==Stage.Wardrobe)Debug.Log("AHZA_FIELD_WARDROBE_BALANCE "+coins,this);}
+            if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);
+                // Read-only selection target derived from the real registered driver and camera.
+                if(stage==Stage.Select){
+                    Vector3 target=view.WorldToViewportPoint(driver.Root.position);
+                    Debug.Log("AHZA_FIELD_DRIVER_TARGET "+Mathf.RoundToInt((target.x-.5f)*16000)+" "+Mathf.RoundToInt((target.y-.5f)*9000),this);
+                }
+                if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);if(stage==Stage.Wardrobe)Debug.Log("AHZA_FIELD_WARDROBE_BALANCE "+coins,this);}
         }
         void EnsureMask()
         {

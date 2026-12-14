@@ -4,10 +4,10 @@
     {
       "id": "city",
       "wheelRadius": 67,
-      "driverWidth": 68,
+      "driverWidth": 75,
       "seat": {
         "x": 432,
-        "y": 82
+        "y": 90
       },
       "window": {
         "x": 356,
@@ -19,10 +19,10 @@
     {
       "id": "rally",
       "wheelRadius": 76,
-      "driverWidth": 66,
+      "driverWidth": 72,
       "seat": {
         "x": 424,
-        "y": 88
+        "y": 96
       },
       "window": {
         "x": 362,
@@ -34,10 +34,10 @@
     {
       "id": "speed",
       "wheelRadius": 63,
-      "driverWidth": 52,
+      "driverWidth": 55,
       "seat": {
         "x": 416,
-        "y": 119
+        "y": 125
       },
       "window": {
         "x": 349,
@@ -49,10 +49,10 @@
     {
       "id": "pickup",
       "wheelRadius": 69,
-      "driverWidth": 64,
+      "driverWidth": 69,
       "seat": {
         "x": 475,
-        "y": 94
+        "y": 101
       },
       "window": {
         "x": 412,
@@ -64,10 +64,10 @@
     {
       "id": "police",
       "wheelRadius": 64,
-      "driverWidth": 57,
+      "driverWidth": 61,
       "seat": {
         "x": 453,
-        "y": 122
+        "y": 130
       },
       "window": {
         "x": 405,
@@ -79,10 +79,10 @@
     {
       "id": "ambulance",
       "wheelRadius": 62,
-      "driverWidth": 67,
+      "driverWidth": 72,
       "seat": {
         "x": 543,
-        "y": 108
+        "y": 116
       },
       "window": {
         "x": 486,
@@ -94,10 +94,10 @@
     {
       "id": "fire",
       "wheelRadius": 64,
-      "driverWidth": 55,
+      "driverWidth": 59,
       "seat": {
         "x": 710,
-        "y": 126
+        "y": 135
       },
       "window": {
         "x": 668,
@@ -109,10 +109,10 @@
     {
       "id": "garbage",
       "wheelRadius": 64,
-      "driverWidth": 54,
+      "driverWidth": 58,
       "seat": {
         "x": 720,
-        "y": 112
+        "y": 121
       },
       "window": {
         "x": 680,
@@ -124,10 +124,10 @@
     {
       "id": "monster",
       "wheelRadius": 106,
-      "driverWidth": 59,
+      "driverWidth": 64,
       "seat": {
         "x": 474,
-        "y": 129
+        "y": 137
       },
       "window": {
         "x": 410,
@@ -139,10 +139,10 @@
     {
       "id": "sports",
       "wheelRadius": 66,
-      "driverWidth": 45,
+      "driverWidth": 47,
       "seat": {
         "x": 455,
-        "y": 138
+        "y": 142
       },
       "window": {
         "x": 393,

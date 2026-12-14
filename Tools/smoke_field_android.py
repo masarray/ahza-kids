@@ -410,7 +410,16 @@ try:
     wait_for("AHZA_FIELD_READY " + expected_version, timeout=150)
     time.sleep(2)
     capture("01-select-city")
-    transition(-.18, 1.43, "AHZA_FIELD_DRIVER_TOUCH", "01a-driver-reaction")
+    # Registration moved after the physical feedback. Use the actual camera-relative
+    # driver center, then inject a normal Android touch (not a gameplay/debug command).
+    wait_for("AHZA_FIELD_DRIVER_TARGET ", timeout=15)
+    targets = re.findall(r"AHZA_FIELD_DRIVER_TARGET (-?\d+) (-?\d+)\b", logs())
+    if not targets:
+        raise RuntimeError("Missing registered driver touch target")
+    tx, ty = (int(v) / 1000 for v in targets[-1])
+    if not (-1.0 < tx < 1.0 and .8 < ty < 2.5):
+        raise RuntimeError("City driver target outside the visible cabin")
+    transition(tx, ty, "AHZA_FIELD_DRIVER_TOUCH", "01a-driver-reaction")
     for vehicle in ("rally", "speed", "pickup", "police", "ambulance", "fire", "garbage", "monster", "sports", "city", "rally"):
         transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "fleet-" + vehicle + "-" + str(len(steps)))
     transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "03-garage")
@@ -503,7 +512,15 @@ try:
         if place != "boutique":
             wait_for("AHZA_FIELD_INTERIOR " + place, previous, 20)
         capture("10-direct-" + place)
+        if place == "boutique":
+            # After all earlier balance/canyon assertions, inspect the real glasses outfit.
+            style_balance = latest_shop_balance(logs())
+            if style_balance < 6:
+                raise RuntimeError("Insufficient earned coins for actual glasses outfit evidence")
+            transition(6.10, -1.32, "AHZA_FIELD_LOOK 0 2 " + str(style_balance - 6), "10-style-purchase")
         transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "10-resume-" + place)
+        if place == "boutique":
+            capture("10-android-actual-glasses-ride")
     transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-map-canyon")
     transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-direct-canyon")
     if abs(canyon_sample()[1]-88000)>100:

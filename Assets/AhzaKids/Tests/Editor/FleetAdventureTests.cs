@@ -260,6 +260,9 @@ public sealed partial class BrightPlayAdmissionTests
                 for(int car=0;car<a.Fleet.Count;car++){
                     a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(car),Is.True);
                     var id=a.Fleet.SelectedId;
+                    // Visual evidence must use the normal outfit-binding path, not a raw sprite override.
+                    a.Enter(FleetAdventure.Stage.Garage);a.OpenWardrobe();
+                    Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);
                     foreach(var stage in new[]{FleetAdventure.Stage.Garage,FleetAdventure.Stage.Ride}){
                     a.Enter(stage);a.Fleet.SetSuspension(0,0,0,0);
                     driver.transform.localPosition=Vector3.zero;driver.transform.localRotation=Quaternion.identity;
@@ -285,7 +288,8 @@ public sealed partial class BrightPlayAdmissionTests
                             }return sum;
                         }
                         if(stage==FleetAdventure.Stage.Garage){
-                            driver.sprite=expressionFrames[0,2,0];cam.Render();RenderTexture.active=field;fullFrame.ReadPixels(new Rect(0,0,1600,900),0,0);fullFrame.Apply();
+                            Assert.That(a.DriverOutfitMatches,Is.True,id+" actual garage look binding");
+                            cam.Render();RenderTexture.active=field;fullFrame.ReadPixels(new Rect(0,0,1600,900),0,0);fullFrame.Apply();
                             File.WriteAllBytes("Qualification/out/V12GarageFace-"+id+".png",fullFrame.EncodeToPNG());
                         }
                         // The hidden cabin is invariant for this stationary stage and vehicle.
