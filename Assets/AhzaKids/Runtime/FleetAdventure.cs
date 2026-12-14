@@ -213,6 +213,7 @@ namespace AhzaKids
         Texture2D beaconTexture;Sprite beaconArt;
         SpriteRenderer canyonHintPlate;TextMesh canyonHint;
         Material terrainMaterial;MaterialPropertyBlock terrainProperties;
+        FleetCanyonArt canyonArt;
         readonly TextMesh[] mapActivityLabels=new TextMesh[5];
          bool canyonAttempt,canyonForward,canyonRewarded;
         float canyonMessageTime;
@@ -222,6 +223,8 @@ namespace AhzaKids
         public bool CanyonVisible=>ready&&Mode==Stage.Ride&&ActiveRegion==3&&Mathf.Abs(rideX+FleetCanyonCourse.Center-regionDistance)<FleetCanyonCourse.Width*.5f+8.2f;
         public bool TexturedTerrainActive=>terrainMaterial&&terrainMaterial.shader&&terrainMaterial.shader.name=="AhzaKids/ContinuousTerrain";
         public float CanyonRoadHeight(float routeX)=>FleetCanyonCourse.Surface(routeX);
+        public bool CanyonArtworkActive=>canyonArt!=null&&canyonArt.Root.activeSelf;
+        public float CanyonFramingLift=>FleetCanyonCourse.FrameLift(ActiveRegion,regionDistance);
         public int VisibleDestinationBeacons{get{int n=0;foreach(var b in placeBeacons)if(b&&b.enabled&&b.gameObject.activeInHierarchy)n++;return n;}}
         public string ServiceInteriorId{get{for(int i=0;i<serviceInteriors.Length;i++)if(serviceInteriors[i]&&serviceInteriors[i].enabled&&serviceInteriors[i].gameObject.activeInHierarchy)return PlaceId[i];return "";}}
         readonly Sprite[] serviceArt=new Sprite[3];
@@ -541,6 +544,7 @@ namespace AhzaKids
             incomingScenery=FleetSceneryMotion.Create(incomingStrips[1].a,incomingStrips[1].b);if(incomingScenery==null)return false;
             InitializeDepth();
             if(!InitializeTerrain())return false;
+            canyonArt=FleetCanyonArt.Create(outdoor);if(canyonArt==null)return false;
             ResetRoute(0);
             for(int i=0;i<puddles.Length;i++){puddles[i]=Layer(outdoor,"Mud puddle "+i,mudArts[i],-20,Vector3.zero,MudWidths[i]);var s=puddles[i].transform.localScale;s.y*=i==1?.72f:i==2?1.17f:1f;puddles[i].transform.localScale=s;puddles[i].flipX=i==1;}mud=puddles[0];
             ramp=Layer(outdoor,"Ramp",rampArt,-19,Vector3.zero,RampWidth);
@@ -1190,6 +1194,12 @@ namespace AhzaKids
         static void TintStrip(Strip strip,Color color){strip.a.color=strip.b.color=color;}
         void UpdateWorld()
         {
+            // Presentation-only vertical framing reveals the real cliff faces. All
+            // physics and route coordinates remain unchanged; HUD stays fixed.
+            float framing=CanyonFramingLift;
+            outdoor.localPosition=new Vector3(0,framing,0);
+            fleet.transform.localPosition=new Vector3(rideX,Ground+framing,0);
+            canyonArt?.Update(ActiveRegion==3,regionDistance,rideX,Ground);
             foreach(var strip in strips){
                 strip.a.transform.localPosition=new Vector3(-strip.offset,0,0);
                 strip.b.transform.localPosition=new Vector3(Tile-strip.offset,0,0);
@@ -1285,6 +1295,9 @@ namespace AhzaKids
             terrainMaterial.SetVector("_Course",new Vector4(FleetCanyonCourse.RampStart,FleetCanyonCourse.Lip,FleetCanyonCourse.Landing,FleetCanyonCourse.RampRise));
             terrainProperties=new MaterialPropertyBlock();
             strips[2].a.sharedMaterial=strips[2].b.sharedMaterial=incomingStrips[2].a.sharedMaterial=incomingStrips[2].b.sharedMaterial=terrainMaterial;
+            foreach(var sr in new[]{strips[2].a,strips[2].b,incomingStrips[2].a,incomingStrips[2].b}){
+                var scale=sr.transform.localScale;scale.y*=1.35f;sr.transform.localScale=scale;
+            }
             return true;
         }
         void UpdateTerrain(){
@@ -1302,18 +1315,13 @@ namespace AhzaKids
             }
             Bind(strips[2],ActiveRegion,origin);
             Bind(incomingStrips[2],IncomingRegion,origin-RegionDistance);
-            // The middle layer needs only a biome flag for the lower-edge fade.
-            // Use the same reusable property block and preserve all texture bindings.
-            if(middleDepthMaterial){
-                Bind(strips[1],ActiveRegion,origin);
-                Bind(incomingStrips[1],IncomingRegion,origin-RegionDistance);
-            }
+
         }
         void InitializeDepth()
         {
             var shader=Resources.Load<Shader>("AhzaWorldV2/SceneryDepth");if(!shader||!shader.isSupported)return;
             farDepthMaterial=new Material(shader){name="Far scenery optical softness"};farDepthMaterial.SetFloat("_Radius",4.5f);
-            middleDepthMaterial=new Material(shader){name="Middle scenery optical softness"};middleDepthMaterial.SetFloat("_Radius",1.35f);middleDepthMaterial.SetFloat("_MountainFootFade",1f);
+            middleDepthMaterial=new Material(shader){name="Middle scenery optical softness"};middleDepthMaterial.SetFloat("_Radius",1.35f);
             premiumNightMaterial=new Material(shader){name="Premium sky-only night blend"};premiumNightMaterial.SetFloat("_Radius",0);premiumNightMaterial.SetFloat("_SkyOverlay",1);premiumNightSky.sharedMaterial=premiumNightMaterial;
             strips[0].a.sharedMaterial=strips[0].b.sharedMaterial=incomingStrips[0].a.sharedMaterial=incomingStrips[0].b.sharedMaterial=farDepthMaterial;
             strips[1].a.sharedMaterial=strips[1].b.sharedMaterial=incomingStrips[1].a.sharedMaterial=incomingStrips[1].b.sharedMaterial=middleDepthMaterial;
@@ -1793,7 +1801,7 @@ namespace AhzaKids
         }
         void OnDestroy()
         {
-            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();foreach(var sprite in serviceArt)BrightPlayPaint.Release(sprite);BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);foreach(var lip in potholeLipArt)BrightPlayPaint.Release(lip);BrightPlayPaint.Release(fireArt);BrightPlayPaint.Release(fireTexture);BrightPlayPaint.Release(beaconArt);BrightPlayPaint.Release(beaconTexture);BrightPlayPaint.Release(terrainMaterial);
+            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();foreach(var sprite in serviceArt)BrightPlayPaint.Release(sprite);BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);foreach(var lip in potholeLipArt)BrightPlayPaint.Release(lip);BrightPlayPaint.Release(fireArt);BrightPlayPaint.Release(fireTexture);BrightPlayPaint.Release(beaconArt);BrightPlayPaint.Release(beaconTexture);BrightPlayPaint.Release(terrainMaterial);canyonArt?.Dispose();
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
             foam?.Dispose();DisposeWheelFoam();washEffects?.Dispose();BrightPlayPaint.Release(impactClip);BrightPlayPaint.Release(landingClip);BrightPlayPaint.Release(skidClip);feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }

@@ -221,17 +221,22 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.OwnsLook(0,3)&&a.OwnsLook(1,3),Is.True);
             a.SelectVehicle(0);a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
             Assert.That(a.CanyonVisible,Is.True);Capture("Canyon-approach");a.SetPedals(1,0);
-            bool gap=false;
+            bool gap=false,lip=false;
             for(int i=0;i<2200&&a.RegionDistanceTravelled<FleetCanyonCourse.End+3;i++){
                 a.Advance(.02f);
+                if(!lip&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip-3.5f){Capture("Canyon-lip");lip=true;}
                 if(!gap&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip+1.5f){
+                    Assert.That(a.CanyonArtworkActive,Is.True);Assert.That(a.CanyonFramingLift,Is.EqualTo(FleetCanyonCourse.MaxFramingLift).Within(.01f));
                     Capture("Canyon-gap");
                     // Freeze the actual camera/world state and move only the shader's
                     // obstacle coordinates out of view for an ordinary mountain reference.
                     var road=a.transform.Find("Driving World/Strip 2 A").GetComponent<SpriteRenderer>();
                     var mat=road.sharedMaterial;var saved=mat.GetVector("_Course");
                     var interrupted=tex.GetPixels32();
+                    var art=a.transform.Find("Driving World/Canyon CGI layers").gameObject;
+                    Assert.That(art.GetComponentsInChildren<SpriteRenderer>().Length,Is.EqualTo(4));
                     try{
+                        art.SetActive(false);
                         mat.SetVector("_Course",saved+new Vector4(1000,1000,1000,0));
                         Capture("Canyon-mountain-reference");
                         var reference=tex.GetPixels32();
@@ -253,11 +258,11 @@ public sealed partial class BrightPlayAdmissionTests
                         Assert.That(visibleGapPixels,Is.GreaterThan(0),"Gap must remove ordinary asphalt even if the car occludes some samples");
                         for(int row=650;row<900;row+=31)for(int col=0;col<1600;col+=37)
                             Assert.That(interrupted[row*1600+col],Is.EqualTo(reference[row*1600+col]),"Mountain sky/parallax unchanged");
-                    }finally{mat.SetVector("_Course",saved);}
+                    }finally{mat.SetVector("_Course",saved);art.SetActive(true);}
                     gap=true;
                 }
             }
-            Assert.That(gap&&a.CanyonClears>0,Is.True);Capture("Canyon-exit");
+            Assert.That(lip&&gap&&a.CanyonClears>0,Is.True);Capture("Canyon-exit");
         }finally{
             var camera=a.GetComponentInChildren<Camera>();if(camera&&camera.targetTexture==rt)camera.targetTexture=null;
             RenderTexture.active=previous;rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);Object.DestroyImmediate(a.gameObject);

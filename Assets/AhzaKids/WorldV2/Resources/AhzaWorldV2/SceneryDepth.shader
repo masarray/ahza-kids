@@ -10,8 +10,7 @@ Shader "AhzaKids/SceneryDepth"
   [PerRendererData] _EnableExternalAlpha ("Enable External Alpha", Float) = 0
   _Radius ("Softness in source pixels", Range(0,8)) = 4.5
   _SkyOverlay ("Sky-only vertical fade", Range(0,1)) = 0
-  _MountainFootFade ("Feather mountain middle layer foot", Float) = 0
-  [PerRendererData] _Region ("Biome", Float) = -1
+  _CanyonValleyFade ("Canyon valley alpha transition", Float) = 0
  }
  SubShader
  {
@@ -27,18 +26,16 @@ Shader "AhzaKids/SceneryDepth"
    #pragma multi_compile _ ETC1_EXTERNAL_ALPHA
    #include "UnitySprites.cginc"
    float4 _MainTex_TexelSize;
-   float _Radius, _SkyOverlay, _MountainFootFade, _Region;
+   float _Radius, _SkyOverlay, _CanyonValleyFade;
    fixed4 Premul(float2 uv){fixed4 c=SampleSpriteTexture(uv);c.rgb*=c.a;return c;}
    fixed4 Frag(v2f IN):SV_Target
    {
     float2 d=_MainTex_TexelSize.xy*_Radius;
     fixed4 c=.4*Premul(IN.texcoord)+.15*(Premul(IN.texcoord+float2(d.x,0))+Premul(IN.texcoord-float2(d.x,0))+Premul(IN.texcoord+float2(0,d.y))+Premul(IN.texcoord-float2(0,d.y)));
     c*=lerp(1.0,smoothstep(.46,.68,IN.texcoord.y),_SkyOverlay);
-    // The ordinary road occludes the lower edge of the mountain middle art.
-    // When interrupted, softly reveal the original distant valley rather
-    // than exposing the hard horizontal alpha cutoff of that sprite.
-    float mountain=1-step(.25,abs(_Region-3));
-    c*=lerp(1.0,smoothstep(.185,.28,IN.texcoord.y),_MountainFootFade*mountain);
+    // Fade only the independent valley raster, preserving the original sky/middle.
+    float valley=(1-smoothstep(.76,1.0,IN.texcoord.y))*smoothstep(0,.13,IN.texcoord.x)*(1-smoothstep(.87,1,IN.texcoord.x));
+    c*=lerp(1.0,valley,_CanyonValleyFade);
     c.rgb*=IN.color.rgb*IN.color.a;c.a*=IN.color.a;return c;
    }
    ENDCG

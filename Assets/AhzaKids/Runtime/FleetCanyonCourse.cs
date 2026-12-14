@@ -15,11 +15,13 @@ namespace AhzaKids
         // Both road banks have the ordinary mountain datum. Surface adds
         // only the independent launch device for wheel contact.
         public const float RoadDatum=0f;
+        public const float MaxFramingLift=1.25f;
+        public static float FrameLift(int region,float x)=>region==3?MaxFramingLift*Mathf.SmoothStep(0,1,Mathf.InverseLerp(64,Checkpoint,x))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(End+2,End+22,x))):0;
         public static float Surface(float x)
         {
             if(!Contains(x))return RoadDatum;
             if(!Supported(x))return -6f; // shadow plane only; never used as a landing surface
-            if(x<=Lip)return RampRise*Mathf.SmoothStep(0,1,Mathf.InverseLerp(RampStart,Lip,x));
+            if(x<=Lip){float t=Mathf.InverseLerp(RampStart,Lip,x);return RampRise*(.22f*t+.78f*t*t);}
             // The opposite cliff has a straight, level exit, continuous with the road.
             return RoadDatum;
         }

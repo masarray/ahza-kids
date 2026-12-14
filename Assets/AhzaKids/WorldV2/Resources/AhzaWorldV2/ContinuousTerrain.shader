@@ -42,25 +42,12 @@ Shader "AhzaKids/ContinuousTerrain" {
     float y=IN.world.y-_GroundY;
     bool mountain=abs(_Region-3)<.25;
     bool gap=mountain&&x>_Course.y&&x<_Course.z;
-    float rise=mountain&&x<=_Course.y?_Course.w*smoothstep(_Course.x,_Course.y,x):0;
-    // Keep the base deck, road paint and verge at the ordinary mountain height.
-    // Only the small, separate launch device follows the axle takeoff profile.
+    // Geometry only: the actual valley, cliff faces and launch ramp are authored PNG sprites.
     float h=y;
     float alpha=1;
     fixed3 col;
-    if(gap){
-     // A true opening in the foreground: reveal the same moving mountain
-     // layers, without a blue fill, panorama, horizontal floor or sky splice.
-     // Only short exposed cliff faces project inward below the road shoulder.
-     float depth=max(0,-.55-y);
-     float edge=min(x-_Course.y,_Course.z-x);
-     float faceWidth=min(.82,depth*.35);
-     if(y>=-.55 || edge>=faceWidth)discard;
-     fixed3 cliff=MaterialAt(float2(x*.66,y*.72),float2(2,1));
-     float shade=lerp(.54,.80,saturate(1-depth*.58));
-     col=cliff*shade;
-     alpha=1-smoothstep(max(0,faceWidth-.045),faceWidth,edge);
-    }else{
+    if(gap)discard;
+    {
      const float back=1.05,front=-.55;
      float verge=1-smoothstep(back+.17,back+.30,h);
      if(verge<=.001)discard;
@@ -80,22 +67,13 @@ Shader "AhzaKids/ContinuousTerrain" {
      // Shadow and exposed rocky banks are part of the same material, not an overlay.
      float shadow=1-smoothstep(0,.14,abs(h-front));
      col*=1-.14*shadow;
+     alpha=verge;
+     // Reveal authored rock beneath the ordinary asphalt; the grass transition
+     // is soft and world-registered, not a new painted ground plane.
      if(mountain){
       float distanceToEdge=x<=_Course.y?_Course.y-x:x-_Course.z;
-      float cliff=(1-smoothstep(.10,.85,distanceToEdge))*(1-smoothstep(-.82,-.55,h));
-      fixed3 rock=MaterialAt(float2(x*.58,y*.70),float2(2,1));
-      col=lerp(col,rock*lerp(.62,1,saturate((y+1.65)*.7)),cliff);
-     }
-     alpha=verge;
-     // Independent launch wedge sits ON the unchanged flat road; grass and
-     // lane markings never move vertically with it. Top matches Surface(x).
-     if(mountain && x>_Course.x && x<=_Course.y && rise>.001 && y>=0 && y<=rise){
-      fixed3 rampGrain=MaterialAt(float2(x*1.05,y*1.7),float2(0,1));
-      fixed3 rampFace=lerp(fixed3(.12,.16,.19),fixed3(.32,.39,.43),rampGrain.r);
-      float top=1-smoothstep(.035,.065,rise-y);
-      float rib=(1-smoothstep(.020,.045,abs(frac((x-_Course.x)*2.4)-.5)))*.12;
-      col=lerp(rampFace*(1-rib),fixed3(.82,.86,.84),top);
-      alpha=1;
+      float reveal=(1-smoothstep(.65,3.5,distanceToEdge))*(1-smoothstep(-.77,-.55,h));
+      alpha*=1-reveal;
      }
     }
     alpha*=IN.color.a; return fixed4(col*IN.color.rgb*alpha,alpha);
