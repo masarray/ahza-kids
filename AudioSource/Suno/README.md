@@ -1,0 +1,3 @@
+# SUNO source archive
+
+Eight immutable user MP3 blobs reconciled from main eac9fd79. Moved into AudioSource/Suno on the integration branch to prevent Unity importing raw MP3 duplicates. Main retains original upload path. recipe.json pins SHA-256, Git blob, SUNO ID and selected range. Mastering commit f825ccb8 passed all 16 WAV checks in run 48985677423. Runtime consumes the committed WAVs in Assets/AhzaKids/WorldV2/Resources/AhzaAudio, not these raw sources. The one-shot scoped writer is removed. Local reproducible mastering: python Tools/master_suno_batch.py (numpy 2.3.5, scipy 1.17.0, ffmpeg/ffprobe); python Tools/qualify_audio.py. Clothing Snap absent: original synthetic dress SFX retained. No additional SUNO credits consumed.

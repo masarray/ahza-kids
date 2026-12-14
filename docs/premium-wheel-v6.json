@@ -1,0 +1,247 @@
+{
+  "schema": 1,
+  "source": "Figma 0tragGxvcEVEny6odT6Gml, original 1536x1024 screenshots 143:7116 and 143:7117; square radial extraction, neutral brake backing, alpha matte, 4-tap sampling; corrected matte from exterior-connected tire silhouette only; all 12 inner wheel disks alpha>=245 through 86% of the physical diameter. Stable GUIDs and dimensions retained.",
+  "size": 256,
+  "assets": [
+    {
+      "name": "wheel-road",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-road.png",
+      "sha": "079b06674b6f2b5de880bf593c46c5df164205d0",
+      "guid": "079b06674b6f2b5de880bf593c46c5df",
+      "node": "143:7116",
+      "crop": [
+        256,
+        260,
+        204
+      ],
+      "bounds": [
+        7,
+        5,
+        249,
+        249
+      ],
+      "rimRadius": 0.355,
+      "diameter": 244
+    },
+    {
+      "name": "wheel-monster",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-monster.png",
+      "sha": "2c8c2bec651ac314b9c5412291213f8056f723bc",
+      "guid": "27f654fca82041dcfd1bb47e7e974682",
+      "node": "143:7116",
+      "crop": [
+        768,
+        264,
+        235
+      ],
+      "bounds": [
+        5,
+        5,
+        249,
+        249
+      ],
+      "rimRadius": 0.255,
+      "diameter": 244
+    },
+    {
+      "name": "joy-wheel-sport",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/joy-wheel-sport.png",
+      "sha": "303718c3319ab318564512fcc71ef333b9c13748",
+      "guid": "4d0499860b954f2aead2ffa3d75106d7",
+      "node": "143:7116",
+      "crop": [
+        1278,
+        260,
+        203
+      ],
+      "bounds": [
+        6,
+        5,
+        248,
+        250
+      ],
+      "rimRadius": 0.371,
+      "diameter": 245
+    },
+    {
+      "name": "joy-wheel-offroad",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/joy-wheel-offroad.png",
+      "sha": "aa3df0c31acc32d308558d86312b64918c9147ec",
+      "guid": "411fbc68e3d79b4edfd87551af4d8960",
+      "node": "143:7116",
+      "crop": [
+        257,
+        753,
+        214
+      ],
+      "bounds": [
+        7,
+        6,
+        248,
+        250
+      ],
+      "rimRadius": 0.288,
+      "diameter": 244
+    },
+    {
+      "name": "joy-wheel-candy",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/joy-wheel-candy.png",
+      "sha": "efafa7a073c04b07ef7f4fb4e7ace4cfea82f920",
+      "guid": "efafa7a073c04b07ef7f4fb4e7ace4cf",
+      "node": "143:7116",
+      "crop": [
+        768,
+        753,
+        207
+      ],
+      "bounds": [
+        6,
+        4,
+        249,
+        251
+      ],
+      "rimRadius": 0.354,
+      "diameter": 247
+    },
+    {
+      "name": "joy-wheel-star",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/joy-wheel-star.png",
+      "sha": "688d238e8e240f3664e047ed3561a6a8826e9d0a",
+      "guid": "d40c670b6964e09496d12a833d7e7090",
+      "node": "143:7116",
+      "crop": [
+        1277,
+        753,
+        207
+      ],
+      "bounds": [
+        7,
+        5,
+        248,
+        250
+      ],
+      "rimRadius": 0.365,
+      "diameter": 245
+    },
+    {
+      "name": "wheel-studio-turbo",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-studio-turbo.png",
+      "sha": "4b2de4fde9e734aa1507b789028223ceb673a55c",
+      "guid": "ab9c774fe221e6de131ad4512ecdb552",
+      "node": "143:7117",
+      "crop": [
+        266,
+        253,
+        205
+      ],
+      "bounds": [
+        7,
+        5,
+        249,
+        249
+      ],
+      "rimRadius": 0.365,
+      "diameter": 244
+    },
+    {
+      "name": "wheel-studio-rally",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-studio-rally.png",
+      "sha": "c57ab5f281f1e6f45425acb32c6bc6c65226888e",
+      "guid": "c57ab5f281f1e6f45425acb32c6bc6c6",
+      "node": "143:7117",
+      "crop": [
+        768,
+        253,
+        205
+      ],
+      "bounds": [
+        5,
+        5,
+        249,
+        249
+      ],
+      "rimRadius": 0.357,
+      "diameter": 244
+    },
+    {
+      "name": "wheel-studio-mesh",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-studio-mesh.png",
+      "sha": "0eeb517d986de29ea24ccb706728e2f6392cc481",
+      "guid": "2d7b89071c1adc9e43ceda1a4f24f9c5",
+      "node": "143:7117",
+      "crop": [
+        1270,
+        253,
+        205
+      ],
+      "bounds": [
+        7,
+        5,
+        249,
+        249
+      ],
+      "rimRadius": 0.373,
+      "diameter": 244
+    },
+    {
+      "name": "wheel-studio-trail",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-studio-trail.png",
+      "sha": "499713d70136c4bea5f849615097928fb48c31ea",
+      "guid": "c221353d43122381b7e2b31150eb55a2",
+      "node": "143:7117",
+      "crop": [
+        267,
+        735,
+        212
+      ],
+      "bounds": [
+        7,
+        5,
+        250,
+        251
+      ],
+      "rimRadius": 0.303,
+      "diameter": 246
+    },
+    {
+      "name": "wheel-studio-aero",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-studio-aero.png",
+      "sha": "b965d0e63712917a627dc68624e02dec2fc59165",
+      "guid": "4a04e0bb2f63a99ed3d1a2b6677c26db",
+      "node": "143:7117",
+      "crop": [
+        768,
+        735,
+        208
+      ],
+      "bounds": [
+        8,
+        7,
+        248,
+        250
+      ],
+      "rimRadius": 0.357,
+      "diameter": 243
+    },
+    {
+      "name": "wheel-studio-royal",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/WheelV6/wheel-studio-royal.png",
+      "sha": "681c97fdaebbd5a585e8cf52970a237605335a61",
+      "guid": "3f2d902f1c91ab5ebe14f9c376a7df6c",
+      "node": "143:7117",
+      "crop": [
+        1270,
+        735,
+        210
+      ],
+      "bounds": [
+        8,
+        7,
+        248,
+        249
+      ],
+      "rimRadius": 0.366,
+      "diameter": 242
+    }
+  ]
+}

@@ -2,8 +2,8 @@ name: Ahza Native & Android FIELD
 on:
   workflow_dispatch:
   push:
-    branches: [main, m7-premium-garage]
-    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'ProjectSettings/**']
+    branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1, bright-play-audio, 'art/premium-raster-v1']
+    paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Branding/**', 'Tools/check_scene_v4.py', 'docs/premium-scene-v4.json', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_premium_vehicle.py', 'Tools/check_cgi_vehicle.py', 'docs/premium-cgi-v5.json', 'docs/premium-vehicle-v3.json', 'Tools/check_world_assets.py', 'Tools/check_m9_assets.py', 'Assets/AhzaKids/WorldV2/**', 'docs/M9-world-assets.json', 'docs/FIELD-*-assets.json', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'Tools/check_packaged_launcher.py', 'Tools/smoke_field_android.py', 'ProjectSettings/**']
 concurrency:
   group: ahza-unity-field-main
   cancel-in-progress: false
@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Require committed SUNO masters
+        run: python3 Tools/qualify_audio.py
       - name: Check license configuration
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -55,6 +57,15 @@ jobs:
           python Tools/qualify_assets.py --native Qualification/out/UnityRest.png
           python Tools/check_motion_raster.py
           python Tools/check_gameplay_raster.py
+          python Tools/check_wash_raster.py
+          python Tools/check_finish_raster.py
+          python Tools/check_fleet_assets.py
+          python Tools/check_world_assets.py --native
+          python Tools/check_m9_assets.py --native
+          if test -f docs/premium-runtime-v1.json; then python Tools/check_premium_runtime.py --native; fi
+          if test -f docs/premium-vehicle-v3.json; then python Tools/check_premium_vehicle.py --native; fi
+          if test -f docs/premium-cgi-v5.json; then python Tools/check_cgi_vehicle.py; fi
+          if test -f docs/premium-scene-v4.json; then python Tools/check_scene_v4.py; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -63,18 +74,24 @@ jobs:
             unity-test-results/
             Qualification/out/
   android:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1' || github.ref == 'refs/heads/bright-play-audio' || github.ref == 'refs/heads/art/premium-raster-v1'
     needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      - name: Require committed SUNO masters
+        run: python3 Tools/qualify_audio.py
       - name: Check Unity license configuration
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: test -n "$UNITY_LICENSE" && test -n "$UNITY_EMAIL" && test -n "$UNITY_PASSWORD"
+      - name: Preflight Android runtime harness
+        run: |
+          python3 -m py_compile Tools/smoke_field_android.py
+          python3 Tools/smoke_field_android.py --self-test
       - name: Build exact-source Android APK
         uses: game-ci/unity-builder@v4.3.0
         env:
@@ -89,13 +106,47 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.5.0
-          androidVersionCode: 5
+          version: 0.16.0
+          androidVersionCode: 41
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |
           sudo chown -R "$(id -u):$(id -g)" build
+          python3 -m pip install Pillow==11.3.0
           python3 Tools/verify_field_apk.py
+      # Retain exact verified build bytes for diagnostic-only recovery; not a delivery artifact.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FIELD-verified-build-not-runtime-qualified
+          path: |
+            build/Android/AhzaKids-FIELD.apk
+            build/Android/FIELD-evidence.json
+            build/Android/FIELD-badging.txt
+            build/Android/FIELD-launcher-evidence.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+      - name: Enable KVM for Android player smoke
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Launch exact ARM64 FIELD APK and exercise real touch navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: true
+          script: python3 Tools/smoke_field_android.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: FIELD-Android-runtime-smoke
+          path: build/Android/runtime-smoke/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: AhzaKids-Android-FIELD
@@ -103,6 +154,7 @@ jobs:
             build/Android/AhzaKids-FIELD.apk
             build/Android/FIELD-evidence.json
             build/Android/FIELD-badging.txt
+            build/Android/FIELD-launcher-evidence.json
           if-no-files-found: error
           compression-level: 0
       - name: Retain failed verification diagnostics

@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "sourceNodes": [
+    "151:7116",
+    "144:7116",
+    "144:7117",
+    "144:7118",
+    "144:7119",
+    "144:7120"
+  ],
+  "fileKey": "0tragGxvcEVEny6odT6Gml",
+  "source": "Original Figma master screenshots, connected matte extraction, 2x registered canvas, corrected vest isolation and translucent round lenses. Steering preserves manually accepted T geometry.",
+  "scale": 2,
+  "assets": [
+    {
+      "name": "driver-head-happy",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/CharacterV6/driver-head-happy.png",
+      "sha": "72b7c5ad04cb526e974b915836fdb61ca4cf4bbe",
+      "guid": "72b7c5ad04cb526e974b915836fdb61c",
+      "w": 240,
+      "h": 220
+    },
+    {
+      "name": "driver-head-blink",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/CharacterV6/driver-head-blink.png",
+      "sha": "18ea02134a6fe3d3a89594df310b0ca46fcb688e",
+      "guid": "18ea02134a6fe3d3a89594df310b0ca4",
+      "w": 240,
+      "h": 220
+    },
+    {
+      "name": "driver-torso",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/CharacterV6/driver-torso.png",
+      "sha": "571f9fdfafc649984b2baa0a627c33e19a60726c",
+      "guid": "571f9fdfafc649984b2baa0a627c33e1",
+      "w": 240,
+      "h": 220
+    },
+    {
+      "name": "driver-paw",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/CharacterV6/driver-paw.png",
+      "sha": "5cadb13502759d9a4d4e985de31441bd35ec504c",
+      "guid": "5cadb13502759d9a4d4e985de31441bd",
+      "w": 240,
+      "h": 220
+    },
+    {
+      "name": "driver-wardrobe-atlas",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/CharacterV6/driver-wardrobe-atlas.png",
+      "sha": "0e69b0f997ab4ba667cc6d4abaaa1fc45f8e346f",
+      "guid": "0e69b0f997ab4ba667cc6d4abaaa1fc4",
+      "w": 1440,
+      "h": 880
+    },
+    {
+      "name": "standing-wardrobe-atlas",
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/CharacterV6/standing-wardrobe-atlas.png",
+      "sha": "3eed2e2a5bd5382a66590dc42f9fa5fbfa6fd617",
+      "guid": "3eed2e2a5bd5382a66590dc42f9fa5fb",
+      "w": 1920,
+      "h": 1920
+    }
+  ]
+}

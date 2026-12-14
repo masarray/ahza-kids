@@ -1,0 +1,271 @@
+{
+  "schema": 1,
+  "width": 900,
+  "height": 400,
+  "ppu": 100,
+  "axleY": 305,
+  "groundY": 380,
+  "wheelRadius": 75,
+  "vehicles": [
+    {
+      "id": "city",
+      "name": "Mobil Kota",
+      "rearX": 206,
+      "frontX": 670,
+      "seat": {
+        "x": 441,
+        "y": 113
+      },
+      "roof": {
+        "x": 384,
+        "y": 25
+      },
+      "decal": {
+        "x": 445,
+        "y": 225
+      },
+      "boost": {
+        "x": 126,
+        "y": 256
+      },
+      "driverWidth": 82,
+      "wheelRadius": 77,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "rally",
+      "name": "Mobil Jip",
+      "rearX": 239,
+      "frontX": 688,
+      "seat": {
+        "x": 434,
+        "y": 108
+      },
+      "roof": {
+        "x": 389,
+        "y": 29
+      },
+      "decal": {
+        "x": 440,
+        "y": 203
+      },
+      "boost": {
+        "x": 101,
+        "y": 257
+      },
+      "driverWidth": 82,
+      "wheelRadius": 79,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "speed",
+      "name": "Mobil Balap",
+      "rearX": 201,
+      "frontX": 678,
+      "seat": {
+        "x": 424,
+        "y": 135
+      },
+      "roof": {
+        "x": 387,
+        "y": 74
+      },
+      "decal": {
+        "x": 426,
+        "y": 240
+      },
+      "boost": {
+        "x": 75,
+        "y": 258
+      },
+      "driverWidth": 66,
+      "wheelRadius": 79,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "pickup",
+      "name": "Mobil Pikap",
+      "rearX": 215,
+      "frontX": 685,
+      "seat": {
+        "x": 498,
+        "y": 113
+      },
+      "roof": {
+        "x": 478,
+        "y": 42
+      },
+      "decal": {
+        "x": 481,
+        "y": 237
+      },
+      "boost": {
+        "x": 72,
+        "y": 258
+      },
+      "driverWidth": 75,
+      "wheelRadius": 77,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "police",
+      "name": "Mobil Polisi",
+      "rearX": 224,
+      "frontX": 678,
+      "seat": {
+        "x": 461,
+        "y": 145
+      },
+      "roof": {
+        "x": 411,
+        "y": 47
+      },
+      "decal": {
+        "x": 432,
+        "y": 255
+      },
+      "boost": {
+        "x": 68,
+        "y": 257
+      },
+      "driverWidth": 76,
+      "wheelRadius": 72,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "ambulance",
+      "name": "Ambulans",
+      "rearX": 237,
+      "frontX": 673,
+      "seat": {
+        "x": 547,
+        "y": 129
+      },
+      "roof": {
+        "x": 465,
+        "y": 22
+      },
+      "decal": {
+        "x": 359,
+        "y": 230
+      },
+      "boost": {
+        "x": 113,
+        "y": 262
+      },
+      "driverWidth": 70,
+      "wheelRadius": 69,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "fire",
+      "name": "Mobil Pemadam",
+      "rearX": 261,
+      "frontX": 669,
+      "seat": {
+        "x": 710,
+        "y": 153
+      },
+      "roof": {
+        "x": 711,
+        "y": 49
+      },
+      "decal": {
+        "x": 512,
+        "y": 247
+      },
+      "boost": {
+        "x": 79,
+        "y": 259
+      },
+      "driverWidth": 66,
+      "wheelRadius": 69,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "garbage",
+      "name": "Truk Sampah",
+      "rearX": 265,
+      "frontX": 681,
+      "seat": {
+        "x": 727,
+        "y": 137
+      },
+      "roof": {
+        "x": 747,
+        "y": 34
+      },
+      "decal": {
+        "x": 480,
+        "y": 232
+      },
+      "boost": {
+        "x": 75,
+        "y": 259
+      },
+      "driverWidth": 66,
+      "wheelRadius": 69,
+      "bodyLift": 0,
+      "openWindow": ""
+    },
+    {
+      "id": "monster",
+      "name": "Truk Monster",
+      "rearX": 208,
+      "frontX": 700,
+      "seat": {
+        "x": 486,
+        "y": 149
+      },
+      "roof": {
+        "x": 489,
+        "y": 83
+      },
+      "decal": {
+        "x": 491,
+        "y": 258
+      },
+      "boost": {
+        "x": 66,
+        "y": 276
+      },
+      "driverWidth": 75,
+      "wheelRadius": 106,
+      "bodyLift": 52,
+      "openWindow": ""
+    },
+    {
+      "id": "sports",
+      "name": "Mobil Sport",
+      "rearX": 181,
+      "frontX": 665,
+      "seat": {
+        "x": 467,
+        "y": 152
+      },
+      "roof": {
+        "x": 447,
+        "y": 100
+      },
+      "decal": {
+        "x": 453,
+        "y": 245
+      },
+      "boost": {
+        "x": 62,
+        "y": 264
+      },
+      "driverWidth": 66,
+      "wheelRadius": 79,
+      "bodyLift": 0,
+      "openWindow": ""
+    }
+  ]
+}

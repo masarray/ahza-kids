@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "nodes": [
+    "161:7116",
+    "161:7117",
+    "161:7118"
+  ],
+  "assets": [
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/kitten.png",
+      "sha": "f12fd8250973897f8b7c219dc61b628931510bd9",
+      "ppu": 320
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/musang.png",
+      "sha": "07697a1519bb80086a9376c73bc69f7f8f9dd9d9",
+      "ppu": 320
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/boutique.png",
+      "sha": "26c093d34c40b7c1cd05992c33619e29ffbe8ce3",
+      "ppu": 100
+    }
+  ],
+  "layout": "2 columns x 3 rows, 384 square cells: standing and driving; complete outfits 0..2 per character. No accessory layers."
+}

@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "nodes": [
+    "164:7116"
+  ],
+  "assets": [
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/kitten-expressions.png",
+      "sha": "9272579d179df72daf4f22c596e68f7cef88d30a",
+      "width": 1152,
+      "height": 768,
+      "ppu": 320
+    }
+  ],
+  "layout": "3 columns neutral/blink/smile, 2 rows standing/driving, 384px cells; default kitten only. Original V9 remains fallback."
+}

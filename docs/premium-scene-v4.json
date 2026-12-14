@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "version": "2432328259557471473",
+  "board": "138:7116",
+  "meadow": "136:7116",
+  "garbageReference": "137:7116",
+  "gameplayParent": "9328618888693906315cc73b6780c3317221f092",
+  "assets": [
+    {
+      "key": "premium-pothole",
+      "node": "137:7118",
+      "sha": "0658a26ec34e02bb8e0a4e0a7368ad86dccdabb7",
+      "width": 360,
+      "height": 100,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/premium-pothole.png",
+      "guid": "f4c700000658a26ec34e02bb8e0a4e0a"
+    },
+    {
+      "key": "premium-mud",
+      "node": "137:7120",
+      "sha": "185a1b5849df8a5f1d6f7ff2d9f51b081957de0c",
+      "width": 360,
+      "height": 100,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/premium-mud.png",
+      "guid": "f4c70001185a1b5849df8a5f1d6f7ff2"
+    },
+    {
+      "key": "home-centered",
+      "node": "138:7117",
+      "sha": "35602586d0a7f4dd83145e26d25ebbc046ccf3f4",
+      "width": 106,
+      "height": 106,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/home-centered.png",
+      "guid": "f4c7000235602586d0a7f4dd83145e26"
+    },
+    {
+      "key": "horn-centered",
+      "node": "138:7122",
+      "sha": "f878d1e3d3d2abc0cfd69cf6eafeceb42a273b6a",
+      "width": 128,
+      "height": 128,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/horn-centered.png",
+      "guid": "f4c70003f878d1e3d3d2abc0cfd69cf6"
+    },
+    {
+      "key": "alloy-brake-face",
+      "node": "138:7128",
+      "sha": "c55a7b3a83c2bcc0830cfc67b47b432a7ca02a4f",
+      "width": 200,
+      "height": 190,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/alloy-brake-face.png",
+      "guid": "f4c70004c55a7b3a83c2bcc0830cfc67"
+    },
+    {
+      "key": "alloy-gas-face",
+      "node": "138:7222",
+      "sha": "762ad7b6b7cf7b8c28f8a448f648bf17c18e3fb2",
+      "width": 200,
+      "height": 190,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/alloy-gas-face.png",
+      "guid": "f4c70005762ad7b6b7cf7b8c28f8a448"
+    },
+    {
+      "key": "sticker-studio-star",
+      "node": "138:7310",
+      "sha": "878fc5ea76144b2bafed928ce7ad131806d1595d",
+      "width": 192,
+      "height": 192,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/sticker-studio-star.png",
+      "guid": "f4c70006878fc5ea76144b2bafed928c"
+    },
+    {
+      "key": "sticker-studio-cloud",
+      "node": "138:7324",
+      "sha": "0daf5c2fef898172897b7f8eb73ffa8408617e59",
+      "width": 192,
+      "height": 192,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/sticker-studio-cloud.png",
+      "guid": "f4c700070daf5c2fef898172897b7f8e"
+    },
+    {
+      "key": "sticker-studio-bolt-coral",
+      "node": "138:7340",
+      "sha": "9fd39fe70a8b32ca03be071a1f0da1cfe9598f70",
+      "width": 192,
+      "height": 192,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/sticker-studio-bolt-coral.png",
+      "guid": "f4c700089fd39fe70a8b32ca03be071a"
+    },
+    {
+      "key": "sticker-studio-rainbow-pastel",
+      "node": "138:7347",
+      "sha": "6ac797889f4cc64e17efc7e54a35c3a9ea0f7816",
+      "width": 192,
+      "height": 192,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/sticker-studio-rainbow-pastel.png",
+      "guid": "f4c700096ac797889f4cc64e17efc7e5"
+    },
+    {
+      "key": "joy-choose-meadow",
+      "node": "138:7358",
+      "sha": "1839412930be20c436a607c98010178a0086983e",
+      "width": 480,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/joy-choose-meadow.png",
+      "guid": "f4c700101839412930be20c436a607c9"
+    },
+    {
+      "key": "joy-choose-city",
+      "node": "138:7376",
+      "sha": "cf4259d51cdb58c18a1b244b438e4fbc9cde6b6b",
+      "width": 480,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/joy-choose-city.png",
+      "guid": "f4c70011cf4259d51cdb58c18a1b244b"
+    },
+    {
+      "key": "joy-choose-coast",
+      "node": "138:7396",
+      "sha": "9801b974d3e3c8851092a20f06039a0ad4c3331f",
+      "width": 480,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/joy-choose-coast.png",
+      "guid": "f4c700129801b974d3e3c8851092a20f"
+    },
+    {
+      "key": "joy-choose-mountain",
+      "node": "138:7416",
+      "sha": "9535369575387f7ea4fb7797b37c910ecb4e933e",
+      "width": 480,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/joy-choose-mountain.png",
+      "guid": "f4c700139535369575387f7ea4fb7797"
+    },
+    {
+      "key": "joy-choose-snow",
+      "node": "138:7436",
+      "sha": "bdea2481a8c99a31e27e02c6e8b3e3bf8cc67a3a",
+      "width": 480,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/joy-choose-snow.png",
+      "guid": "f4c70014bdea2481a8c99a31e27e02c6"
+    },
+    {
+      "key": "joy-choose-rain",
+      "node": "138:7456",
+      "sha": "338a4583a31db301811348c38bf83ad87b90a5f9",
+      "width": 480,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/joy-choose-rain.png",
+      "guid": "f4c70015338a4583a31db301811348c3"
+    },
+    {
+      "key": "joy-choose-desert",
+      "node": "138:7476",
+      "sha": "7c11694b3d5809671cd04156b636b7a2f09da9c1",
+      "width": 480,
+      "height": 300,
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/SceneV4/joy-choose-desert.png",
+      "guid": "f4c700167c11694b3d5809671cd04156"
+    }
+  ]
+}

@@ -1,0 +1,282 @@
+[
+  {
+    "key": "joy-car-ambulance",
+    "sha": "c998fe486731bd657e97793d3bc3ae41a041215a",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-city",
+    "sha": "acf2ab64fdf91a81cc28c0c77e3687d257462c75",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-fire",
+    "sha": "08520c8d70da4dffb54e8fb4d4f79247a38bc6fc",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-garbage",
+    "sha": "543e13f98bc1f8de6bbf8759c3877e425f5c115c",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-monster",
+    "sha": "ab9b739fdbdf612bb85a10b2fc116c99cddc46ec",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-pickup",
+    "sha": "376df0496f9327002a61db380363776fce1747ef",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-police",
+    "sha": "3e81a6cb1cac39c6b6d678ad795586dc6e9a1cb9",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-rally",
+    "sha": "c93b70a3f9d408273cc007ca3593f8837f108d61",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-speed",
+    "sha": "0260f63d29575fecbccb5da8866271463350749d",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-car-sports",
+    "sha": "d98b547e83523ee7bc7ef2b2e7ad1e0932387217",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-care-customize",
+    "sha": "70ab65e6d4017d7d7d3283f7dd76d2b76e5f6330",
+    "width": 240,
+    "height": 110
+  },
+  {
+    "key": "joy-care-drive",
+    "sha": "b1e6a80cc41c7605e89f1391dd98d1600f9d28e9",
+    "width": 240,
+    "height": 110
+  },
+  {
+    "key": "joy-care-garage-centered",
+    "sha": "99ed60126bd9a613e8aa0685efe64fb6124e45bc",
+    "width": 240,
+    "height": 110
+  },
+  {
+    "key": "joy-care-wash",
+    "sha": "7ef3e74f56c41008d319fab103863f488d526104",
+    "width": 240,
+    "height": 110
+  },
+  {
+    "key": "joy-destination-heading",
+    "sha": "4eeb0468d5f573fa9f750d0c91fe4c4af4c14950",
+    "width": 850,
+    "height": 90
+  },
+  {
+    "key": "joy-driver-wardrobe-entry",
+    "sha": "e163ffda5ede918182a35b8ed214cc434471b3ff",
+    "width": 320,
+    "height": 100
+  },
+  {
+    "key": "joy-stage-garage",
+    "sha": "5ad54bf45d4bf3fe7202ec82ae7ce190ba41ab26",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-stage-select",
+    "sha": "1649b87e2f0791b48cc38a048289071b6cf2dbc2",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-stage-wash",
+    "sha": "721c7be63af26f93e0a6717ee30d99f519180d47",
+    "width": 650,
+    "height": 80
+  },
+  {
+    "key": "joy-wash-rinse",
+    "sha": "05085ec2232a47feee8ddcd7f0f999d8fc0987dd",
+    "width": 240,
+    "height": 110
+  },
+  {
+    "key": "joy-wash-soap",
+    "sha": "61d7fe371da0ecfd356b931f473fcca866ef5309",
+    "width": 240,
+    "height": 110
+  },
+  {
+    "key": "joy-workshop-tab-color",
+    "sha": "7fc6102bc8a23ff5e4afa9cb263fdf8f0d8c8729",
+    "width": 288,
+    "height": 92,
+    "node": "109:6567"
+  },
+  {
+    "key": "joy-workshop-tab-wheel",
+    "sha": "c291c1b4ad83d6f3359b24097b38706ee566574a",
+    "width": 288,
+    "height": 92,
+    "node": "109:6571"
+  },
+  {
+    "key": "joy-workshop-tab-sticker",
+    "sha": "4081d6605ecb6f2037fee4fc37b271a0c1f440b5",
+    "width": 288,
+    "height": 92,
+    "node": "109:6575"
+  },
+  {
+    "key": "joy-choose-meadow",
+    "sha": "82244cabf56a284d385d5712e8490b8e5777936c",
+    "width": 480,
+    "height": 300,
+    "node": "109:6764"
+  },
+  {
+    "key": "joy-choose-city",
+    "sha": "86f3a1a0fac4ddc326df9337a7791e06a4554344",
+    "width": 480,
+    "height": 300,
+    "node": "109:7140"
+  },
+  {
+    "key": "joy-choose-coast",
+    "sha": "2739774d6b47d8e1511bf7a73bb839d3ffc55871",
+    "width": 480,
+    "height": 300,
+    "node": "109:7416"
+  },
+  {
+    "key": "joy-choose-mountain",
+    "sha": "a37596dd98cfe549f7b7fd25e285d625d3890c6c",
+    "width": 480,
+    "height": 300,
+    "node": "109:7503"
+  },
+  {
+    "key": "joy-choose-snow",
+    "sha": "1b54b3c6fd65092428d6343a5a4c33e3161cd28d",
+    "width": 480,
+    "height": 300,
+    "node": "109:7601"
+  },
+  {
+    "key": "joy-choose-rain",
+    "sha": "d1c2348c3297b1e727bc47a4902f2ffb53efe44c",
+    "width": 480,
+    "height": 300,
+    "node": "109:7702"
+  },
+  {
+    "key": "joy-choose-desert",
+    "sha": "c808472b2accea69d444ff8b01132bb19c1e3ae6",
+    "width": 480,
+    "height": 300,
+    "node": "109:7890"
+  },
+  {
+    "key": "joy-alloy-brake-open-base",
+    "sha": "5d4a7c8703891db9570d918a2e6805c2c53333c4",
+    "width": 200,
+    "height": 190,
+    "node": "109:7991"
+  },
+  {
+    "key": "joy-alloy-gas-open-base",
+    "sha": "351e1df2d2bc8dfdb1876abb1014b66497fb2c3d",
+    "width": 200,
+    "height": 190,
+    "node": "109:7998"
+  },
+  {
+    "key": "joy-wardrobe-labels",
+    "sha": "b08cb4046a019a06beb12e8c9c8aab66217a1d8b",
+    "width": 960,
+    "height": 120,
+    "node": "109:8005"
+  },
+  {
+    "key": "drive-pothole-ragged",
+    "sha": "232d7d2868c72d99e91d80ec1b96370781b01bec",
+    "width": 360,
+    "height": 100,
+    "node": "109:8022"
+  },
+  {
+    "key": "drive-pothole-long",
+    "sha": "97fdce875d63b57f6916c0017d7bf7d75cb061b8",
+    "width": 360,
+    "height": 100,
+    "node": "109:8038"
+  },
+  {
+    "key": "drive-mud-splash",
+    "sha": "2e076e55f3a4ca62696f6b284084d9fc109733f7",
+    "width": 360,
+    "height": 100,
+    "node": "109:8053"
+  },
+  {
+    "key": "drive-mud-stream",
+    "sha": "0cefc7559e8d2afc9228d5ce7cac24655dab729f",
+    "width": 360,
+    "height": 100,
+    "node": "109:8067"
+  },
+  {
+    "key": "joy-wheel-sport",
+    "sha": "d7b42dab0e9c9873ba6d8ffd77d5315d4cccea02",
+    "width": 300,
+    "height": 300,
+    "node": "111:7141"
+  },
+  {
+    "key": "joy-wheel-offroad",
+    "sha": "3cc959fff1dbdc6fa7f65f2b560380440e77eaf4",
+    "width": 300,
+    "height": 300,
+    "node": "111:7151"
+  },
+  {
+    "key": "joy-wheel-candy",
+    "sha": "53a2e9ee89ebf42987e9a8d7f093814811f00dd7",
+    "width": 300,
+    "height": 300,
+    "node": "111:7161"
+  },
+  {
+    "key": "joy-wheel-star",
+    "sha": "3fc89ad11feb3af2241e378380b7712ceb5c249f",
+    "width": 300,
+    "height": 300,
+    "node": "111:7171"
+  },
+  {
+    "key": "joy-monster-wheel",
+    "sha": "3cc959fff1dbdc6fa7f65f2b560380440e77eaf4",
+    "width": 300,
+    "height": 300,
+    "node": "111:7180"
+  }
+]

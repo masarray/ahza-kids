@@ -1,9 +1,9 @@
 name: M4.1 Asset Admission
 on:
   push:
-    paths: ['Assets/**', 'Qualification/**', 'Tools/**', '.github/workflows/asset-admission.yml']
+    paths: ['Assets/**', 'Qualification/**', 'Tools/**', 'docs/FIELD-*-assets.json', '.github/workflows/asset-admission.yml']
   pull_request:
-    paths: ['Assets/**', 'Qualification/**', 'Tools/**', '.github/workflows/asset-admission.yml']
+    paths: ['Assets/**', 'Qualification/**', 'Tools/**', 'docs/FIELD-*-assets.json', '.github/workflows/asset-admission.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,15 @@ jobs:
           python-version: '3.12'
       - run: pip install Pillow==11.3.0
       - run: python Tools/qualify_assets.py
+      - run: if test -f docs/launcher-icon.json; then python Tools/check_launcher_icon.py; fi
+      - run: if test -f docs/premium-scene-v4.json; then python Tools/check_premium_runtime.py && python Tools/check_scene_v4.py; fi
+      - run: if test -f docs/FIELD-0.14.4-assets.json; then python Tools/check_m9_assets.py; fi
+      - run: if test -f docs/premium-vehicle-v3.json; then python Tools/check_fleet_assets.py && python Tools/check_premium_vehicle.py; fi
+      - run: if test -f docs/premium-cgi-v5.json; then python Tools/check_cgi_vehicle.py; fi
+      - run: if test -f docs/premium-wheel-v6.json; then python Tools/check_cgi_wheels.py; fi
+      - run: if test -f docs/premium-character-v6.json; then python Tools/check_cgi_character.py; fi
+      - run: if test -f docs/premium-fox-v7.json; then python Tools/check_cgi_fox.py; fi
+      - run: if test -f Tools/qualify_audio.py; then python Tools/qualify_audio.py; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

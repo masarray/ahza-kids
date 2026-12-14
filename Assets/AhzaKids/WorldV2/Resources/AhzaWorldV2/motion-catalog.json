@@ -1,0 +1,74 @@
+{
+  "trees": [
+    {
+      "key": "meadow-tree-0",
+      "width": 163,
+      "height": 211,
+      "world": 0,
+      "x": 14,
+      "y": 391,
+      "pivotX": 81.5,
+      "pivotY": 209
+    },
+    {
+      "key": "meadow-tree-1",
+      "width": 113,
+      "height": 146,
+      "world": 0,
+      "x": 419,
+      "y": 435,
+      "pivotX": 56.5,
+      "pivotY": 144
+    },
+    {
+      "key": "meadow-tree-2",
+      "width": 141,
+      "height": 184,
+      "world": 0,
+      "x": 990,
+      "y": 415,
+      "pivotX": 70.5,
+      "pivotY": 182
+    },
+    {
+      "key": "meadow-tree-3",
+      "width": 185,
+      "height": 241,
+      "world": 0,
+      "x": 1358,
+      "y": 363,
+      "pivotX": 92.5,
+      "pivotY": 239
+    },
+    {
+      "key": "coast-tree-0",
+      "width": 246,
+      "height": 263,
+      "world": 2,
+      "x": 53,
+      "y": 349,
+      "pivotX": 123,
+      "pivotY": 261
+    },
+    {
+      "key": "coast-tree-1",
+      "width": 246,
+      "height": 263,
+      "world": 2,
+      "x": 563,
+      "y": 349,
+      "pivotX": 123,
+      "pivotY": 261
+    },
+    {
+      "key": "coast-tree-2",
+      "width": 246,
+      "height": 263,
+      "world": 2,
+      "x": 1113,
+      "y": 349,
+      "pivotX": 123,
+      "pivotY": 261
+    }
+  ]
+}

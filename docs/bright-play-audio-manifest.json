@@ -1,0 +1,237 @@
+{
+  "status": "Eight mastered Suno Pro MP3 exports; eight original deterministic synthesis clips retained",
+  "base": "c4bf696c8bd958aa88f7c6efa800daefc0ae6f67",
+  "format": "PCM16 mono 22050 Hz; downbeat-aligned music loops; short SFX",
+  "tracks": [
+    {
+      "name": "music_menu",
+      "gitBlob": "5ce7ba44609461adce48145b50e827699009ed03",
+      "bytes": 1323186,
+      "seconds": 30.003,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "72003d92-e18e-48a2-a2d0-4f3e332653b0",
+      "sourceRangeSeconds": [
+        14.92973,
+        44.93296
+      ],
+      "sourceSha256": "08b067545f0183411ec3861a6617f361b78c36a1db45256f4f478f8f1f45aefb",
+      "sourceGitBlob": "3dada419c43c52bb5c5b893ee9efb435d0ec9620",
+      "peakDb": -7.54,
+      "rmsDb": -22.02,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "music_garage",
+      "gitBlob": "c844bd51fbdf73498daf57688839f7b8884db525",
+      "bytes": 1382154,
+      "seconds": 31.34,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "716437a1-782d-4248-854a-bf8173e658c8",
+      "sourceRangeSeconds": [
+        15.29033,
+        46.63071
+      ],
+      "sourceSha256": "c5b0f244f5d6d310bcd9f5f5ef866316bbe84f0dbcb2f25f7877286abc20bd70",
+      "sourceGitBlob": "4064d511f1d6844e1911d518049ed1e23644b32d",
+      "peakDb": -7.54,
+      "rmsDb": -22.54,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "music_wash",
+      "gitBlob": "cfc8ebf4ef60563470e1fa14edf519ce39399182",
+      "bytes": 1397958,
+      "seconds": 31.699,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "118a4906-b7f0-49d5-a76f-3f540e6f88cb",
+      "sourceRangeSeconds": [
+        9.27059,
+        40.96935
+      ],
+      "sourceSha256": "21d9006580f1651aeec25a42c34d0f3fef7aa02c87f0ecf495918956725ff2e2",
+      "sourceGitBlob": "4870ad4942b60a3814a627f4d67788a5fbb8c382",
+      "peakDb": -7.54,
+      "rmsDb": -22.2,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "music_drive",
+      "gitBlob": "3529ac91b53489b5195bc5db7ef7cb82e87928d9",
+      "bytes": 970052,
+      "seconds": 21.996,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "dcf2ca35-16bf-45e6-b66b-0685e8880d2d",
+      "sourceRangeSeconds": [
+        11.15481,
+        33.15048
+      ],
+      "sourceSha256": "bd9b88c7ae7d9086394cccd060c1e3286bffc3ab1cf947ac712bcd4ecac333ad",
+      "sourceGitBlob": "2e14812862c8e55440205e24b95220b9a06b04e2",
+      "peakDb": -7.54,
+      "rmsDb": -21.59,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "music_wardrobe",
+      "gitBlob": "2f85c4fa46f0995156f827186562ce6eb72d97aa",
+      "bytes": 1763602,
+      "seconds": 39.99,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "cb3598f4-9d26-4470-aa04-52cf10b697fd",
+      "sourceRangeSeconds": [
+        4.69431,
+        44.68433
+      ],
+      "sourceSha256": "29ddd0137fa0632ae0d5a213e0e889ad0b0f794c5810b3d34c5b486097d7bcce",
+      "sourceGitBlob": "b29f912ebcf41af833e710a6189d506bbb929204",
+      "peakDb": -7.54,
+      "rmsDb": -22.65,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "sfx_paint",
+      "gitBlob": "b9b54927d6b0e4d39681a4b26a183e0c5901c02a",
+      "bytes": 7982,
+      "seconds": 0.18,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_wheel",
+      "gitBlob": "716cec69cd055b2cb9ead9c335450c29cc2931eb",
+      "bytes": 11070,
+      "seconds": 0.25,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_sticker",
+      "gitBlob": "a82b0db2cf147fb571d309381e2bf96c7c0ec956",
+      "bytes": 7100,
+      "seconds": 0.16,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_dress",
+      "gitBlob": "102890b0929350d638affae1f33d543cffbd8ddb",
+      "bytes": 13274,
+      "seconds": 0.3,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_jump",
+      "gitBlob": "78b0d10140435dd0863e178e4200f30b91d519b2",
+      "bytes": 16802,
+      "seconds": 0.38,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_landing",
+      "gitBlob": "9460a04051f8935af2c5993992c9350a6e11411b",
+      "bytes": 32148,
+      "seconds": 0.728,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "5f58f1c6-d428-4340-b979-b7736008d809",
+      "sourceRangeSeconds": [
+        0.772018,
+        1.5
+      ],
+      "sourceSha256": "730c5594a34914890fd07aec2f174f3aa23b8f62922ff759842de69c20fe8af1",
+      "sourceGitBlob": "9c6568acb0ce6826526ad37a1e39d35722fd7339",
+      "peakDb": -8.4,
+      "rmsDb": -32.43,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "sfx_bubble",
+      "gitBlob": "b0ddb7d94b0ada1b0230986b38ef3427ed5c807b",
+      "bytes": 19740,
+      "seconds": 0.447,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "04b5d5a1-7ac4-4aae-8b2f-8b95b8c3d884",
+      "sourceRangeSeconds": [
+        0.053379,
+        0.5
+      ],
+      "sourceSha256": "a0d27c7544ec495870d037e5e39067e1e24946ddecfc176283a2289e22918a63",
+      "sourceGitBlob": "0edb65544827c750e9b82cad4402773695d5bcd3",
+      "peakDb": -8.4,
+      "rmsDb": -30.27,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "sfx_wash_sponge",
+      "gitBlob": "7d24cea546ca5d8d27e0f671eaed73f6d29e5a8a",
+      "bytes": 7982,
+      "seconds": 0.18,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_wash_rinse",
+      "gitBlob": "e8d873b250916622c5c3432de2a842f2706d4566",
+      "bytes": 8424,
+      "seconds": 0.19,
+      "source": "original deterministic synthesis"
+    },
+    {
+      "name": "sfx_clean",
+      "gitBlob": "ea497e2cd95d5dd592c9435c9b077c3192d3793b",
+      "bytes": 35238,
+      "seconds": 0.798,
+      "source": "Suno Pro user supplied MP3",
+      "sunoId": "878389ac-7cab-492a-b531-07c9ebb20bbb",
+      "sourceRangeSeconds": [
+        0.00195,
+        0.8
+      ],
+      "sourceSha256": "a8de4a3e3d3862fc7f0c8a013e8a64af5bc25832e9a9299f3e597a64e919c4df",
+      "sourceGitBlob": "edf156a696fa582caea18c19681cddb1e63065b2",
+      "peakDb": -8.4,
+      "rmsDb": -19.85,
+      "seamDelta": 0.0
+    },
+    {
+      "name": "sfx_reward",
+      "gitBlob": "ece9b9b0ca0f1ad142926bb92c80a8c6afc4a53c",
+      "bytes": 33120,
+      "seconds": 0.75,
+      "source": "original deterministic synthesis"
+    }
+  ],
+  "sunoCandidates": {
+    "music_menu": [
+      "5bc55a4f-9494-4118-b8fe-d8cea1dd43a7",
+      "72003d92-e18e-48a2-a2d0-4f3e332653b0"
+    ],
+    "music_garage": [
+      "4f266300-1c75-460d-8899-082f42546bdc",
+      "716437a1-782d-4248-854a-bf8173e658c8"
+    ],
+    "music_wash": [
+      "118a4906-b7f0-49d5-a76f-3f540e6f88cb",
+      "700fe37e-6f29-46b2-aceb-317c90419e9f"
+    ],
+    "music_drive": [
+      "dcf2ca35-16bf-45e6-b66b-0685e8880d2d",
+      "51d62322-f472-4e20-94ea-2763d5a6e151"
+    ],
+    "music_wardrobe": [
+      "32ba9411-6ed2-4cfc-bb31-d3cbc469fec3",
+      "cb3598f4-9d26-4470-aa04-52cf10b697fd"
+    ],
+    "sfx_clean": [
+      "1be81fe3-e929-4353-a4f6-eafb4029698e",
+      "878389ac-7cab-492a-b531-07c9ebb20bbb"
+    ],
+    "sfx_dress": [
+      "661030f7-dee7-48ae-b503-da34f261fb2b",
+      "de723a80-fa42-463a-91a9-95f093616354"
+    ],
+    "sfx_bubble": [
+      "04b5d5a1-7ac4-4aae-8b2f-8b95b8c3d884",
+      "ec3f999b-109f-4f6c-9ef1-dc98d71f125c"
+    ],
+    "sfx_landing": [
+      "5f58f1c6-d428-4340-b979-b7736008d809",
+      "3fdc0715-33cc-4976-81dc-69dc42fc8db8"
+    ]
+  }
+}

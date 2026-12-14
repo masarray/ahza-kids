@@ -1,0 +1,139 @@
+{
+  "schema": 1,
+  "figma": "0tragGxvcEVEny6odT6Gml",
+  "assets": [
+    {
+      "key": "snow-far",
+      "sha": "e5849e6139f8dd2724ade5184875f35aa183c825",
+      "node": "93:6431",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "snow-middle",
+      "sha": "a0a0847fe657ee9e405aa9ab467fccdeca40b00f",
+      "node": "93:6476",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "snow-road",
+      "sha": "4e0bdf47e82ace12fb71b56ce7820296ca4475d4",
+      "node": "94:6586",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "rain-far",
+      "sha": "6ac842edf95e93b066b2de088ce0eff263adca80",
+      "node": "93:6617",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "rain-middle",
+      "sha": "ebe6d83f02efffb344e89df253ac6a66ce453bf0",
+      "node": "93:6624",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "rain-road",
+      "sha": "37b92ceb82bdbcfe08ea2fab3803bb3ba5b4cffd",
+      "node": "94:6747",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "desert-far",
+      "sha": "77f927a933440e77c69f72805181108449bc0987",
+      "node": "93:7064",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "desert-middle",
+      "sha": "55fccf42dce186271c7665d2f2cb6aa5c98005f5",
+      "node": "93:7109",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "desert-road",
+      "sha": "26008972f4fc89500b37bb6cdd5029e356afea11",
+      "node": "94:6908",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "key": "choose-snow",
+      "sha": "604de6b1122394025acb16babc04be8946ac067c",
+      "node": "93:6517",
+      "width": 480,
+      "height": 300
+    },
+    {
+      "key": "choose-rain",
+      "sha": "efef67133ca2fd018de491693babab4f0dceb3dc",
+      "node": "93:6877",
+      "width": 480,
+      "height": 300
+    },
+    {
+      "key": "choose-desert",
+      "sha": "76517428f79355907f50e2db90e9eda5bf8fda61",
+      "node": "93:7150",
+      "width": 480,
+      "height": 300
+    },
+    {
+      "key": "choose-mountain",
+      "sha": "e3c414c91e870391027f3da6dcf73df7f15a88e8",
+      "node": "94:7069",
+      "width": 480,
+      "height": 300
+    },
+    {
+      "key": "home-centered",
+      "sha": "bf235a8d23c270177e472e8a8fcb06e465a29589",
+      "node": "97:6527",
+      "width": 106,
+      "height": 106
+    },
+    {
+      "key": "horn-centered",
+      "sha": "b46d2e5548564ee1c6d234b9ee51eacfc1b5d25b",
+      "node": "97:6536",
+      "width": 128,
+      "height": 128
+    },
+    {
+      "key": "care-garage-centered",
+      "sha": "cc231ec969b4ea4ab5d5a0a4b4f544e988853d93",
+      "node": "97:6550",
+      "width": 240,
+      "height": 110
+    },
+    {
+      "key": "alloy-brake-open-base",
+      "sha": "03a434f0797fdeea10f84473642dd586971861d5",
+      "node": "97:6563",
+      "width": 200,
+      "height": 190
+    },
+    {
+      "key": "alloy-gas-open-base",
+      "sha": "355af18aeb205fd8a05131a55c446bf35ff1d96a",
+      "node": "97:6571",
+      "width": 200,
+      "height": 190
+    },
+    {
+      "key": "workshop-garage",
+      "sha": "d200b83111fe7e14ddba8289ee1e65d827ca1d0d",
+      "node": "92:6430",
+      "width": 1600,
+      "height": 900
+    }
+  ]
+}

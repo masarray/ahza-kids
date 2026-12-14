@@ -13,6 +13,41 @@ namespace AhzaKids.Editor
     {
         const string ScenePath="Assets/AhzaKids/M5/FieldGarage.unity";
         const string Package="com.masarray.ahzakids";
+        static void ConfigureLauncherIcons()
+        {
+#if UNITY_ANDROID
+            const string root="Assets/AhzaKids/Branding/";
+            Texture2D Load(string name)
+            {
+                var t=AssetDatabase.LoadAssetAtPath<Texture2D>(root+name+".png");
+                if(!t||t.width!=512||t.height!=512)throw new BuildFailedException("Missing launcher texture: "+name);
+                return t;
+            }
+            var legacy=Load("launcher");
+            var background=Load("adaptive-background");
+            var foreground=Load("adaptive-foreground");
+            var target=NamedBuildTarget.Android;
+            foreach(var kind in new[]{UnityEditor.Android.AndroidPlatformIconKind.Legacy,UnityEditor.Android.AndroidPlatformIconKind.Round,UnityEditor.Android.AndroidPlatformIconKind.Adaptive})
+            {
+                var slots=PlayerSettings.GetPlatformIcons(target,kind);
+                if(slots.Length==0)throw new BuildFailedException("Missing Android icon slots: "+kind);
+                foreach(var slot in slots)
+                {
+                    if(kind==UnityEditor.Android.AndroidPlatformIconKind.Adaptive)
+                    {
+                        // Unity Android adaptive slots are background first, foreground second.
+                        // Inverting them places the opaque blurred background over the sharp master.
+                        slot.SetTextures(background,foreground);
+                    }
+                    else slot.SetTexture(legacy);
+                }
+                PlayerSettings.SetPlatformIcons(target,kind,slots);
+            }
+            Debug.Log("AHZA_FIELD_LAUNCHER_ICON configured: legacy, round, adaptive");
+#else
+            throw new BuildFailedException("Android launcher configuration requires Android active target");
+#endif
+        }
         [MenuItem("Ahza Kids/M5/Build Android FIELD APK")]
         public static void Build()
         {
@@ -21,16 +56,13 @@ namespace AhzaKids.Editor
             if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
             BrightPlayAdmission.ValidateCommitted();
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
-            var root=BrightPlayGaragePreview.CreateConfigured(scene);
-            var cam=new GameObject("Bright Play Camera").AddComponent<Camera>();
-            cam.tag="MainCamera";cam.orthographic=true;cam.orthographicSize=4.5f;cam.aspect=16f/9f;
-            cam.transform.position=new Vector3(0,0,-10);cam.clearFlags=CameraClearFlags.SolidColor;cam.backgroundColor=Color.black;
-            cam.gameObject.AddComponent<AudioListener>();root.GetComponent<AhzaKids.BrightPlayGarage>().SetCamera(cam);
+            FleetAdventurePreview.CreateConfigured(scene);
             // Persist only serialized configuration; runtime paint, particles and sounds are created in Start.
             if(!EditorSceneManager.SaveScene(scene,ScenePath))throw new BuildFailedException("Cannot save FIELD startup scene");
             PlayerSettings.companyName="Masarray";PlayerSettings.productName="Ahza Kids";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,Package);
-            PlayerSettings.bundleVersion="0.5.0";PlayerSettings.Android.bundleVersionCode=5;
+            ConfigureLauncherIcons();
+            PlayerSettings.bundleVersion="0.16.0";PlayerSettings.Android.bundleVersionCode=41;
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait=false;PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;PlayerSettings.allowedAutorotateToLandscapeRight=true;
@@ -43,6 +75,11 @@ namespace AhzaKids.Editor
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,new[]{GraphicsDeviceType.OpenGLES3});
             PlayerSettings.colorSpace=ColorSpace.Gamma;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android,ManagedStrippingLevel.Low);
+            // UUM-138419: dynamically created SpriteMask native class 331 can be removed
+            // from Android IL2CPP builds when the Tilemap module is not installed.
+            // Preserve engine native classes for FIELD; managed stripping remains Low.
+            PlayerSettings.stripEngineCode=false;
+            Debug.Log("AHZA_FIELD_ENGINE_STRIPPING "+PlayerSettings.stripEngineCode);
             EditorUserBuildSettings.buildAppBundle=false;EditorUserBuildSettings.exportAsGoogleAndroidProject=false;
             string output="build/Android/AhzaKids-FIELD.apk";
             Directory.CreateDirectory(Path.GetDirectoryName(output));

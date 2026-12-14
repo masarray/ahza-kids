@@ -1,0 +1,436 @@
+"""Qualify exact-source signed FIELD APK using verified Android launch and real touch."""
+import hashlib
+import os
+import json
+import re
+import struct
+import subprocess
+import time
+from pathlib import Path
+
+root = Path("build/Android")
+out = root / "runtime-smoke"
+out.mkdir(parents=True, exist_ok=True)
+pkg = "com.masarray.ahzakids"
+expected_commit = os.environ.get("GITHUB_SHA", "")
+expected_version = "0.16.0"
+steps = []
+state = {"commit": expected_commit, "apk_sha256": None, "status": "FAIL", "steps": steps}
+
+def adb(*args, timeout=60):
+    return subprocess.check_output(["adb", *args], stderr=subprocess.STDOUT, timeout=timeout)
+
+def cmd(*args, timeout=60):
+    return adb(*args, timeout=timeout).decode(errors="replace").strip()
+
+def launch_activity(component):
+    return cmd("shell", "am", "start", "-W", "-S", "-n", component, timeout=90)
+
+def prepare_emulator():
+    # This is a disposable CI AVD, not a change to the game or a user's device.
+    cmd("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+    if cmd("shell", "settings", "get", "secure", "immersive_mode_confirmations") != "confirmed":
+        raise RuntimeError("Emulator immersive confirmation could not be configured")
+
+def isolate_emulator_messaging():
+    # Only the disposable CI AVD: Google Messages ANR stole focus in run 49059657912.
+    package = "com.google.android.apps.messaging"
+    packages = cmd("shell", "pm", "list", "packages", "--user", "0").splitlines()
+    if "package:" + package not in packages:
+        return
+    cmd("shell", "am", "force-stop", "--user", "0", package)
+    cmd("shell", "pm", "disable-user", "--user", "0", package)
+    disabled = cmd("shell", "pm", "list", "packages", "-d", "--user", "0").splitlines()
+    if "package:" + package not in disabled:
+        raise RuntimeError("CI Messages package isolation could not be verified")
+    print("CI AVD: unrelated Messages package disabled", flush=True)
+
+def immersive_visible(windows):
+    # Check the actual WindowManager surface rather than matching unrelated log text.
+    for section in re.split(r"(?m)^  Window #\d+ ", windows)[1:]:
+        if "ImmersiveModeConfirmation" in section.splitlines()[0]:
+            if "mHasSurface=true" in section and "isVisible=true" in section:
+                return True
+    return False
+
+def dismiss_immersive():
+    windows = cmd("shell", "dumpsys", "window", "windows")
+    if not immersive_visible(windows):
+        return False
+    w, h = capture("system-immersive-confirmation")
+    # Exact fallback for the observed API35 Pixel_5 landscape surface (run 49046884173).
+    # Only click when WindowManager confirms the visible system prompt and geometry matches.
+    if (w, h) != (2340, 1080):
+        raise RuntimeError("Visible Android immersive prompt on unexpected display geometry")
+    cmd("shell", "input", "tap", "1697", "522")
+    time.sleep(1)
+    return True
+
+def launcher_anr_visible(windows):
+    # Only the exact unrelated Pixel Launcher ANR, observed in V8 run 49093710851.
+    # Never suppress an Ahza Kids ANR or an unknown system dialog.
+    for section in re.split(r"(?m)^  Window #\d+ ", windows)[1:]:
+        if "Application Not Responding: com.google.android.apps.nexuslauncher}" in section.splitlines()[0]:
+            if "mHasSurface=true" in section and "isVisible=true" in section:
+                return True
+    return False
+
+def recover_launcher_anr():
+    windows = cmd("shell", "dumpsys", "window", "windows")
+    if not launcher_anr_visible(windows):
+        return False
+    capture("system-launcher-anr")
+    print("CI AVD: confirmed unrelated Pixel Launcher ANR; force-stop launcher only", flush=True)
+    cmd("shell", "am", "force-stop", "--user", "0", "com.google.android.apps.nexuslauncher")
+    for _ in range(10):
+        if not launcher_anr_visible(cmd("shell", "dumpsys", "window", "windows")):
+            return True
+        time.sleep(1)
+    raise RuntimeError("Pixel Launcher ANR dialog persists after bounded recovery")
+
+def self_test():
+    # Execute the production wrapper and launch path, not an imitation.
+    from unittest.mock import patch
+    component = pkg + "/.UnityPlayerActivity"
+    with patch.object(subprocess, "check_output", return_value=b"Status: ok\n") as run:
+        assert launch_activity(component) == "Status: ok"
+        run.assert_called_once_with(["adb", "shell", "am", "start", "-W", "-S", "-n", component], stderr=subprocess.STDOUT, timeout=90)
+    with patch.object(subprocess, "check_output", return_value=b" x86_64,arm64-v8a\n") as run:
+        assert cmd("shell", "getprop", "ro.product.cpu.abilist") == "x86_64,arm64-v8a"
+        run.assert_called_once_with(["adb", "shell", "getprop", "ro.product.cpu.abilist"], stderr=subprocess.STDOUT, timeout=60)
+    with patch.object(subprocess, "check_output", side_effect=subprocess.TimeoutExpired("adb", 90)):
+        try:
+            launch_activity(component)
+        except subprocess.TimeoutExpired:
+            pass
+        else:
+            raise AssertionError("Timeout must propagate")
+    with patch(__name__ + ".cmd", side_effect=["", "confirmed"]) as command:
+        prepare_emulator()
+        assert command.call_count == 2
+        command.assert_any_call("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
+    with patch(__name__ + ".cmd", side_effect=["", "null"]):
+        try:
+            prepare_emulator()
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Unconfirmed setting must fail")
+    visible = "  Window #5 Window{abc u0 ImmersiveModeConfirmation}:\n    mHasSurface=true\n    isVisible=true\n  Window #6 Window{def u0 Other}:\n    isVisible=false"
+    assert immersive_visible(visible)
+    assert not immersive_visible(visible.replace("mHasSurface=true", "mHasSurface=false"))
+    assert not immersive_visible("  Window #0 Window{abc u0 Game}:\n    mHasSurface=true\n    isVisible=true")
+    with patch(__name__ + ".cmd", side_effect=[visible, ""]) as command, patch(__name__ + ".capture", return_value=(2340, 1080)), patch.object(time, "sleep"):
+        assert dismiss_immersive()
+        command.assert_any_call("shell", "input", "tap", "1697", "522")
+    with patch(__name__ + ".cmd", return_value="  Window #0 Window{abc u0 Game}:") as command:
+        assert not dismiss_immersive()
+        assert command.call_count == 1
+    messaging = "com.google.android.apps.messaging"
+    with patch(__name__ + ".cmd", side_effect=["package:" + messaging, "", "", "package:" + messaging]) as command:
+        isolate_emulator_messaging()
+        command.assert_any_call("shell", "am", "force-stop", "--user", "0", messaging)
+        command.assert_any_call("shell", "pm", "disable-user", "--user", "0", messaging)
+    with patch(__name__ + ".cmd", return_value="package:android") as command:
+        isolate_emulator_messaging()
+        assert command.call_count == 1
+    with patch(__name__ + ".cmd", side_effect=["package:" + messaging, "", "", "package:android"]):
+        try:
+            isolate_emulator_messaging()
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Unverified isolation must fail")
+    transient = subprocess.CalledProcessError(255, ["adb", "logcat"])
+    with patch(__name__ + ".cmd", side_effect=[transient, "AHZA_FIELD_READY"]) as command, patch.object(time, "sleep"):
+        assert logs() == "AHZA_FIELD_READY"
+        assert command.call_count == 2
+    with patch(__name__ + ".cmd", side_effect=transient) as command, patch.object(time, "sleep"):
+        try:
+            logs()
+        except subprocess.CalledProcessError:
+            assert command.call_count == 3
+        else:
+            raise AssertionError("Persistent logcat failure must fail")
+    anr = "  Window #6 Window{abc u0 Application Not Responding: com.google.android.apps.nexuslauncher}:\n    mHasSurface=true\n    isVisible=true"
+    assert launcher_anr_visible(anr)
+    assert not launcher_anr_visible(anr.replace("isVisible=true", "isVisible=false"))
+    assert not launcher_anr_visible(anr.replace("com.google.android.apps.nexuslauncher", pkg))
+    with patch(__name__ + ".cmd", side_effect=[anr, "", ""]) as command, patch(__name__ + ".capture", return_value=(2340, 1080)):
+        assert recover_launcher_anr()
+        command.assert_any_call("shell", "am", "force-stop", "--user", "0", "com.google.android.apps.nexuslauncher")
+    with patch(__name__ + ".cmd", return_value="") as command:
+        assert not recover_launcher_anr()
+        assert command.call_count == 1
+    with patch(__name__ + ".cmd", return_value=anr), patch(__name__ + ".capture"), patch.object(time, "sleep"):
+        try:
+            recover_launcher_anr()
+        except RuntimeError:
+            pass
+        else:
+            raise AssertionError("Persistent unrelated ANR must fail")
+    assert latest_shop_balance("AHZA_FIELD_SHOP_BALANCE 12\nAHZA_FIELD_SHOP_BALANCE 14") == 14
+    try:
+        latest_shop_balance("no shop")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Missing shop balance must fail")
+    print("P0 command/launch/immersive/isolation/logcat/launcher ANR/shop preflight PASS", flush=True)
+
+def logs():
+    # Runtime markers are in main; crash buffer preserves fatal diagnostics.
+    # Retry only the idempotent read, never a touch or application transition.
+    for attempt in range(3):
+        try:
+            return cmd("logcat", "-b", "main", "-b", "crash", "-d", "-v", "threadtime", timeout=15)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            if attempt == 2:
+                raise
+            print("Transient ADB log read:", exc, flush=True)
+            time.sleep(1)
+
+
+def evidence(name, *args):
+    try:
+        (out / name).write_bytes(adb(*args))
+    except Exception as exc:
+        (out / name).write_text(str(exc))
+
+def capture(name):
+    png = adb("exec-out", "screencap", "-p")
+    if png[:8] != b"\x89PNG\r\n\x1a\n":
+        raise RuntimeError("Screenshot unavailable")
+    (out / (name + ".png")).write_bytes(png)
+    return struct.unpack(">II", png[16:24])
+
+def wait_for(marker, previous="", timeout=90):
+    deadline = time.monotonic() + timeout
+    baseline = previous.count(marker)
+    while time.monotonic() < deadline:
+        data = logs()
+        # Restrict Unity managed errors to Unity messages; do not mistake unrelated OS logs for game errors.
+        bad = next((line for line in data.splitlines() if re.search(r"AHZA_FIELD_START_FAILED|Could not produce class with ID 331|Invalid sorting group ID", line) or ("Unity" in line and re.search(r"NullReferenceException|MissingMethodException|InvalidOperationException|IndexOutOfRangeException", line))), None)
+        if bad:
+            raise RuntimeError("Android player error: " + bad)
+        if data.count(marker) > baseline:
+            steps.append(marker)
+            print("PASS", marker, flush=True)
+            return
+        time.sleep(1)
+    raise RuntimeError("Missing runtime marker: " + marker)
+
+def tap(x, y):
+    w, h = capture("before-" + str(len(steps)))
+    if w <= h:
+        raise RuntimeError("Player is not landscape")
+    scale = min(w / 16, h / 9)
+    cmd("shell", "input", "tap", str(round(w / 2 + x * scale)), str(round(h / 2 - y * scale)))
+
+def latest_shop_balance(data):
+    values = re.findall(r"AHZA_FIELD_SHOP_BALANCE (\d+)\b", data)
+    if not values:
+        raise RuntimeError("Missing actual shop balance")
+    return int(values[-1])
+
+def drive_to_place(place, stage):
+    # Use a genuine held accelerator gesture, never a debug scene jump.
+    w, h = capture("approach-" + place)
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    previous = logs()
+    marker = "AHZA_FIELD_PLACE_NEARBY " + place
+    baseline = previous.count(marker)
+    deadline = time.monotonic() + 90
+    for _ in range(40):
+        if time.monotonic() >= deadline:
+            break
+        cmd("shell", "input", "swipe", str(gx), str(gy), str(gx), str(gy), "850")
+        data = logs()
+        if data.count(marker) > baseline:
+            steps.append(marker)
+            print("PASS", marker, flush=True)
+            # Avoid a screenshot/extra delay while coasting past a roadside stop.
+            sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
+            cmd("shell", "input", "tap", str(sx), str(sy))
+            wait_for("AHZA_FIELD_PLACE_ENTER " + place, data, 45)
+            wait_for("AHZA_FIELD_STAGE " + stage, data, 45)
+            capture("arrive-" + place)
+            if stage == "Shop":
+                wait_for("AHZA_FIELD_SHOP_BALANCE ", data, 15)
+                return latest_shop_balance(logs())
+            return None
+    raise RuntimeError("Roadside destination not reached through accelerator input: " + place)
+
+def transition(x, y, marker, name):
+    previous = logs()
+    tap(x, y)
+    wait_for(marker, previous, 45)
+    time.sleep(1)
+    capture(name)
+
+if __name__ == "__main__":
+    import sys
+    if sys.argv[1:] == ["--self-test"]:
+        self_test()
+        sys.exit(0)
+    if sys.argv[1:]:
+        raise SystemExit("Unknown arguments")
+
+try:
+    apk = root / "AhzaKids-FIELD.apk"
+    report = json.loads((root / "FIELD-evidence.json").read_text())
+    digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+    if not expected_commit or report["commit"] != expected_commit or report["sha256"] != digest:
+        raise RuntimeError("Exact-source APK identity mismatch")
+    state["apk_sha256"] = digest
+    abi = cmd("shell", "getprop", "ro.product.cpu.abilist")
+    state["emulator_abi"] = abi
+    print("ABI:", abi, flush=True)
+    if "arm64-v8a" not in abi:
+        raise RuntimeError("Emulator image lacks ARM64 support")
+    isolate_emulator_messaging()
+    install = cmd("install", "-r", str(apk))
+    print("Install:", install, flush=True)
+    if "Success" not in install:
+        raise RuntimeError("APK install failed")
+    cmd("shell", "pm", "clear", pkg)
+    cmd("shell", "input", "keyevent", "82")
+    prepare_emulator()
+    recover_launcher_anr()
+    component = cmd("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", pkg).splitlines()[-1]
+    if not component.startswith(pkg + "/"):
+        raise RuntimeError("Cannot resolve game launcher: " + component)
+    state["launcher"] = component
+    cmd("logcat", "-c")
+    launch = launch_activity(component)
+    (out / "launch.txt").write_text(launch)
+    print(launch, flush=True)
+    if "Error:" in launch or "Status: ok" not in launch:
+        raise RuntimeError("Activity launch failed")
+    time.sleep(3)
+    capture("00-after-launch")
+    evidence("activity-after-launch.txt", "shell", "dumpsys", "activity", "activities")
+    evidence("process-after-launch.txt", "shell", "ps", "-A")
+    # The OS may briefly show a fullscreen confirmation even after the setting update.
+    # Wait for Unity with the actual overlay dismissed, never count the prompt as a game tap.
+    for _ in range(3):
+        if not dismiss_immersive():
+            time.sleep(2)
+        else:
+            time.sleep(2)
+    if immersive_visible(cmd("shell", "dumpsys", "window", "windows")):
+        raise RuntimeError("Android immersive confirmation still intercepts game focus")
+    # Handle a launcher ANR that appeared during the first activity transition.
+    # Do not count this as readiness; require actual game marker and all touch steps.
+    if recover_launcher_anr():
+        state["launcher_anr_recovered"] = True
+        # Bring the existing activity to foreground, without clearing game state.
+        cmd("shell", "am", "start", "-W", "-n", component, timeout=90)
+    capture("00-after-system-preparation")
+    wait_for("AHZA_FIELD_READY " + expected_version, timeout=150)
+    time.sleep(2)
+    capture("01-select-city")
+    transition(-.18, 1.43, "AHZA_FIELD_DRIVER_TOUCH", "01a-driver-reaction")
+    for vehicle in ("rally", "speed", "pickup", "police", "ambulance", "fire", "garbage", "monster", "sports", "city", "rally"):
+        transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "fleet-" + vehicle + "-" + str(len(steps)))
+    transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "03-garage")
+    transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "03a-wardrobe")
+    transition(-4.05, 3.82, "AHZA_FIELD_CHARACTER 1", "03b-musang")
+    transition(-5.65, 3.82, "AHZA_FIELD_CHARACTER 0", "03c-kitten")
+    transition(-3.8, -.35, "AHZA_FIELD_CHARACTER_TOUCH", "03c-kitten-reaction")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "03d-garage")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
+    transition(-1.775, .88, "AHZA_FIELD_STAGE Ride", "05-city-ride")
+    drive_to_place("wash", "Wash")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05a-resume-from-wash")
+    balance = drive_to_place("boutique", "Shop")
+    if balance < 4:
+        raise RuntimeError("Insufficient starter coins at first boutique")
+    bought = "AHZA_FIELD_LOOK 0 1 " + str(balance - 4)
+    transition(3.45, -1.32, bought, "05c-purchase-floral-look")
+    transition(3.45, -1.32, bought, "05d-reselect-without-charge")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05e-resume-with-look")
+    previous = logs()
+    w, h = capture("05f-before-reverse")
+    scale = min(w / 16, h / 9)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    cmd("shell", "input", "swipe", str(bx), str(by), str(bx), str(by), "1600")
+    wait_for("AHZA_FIELD_REVERSE", previous, 20)
+    capture("05g-reversed")
+    drive_to_place("workshop", "Garage")
+    transition(-1.32, -2.89, "AHZA_FIELD_WORKSHOP_PAINT 3", "05h-workshop-paint")
+    tap(-1.65, -1.98)
+    transition(-3.48, -3.37, "AHZA_FIELD_WORKSHOP_WHEEL 2", "05i-workshop-wheel")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05j-resume-from-workshop")
+    drive_to_place("dealer", "Select")
+    transition(6.1, .3, "AHZA_FIELD_VEHICLE speed", "05k-dealer-select-car")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05l-resume-from-dealer")
+    # Return to the rally used for the boutique and verify the acquired outfit is retained.
+    transition(-7.05, 3.56, "AHZA_FIELD_STAGE Select", "06-return-select")
+    transition(-6.1, .3, "AHZA_FIELD_VEHICLE rally", "06-return-rally")
+    transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "06a-return-garage")
+    previous = logs()
+    transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "06b-owned-look")
+    wait_for("AHZA_FIELD_WARDROBE_BALANCE ", previous, 15)
+    wardrobe_balances = re.findall(r"AHZA_FIELD_WARDROBE_BALANCE (\d+)\b", logs())
+    current_balance = int(wardrobe_balances[-1])
+    if current_balance < balance - 4:
+        raise RuntimeError("Unexpected loss of earned coins during roadside visits")
+    transition(3.45, -1.32, "AHZA_FIELD_LOOK 0 1 " + str(current_balance), "06c-equip-owned-look-in-garage")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "06d-exit-wardrobe")
+    for vehicle in ("speed", "pickup", "police", "ambulance", "fire"):
+        transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "07-role-" + vehicle)
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "07a-garden-destination")
+    transition(-5.325, .88, "AHZA_FIELD_STAGE Ride", "07b-garden-ride")
+    previous = logs()
+    tap(2.605, -.60)
+    wait_for("AHZA_FIELD_TREE_WATER_START", previous, 20)
+    wait_for("AHZA_FIELD_TREE_WATERED 1", previous, 20)
+    capture("07c-garden-watered")
+    # The fire rescue must be reached using the actual pedals, not an editor/debug jump.
+    # Short forward/brake pulses avoid passing the small roadside encounter at full speed.
+    previous = logs()
+    w, h = capture("08-fire-approach")
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    marker = "AHZA_FIELD_FIRE_READY"
+    baseline = previous.count(marker)
+    for _ in range(8):
+        cmd("shell", "input", "swipe", str(gx), str(gy), str(gx), str(gy), "600")
+        cmd("shell", "input", "swipe", str(bx), str(by), str(bx), str(by), "700")
+        data = logs()
+        if data.count(marker) > baseline:
+            steps.append(marker)
+            print("PASS", marker, flush=True)
+            break
+    else:
+        raise RuntimeError("Roadside fire not reached and stopped using actual pedal input")
+    capture("08a-fire-before")
+    previous = logs()
+    tap(0, 2.38)  # Existing visible 'Sentuh api' action, no debug command.
+    wait_for("AHZA_FIELD_FIRE_WATER_START", previous, 20)
+    wait_for("AHZA_FIELD_FIRE_EXTINGUISHED", previous, 20)
+    capture("08b-fire-extinguished")
+    state["status"] = "PASS"
+except Exception as exc:
+    state["error"] = str(exc)
+    print("FAIL:", exc, flush=True)
+    raise
+finally:
+    (out / "result.json").write_text(json.dumps(state, indent=2))
+    evidence("logcat.txt", "logcat", "-b", "all", "-d", "-v", "threadtime")
+    evidence("activity-final.txt", "shell", "dumpsys", "activity", "activities")
+    evidence("window-final.txt", "shell", "dumpsys", "window", "windows")
+    evidence("process-final.txt", "shell", "ps", "-A")
+    evidence("package.txt", "shell", "dumpsys", "package", pkg)
+    evidence("exit-info.txt", "shell", "dumpsys", "activity", "exit-info", pkg)
+    try:
+        capture("99-final")
+    except Exception as exc:
+        print("Final capture unavailable:", exc, flush=True)
+    # Keep actionable player diagnostics in the job log as well as the artifact.
+    log = (out / "logcat.txt").read_text(errors="replace")
+    selected = [line for line in log.splitlines() if re.search(r"com\.masarray\.ahzakids|\bUnity\s*:|AndroidRuntime|Fatal signal|NativeBridge|houdini|ndk_translation|AHZA_FIELD", line, re.I)]
+    print("\n".join(selected[-350:]), flush=True)
