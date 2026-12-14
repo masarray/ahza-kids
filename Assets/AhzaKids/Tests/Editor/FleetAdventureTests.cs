@@ -147,16 +147,18 @@ public sealed partial class BrightPlayAdmissionTests
                 a.SetPedals(1,0);
                 for(int i=0;i<2200&&a.NearbyPlaceId!=id;i++)a.Advance(.02f);
                 Assert.That(a.NearbyPlaceId,Is.EqualTo(id),"Destination must be reachable by driving");
+                Assert.That(a.VisibleDestinationBeacons,Is.GreaterThan(0),"A nearby storefront has a visible radiant beacon");
                 Assert.That(a.RequestNearbyPlaceStop(),Is.True);
                 for(int i=0;i<400&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
                 Assert.That(a.Mode,Is.EqualTo(stage));Assert.That(a.Speed,Is.Zero);
+                if(id!="boutique")Assert.That(a.ServiceInteriorId,Is.EqualTo(id),"Roadside service opens its own CGI interior");
             }
             void Resume(){
                 float position=a.RegionDistanceTravelled;int region=a.ActiveRegion;
                 a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
                 Assert.That(a.RegionDistanceTravelled,Is.EqualTo(position));Assert.That(a.ActiveRegion,Is.EqualTo(region));
             }
-            Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();
+            Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();Assert.That(a.ServiceInteriorId,Is.Empty);
             Visit("boutique",FleetAdventure.Stage.Shop);Resume();
             Visit("workshop",FleetAdventure.Stage.Garage);Assert.That(a.ActiveVisitId,Is.EqualTo("workshop"));
             a.Paint(3);Assert.That(a.SelectWheel(2),Is.True);Resume();
@@ -164,6 +166,31 @@ public sealed partial class BrightPlayAdmissionTests
             Visit("dealer",FleetAdventure.Stage.Select);Assert.That(a.ActiveVisitId,Is.EqualTo("dealer"));
             Assert.That(a.SelectVehicle(1),Is.True);Resume();Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
             a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));
+        }finally{Object.DestroyImmediate(a.gameObject);}
+    }
+    [Test] public void CanyonJumpCheckpointAndReward()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        try{
+            Assert.That(FleetCanyonCourse.Supported((FleetCanyonCourse.Lip+FleetCanyonCourse.Landing)*.5f),Is.False);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Lip),Is.GreaterThan(.7f));
+            Assert.That(a.Initialize(),Is.True);a.SelectVehicle(0);
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(3),Is.True);
+            a.SetPedals(1,0);
+            for(int i=0;i<2000&&a.RegionDistanceTravelled<82;i++)a.Advance(.02f);
+            Assert.That(a.ActiveRegion,Is.EqualTo(3));
+            a.SetRunning(false);for(int i=0;i<300&&a.Speed>.01f;i++)a.Advance(.02f);
+            int before=a.Coins;a.SetPedals(.08f,0);
+            for(int i=0;i<2200&&a.CanyonRetries==0;i++)a.Advance(.02f);
+            Assert.That(a.CanyonRetries,Is.EqualTo(1),"Insufficient speed falls, then returns to checkpoint");
+            Assert.That(a.RegionDistanceTravelled,Is.EqualTo(FleetCanyonCourse.Checkpoint).Within(.10f));
+            Assert.That(a.Speed,Is.LessThan(.05f));Assert.That(a.Coins,Is.GreaterThanOrEqualTo(before));
+            int retryCoins=a.Coins;bool visible=false,airborne=false;
+            a.SetPedals(1,0);
+            for(int i=0;i<1400&&a.CanyonClears==0;i++){a.Advance(.02f);visible|=a.CanyonVisible;airborne|=a.Airborne;}
+            Assert.That(visible&&airborne,Is.True);Assert.That(a.CanyonClears,Is.EqualTo(1),"Successful jump lands both axles");
+            Assert.That(a.CanyonRetries,Is.EqualTo(1));Assert.That(a.Coins,Is.GreaterThanOrEqualTo(retryCoins+FleetCanyonCourse.Reward));
+            Assert.That(a.RegionDistanceTravelled,Is.GreaterThan(FleetCanyonCourse.Landing));
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
     [Test] public void FleetDrivingExpressionsAndApertureRaster()
