@@ -2,6 +2,7 @@ Shader "AhzaKids/ContinuousTerrain" {
  Properties {
   [PerRendererData] _MainTex ("Sprite carrier", 2D) = "white" {}
   _TerrainAtlas ("CGI material atlas", 2D) = "white" {}
+  _RoadMaster ("Integrated CGI pavement / cliff master", 2D) = "white" {}
   _Color ("Tint", Color) = (1,1,1,1)
   [HideInInspector] _RendererColor ("RendererColor", Color) = (1,1,1,1)
   [HideInInspector] _Flip ("Flip", Vector) = (1,1,1,1)
@@ -21,7 +22,7 @@ Shader "AhzaKids/ContinuousTerrain" {
    #pragma fragment Frag
    #include "UnityCG.cginc"
    #include "UnitySprites.cginc"
-   sampler2D _TerrainAtlas;
+   sampler2D _TerrainAtlas,_RoadMaster;
    float _Region,_RouteOrigin,_GroundY;
    float4 _Course;
    struct TerrainVaryings { float4 vertex:SV_POSITION; float2 world:TEXCOORD0; fixed4 color:COLOR; UNITY_VERTEX_OUTPUT_STEREO };
@@ -36,6 +37,12 @@ Shader "AhzaKids/ContinuousTerrain" {
    float2 MirrorUV(float2 p){return 1-abs(frac(p*.5)*2-1);}
    fixed3 MaterialAt(float2 p,float2 cell){
     return tex2D(_TerrainAtlas,(cell+lerp(.025,.975,MirrorUV(p)))/float2(3,2)).rgb;
+   }
+   // Unmarked asphalt photographed in the same authored road-cap raster.
+   // Use its measured interior texels only, away from paint and transparency.
+   fixed3 DryRoad(float2 p){
+    float2 uv=(float2(32,754)+MirrorUV(p)*float2(640,40))/float2(1536,1024);
+    return tex2D(_RoadMaster,uv).rgb;
    }
    fixed4 Frag(TerrainVaryings IN):SV_Target {
     float x=IN.world.x+_RouteOrigin;
@@ -55,25 +62,26 @@ Shader "AhzaKids/ContinuousTerrain" {
      fixed3 grass=MaterialAt(float2(x*.42,h*.65),groundCell);
      grass*=lerp(.83,1.12,saturate((h+1.8)*.46));
      float2 roadCell=abs(_Region-5)<.25?float2(2,0):float2(0,1);
-     fixed3 asphalt=MaterialAt(float2(x*.70,h*1.3),roadCell);
-     asphalt*=lerp(.90,1.15,saturate((h-front)/(back-front)));
+     bool wet=abs(_Region-5)<.25;
+     fixed3 asphalt=wet?MaterialAt(float2(x*.70,h*1.3),roadCell):DryRoad(float2(x*.16,h*2.4));
+     asphalt*=lerp(.92,1.07,saturate((h-front)/(back-front)));
      // Slightly worn, naturally textured paint with a continuous world-space dash cadence.
-     float lane=(1-smoothstep(.028,.048,abs(h-.24)))*(1-smoothstep(.78,.84,abs(frac(x/4+.5)-.5)*2));
+     float lane=(1-smoothstep(.028,.048,abs(h-(wet?.24:.34))))*(1-smoothstep(.78,.84,abs(frac(x/4+.5)-.5)*2));
      float sides=(1-smoothstep(.018,.033,min(abs(h-(back-.075)),abs(h-(front+.075)))));
-     float paint=saturate(max(lane,sides))*(.80+.20*asphalt.r);
+     float paint=saturate(max(lane,sides))*(.67+.30*saturate(dot(asphalt,fixed3(.299,.587,.114))*2));
      asphalt=lerp(asphalt,fixed3(.94,.92,.81),paint);
      float road=smoothstep(front-.025,front+.025,h)*(1-smoothstep(back-.025,back+.025,h));
      col=lerp(grass,asphalt,road);
-     // Shadow and exposed rocky banks are part of the same material, not an overlay.
+     // Soft near-shoulder contact shadow; no synthetic cliff shading.
      float shadow=1-smoothstep(0,.14,abs(h-front));
      col*=1-.14*shadow;
      alpha=verge;
-     // Reveal authored rock beneath the ordinary asphalt; the grass transition
-     // is soft and world-registered, not a new painted ground plane.
+     // Hand off the entire terrain surface to the authored cap at the lip.
+     // The cap is already opaque at 2.2 units, so this short overlap leaves
+     // neither a hard-cut pavement rectangle nor a translucent road seam.
      if(mountain){
       float distanceToEdge=x<=_Course.y?_Course.y-x:x-_Course.z;
-      float reveal=(1-smoothstep(.65,3.5,distanceToEdge))*(1-smoothstep(-.77,-.55,h));
-      alpha*=1-reveal;
+      alpha*=smoothstep(.5,1.8,distanceToEdge);
      }
     }
     alpha*=IN.color.a; return fixed4(col*IN.color.rgb*alpha,alpha);

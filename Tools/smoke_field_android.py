@@ -517,7 +517,11 @@ try:
             style_balance = latest_shop_balance(logs())
             if style_balance < 6:
                 raise RuntimeError("Insufficient earned coins for actual glasses outfit evidence")
-            transition(6.10, -1.32, "AHZA_FIELD_LOOK 0 2 " + str(style_balance - 6), "10-style-purchase")
+            layouts = re.findall(r"AHZA_FIELD_SHOP_LAYOUT (\d+) (\d+)\b", logs())
+            if not layouts or layouts[-1][0] != "0" or layouts[-1][1] not in ("3", "4"):
+                raise RuntimeError("Missing actual kitten shop layout evidence")
+            style_x = .62 + 2 * 1.89 if layouts[-1][1] == "4" else .80 + 2 * 2.65
+            transition(style_x, -1.32, "AHZA_FIELD_LOOK 0 2 " + str(style_balance - 6), "10-style-purchase")
         transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "10-resume-" + place)
         if place == "boutique":
             capture("10-android-actual-glasses-ride")

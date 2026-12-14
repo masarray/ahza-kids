@@ -1116,7 +1116,7 @@ namespace AhzaKids
                     Vector3 target=view.WorldToViewportPoint(driver.Root.position);
                     Debug.Log("AHZA_FIELD_DRIVER_TARGET "+Mathf.RoundToInt((target.x-.5f)*16000)+" "+Mathf.RoundToInt((target.y-.5f)*9000),this);
                 }
-                if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);if(stage==Stage.Wardrobe)Debug.Log("AHZA_FIELD_WARDROBE_BALANCE "+coins,this);}
+                if(stage==Stage.Shop){Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);Debug.Log("AHZA_FIELD_SHOP_LAYOUT "+CharacterChoice+" "+VisibleLookCount,this);}if(stage==Stage.Wardrobe)Debug.Log("AHZA_FIELD_WARDROBE_BALANCE "+coins,this);}
         }
         void EnsureMask()
         {
@@ -1289,9 +1289,11 @@ namespace AhzaKids
         bool InitializeTerrain(){
             var shader=Resources.Load<Shader>("AhzaWorldV2/ContinuousTerrain");
             var atlas=Resources.Load<Texture2D>("AhzaWorldV2/TerrainV13/material-atlas");
-            if(!shader||!shader.isSupported||!atlas||atlas.width!=768||atlas.height!=512)return false;
+            var roadMaster=Resources.Load<Sprite>("AhzaWorldV2/TerrainV13/canyon-road-cliff-cap");
+            if(!shader||!shader.isSupported||!atlas||atlas.width!=768||atlas.height!=512||!roadMaster||roadMaster.texture.width!=1536||roadMaster.texture.height!=1024)return false;
             terrainMaterial=new Material(shader){name="Continuous CGI road / verge / canyon"};
             terrainMaterial.SetTexture("_TerrainAtlas",atlas);
+            terrainMaterial.SetTexture("_RoadMaster",roadMaster.texture);
             terrainMaterial.SetVector("_Course",new Vector4(FleetCanyonCourse.RampStart,FleetCanyonCourse.Lip,FleetCanyonCourse.Landing,FleetCanyonCourse.RampRise));
             terrainProperties=new MaterialPropertyBlock();
             strips[2].a.sharedMaterial=strips[2].b.sharedMaterial=incomingStrips[2].a.sharedMaterial=incomingStrips[2].b.sharedMaterial=terrainMaterial;
@@ -1390,7 +1392,7 @@ namespace AhzaKids
             float premiumCoverage=Mathf.Lerp(fromPremium?1f:0f,toPremium?1f:0f,routeBlend);
             premiumNightSky.enabled=premiumNightMaterial&&premiumCoverage*nightAmount>.001f;
             premiumNightSky.color=new Color(1,1,1,premiumCoverage*nightAmount);
-            TintStrip(strips[2],tone);TintStrip(incomingStrips[2],incoming);
+            TintStrip(strips[2],tone);TintStrip(incomingStrips[2],incoming);canyonArt?.SetTint(tone);
             scenery.SetTint(outgoing);incomingScenery.SetTint(incoming);
         }
         public void Advance(float dt)

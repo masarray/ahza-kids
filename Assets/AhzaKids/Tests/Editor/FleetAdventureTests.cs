@@ -235,6 +235,13 @@ public sealed partial class BrightPlayAdmissionTests
                     var interrupted=tex.GetPixels32();
                     var art=a.transform.Find("Driving World/Canyon CGI layers").gameObject;
                     Assert.That(art.GetComponentsInChildren<SpriteRenderer>().Length,Is.EqualTo(4));
+                    var left=art.transform.Find("CGI left cliff").GetComponent<SpriteRenderer>();
+                    var right=art.transform.Find("CGI right cliff").GetComponent<SpriteRenderer>();
+                    Assert.That(left.sprite,Is.SameAs(right.sprite));
+                    Assert.That(right.flipX,Is.True);
+                    Assert.That(left.sprite.texture.width,Is.EqualTo(1536));
+                    Assert.That(left.sprite.texture.height,Is.EqualTo(1024));
+                    Assert.That(right.transform.localPosition.x-left.transform.localPosition.x,Is.EqualTo(FleetCanyonCourse.Landing-FleetCanyonCourse.Lip).Within(.001f));
                     try{
                         art.SetActive(false);
                         mat.SetVector("_Course",saved+new Vector4(1000,1000,1000,0));
@@ -249,7 +256,8 @@ public sealed partial class BrightPlayAdmissionTests
                             int idx=py*1600+px;
                             return interrupted[idx].Equals(reference[idx])?1:0;
                         }
-                        Assert.That(SameRoad(FleetCanyonCourse.Landing+.5f),Is.EqualTo(1),"Landing bank must be identical to ordinary mountain asphalt");
+                        Assert.That(SameRoad(FleetCanyonCourse.Landing+4.8f),Is.EqualTo(1),"Ordinary mountain road outside the authored cap must be unchanged");
+                        Assert.That(SameRoad(FleetCanyonCourse.Landing+.5f),Is.Zero,"Fractured landing cap must replace the ordinary rectangular road edge");
                         int visibleGapPixels=0;
                         for(int k=1;k<10;k++){
                             float sample=Mathf.Lerp(FleetCanyonCourse.Lip,FleetCanyonCourse.Landing,k*.1f);

@@ -27,5 +27,22 @@
     3,
     4,
     5
-  ]
+  ],
+  "canyonRoadCliff": {
+    "figmaMaster": "230:7116",
+    "figmaAssembly": "230:7117",
+    "sha": "6cdf9ff278bdbc8158687703ce6b3d2586c6bf63",
+    "source": "Native-resolution Figma PNG export, measured RGBA transparency",
+    "width": 1536,
+    "height": 1024,
+    "roadEdgesTopOrigin": [
+      220,
+      360
+    ],
+    "contactTopOrigin": [
+      1039,
+      312
+    ],
+    "mirroredLanding": true
+  }
 }
