@@ -8,6 +8,8 @@ namespace AhzaKids
         const string Path="AhzaWorldV2/TerrainV13/";
         readonly SpriteRenderer left,right,valley,ramp;
         readonly Sprite capArt,rampCrop;
+        // V13.3 wide-deck PNG: entry (46,640), near launch lip (1484,310), top-origin.
+        const float RampEntryX=46f,RampEntryY=640f,RampLipX=1484f,RampLipY=310f;
         readonly Material valleyMaterial,capMaterial;
         public GameObject Root{get;}
         FleetCanyonArt(Transform parent,Sprite cap,Sprite valleySprite,Sprite rampSprite,Shader depth)
@@ -16,7 +18,8 @@ namespace AhzaKids
             // Source back/front road edges y=220/360 (top origin); ground datum y=312.
             // Measured outer alpha edge at ground datum x=1039.
             capArt=Sprite.Create(cap.texture,new Rect(0,0,1536,1024),new Vector2(1039f/1536,712f/1024),100,0,SpriteMeshType.FullRect);
-            rampCrop=Sprite.Create(rampSprite.texture,new Rect(18,189,985,184),Vector2.zero,100,0,SpriteMeshType.FullRect);
+            // Keep the actual transparent deck and trusses; register the near driving edge, not the image bounds.
+            rampCrop=Sprite.Create(rampSprite.texture,new Rect(0,192,1536,480),new Vector2(RampEntryX/1536f,(672f-RampEntryY)/480f),100,0,SpriteMeshType.FullRect);
             valley=Layer("CGI valley depth",valleySprite,-75);
             left=Layer("CGI left cliff",capArt,-67);
             right=Layer("CGI right cliff",capArt,-67);right.flipX=true;
@@ -25,7 +28,7 @@ namespace AhzaKids
             float capScale=160f/140f;
             left.transform.localScale=right.transform.localScale=new Vector3(capScale,capScale,1);
             valley.transform.localScale=new Vector3(12.5f/valleySprite.bounds.size.x,6.2f/valleySprite.bounds.size.y,1);
-            ramp.transform.localScale=new Vector3((FleetCanyonCourse.Lip-FleetCanyonCourse.RampStart)/rampCrop.bounds.size.x,(FleetCanyonCourse.RampRise+.06f)/rampCrop.bounds.size.y,1);
+            ramp.transform.localScale=new Vector3((FleetCanyonCourse.Lip-FleetCanyonCourse.RampStart)*100f/(RampLipX-RampEntryX),FleetCanyonCourse.RampRise*100f/(RampEntryY-RampLipY),1);
             valleyMaterial=new Material(depth){name="Canyon valley raster / soft alpha"};
             valleyMaterial.SetFloat("_Radius",.5f);valleyMaterial.SetFloat("_CanyonValleyFade",1);
             valley.sharedMaterial=valleyMaterial;
@@ -41,9 +44,9 @@ namespace AhzaKids
         public static FleetCanyonArt Create(Transform parent){
             var cap=Resources.Load<Sprite>(Path+"canyon-road-cliff-cap");
             var valley=Resources.Load<Sprite>(Path+"canyon-valley");
-            var ramp=Resources.Load<Sprite>(Path+"canyon-launch-ramp");
+            var ramp=Resources.Load<Sprite>(Path+"canyon-launch-ramp-3d");
             var depth=Resources.Load<Shader>("AhzaWorldV2/SceneryDepth");
-            if(!cap||cap.texture.width!=1536||cap.texture.height!=1024||!valley||valley.texture.width!=1024||valley.texture.height!=683||!ramp||ramp.texture.width!=1024||ramp.texture.height!=576||!depth||!depth.isSupported)return null;
+            if(!cap||cap.texture.width!=1536||cap.texture.height!=1024||!valley||valley.texture.width!=1024||valley.texture.height!=683||!ramp||ramp.texture.width!=1536||ramp.texture.height!=864||!depth||!depth.isSupported)return null;
             return new FleetCanyonArt(parent,cap,valley,ramp,depth);
         }
         public void Update(bool mountain,float distance,float rideX,float ground){
@@ -54,7 +57,7 @@ namespace AhzaKids
             left.transform.localPosition=new Vector3(origin+FleetCanyonCourse.Lip,ground,0);
             right.transform.localPosition=new Vector3(origin+FleetCanyonCourse.Landing,ground,0);
             valley.transform.localPosition=new Vector3(origin+(FleetCanyonCourse.Lip+FleetCanyonCourse.Landing)*.5f,ground-1.70f,0);
-            ramp.transform.localPosition=new Vector3(origin+FleetCanyonCourse.RampStart,ground-.06f,0);
+            ramp.transform.localPosition=new Vector3(origin+FleetCanyonCourse.RampStart,ground,0);
         }
         public void SetTint(Color tone){left.color=right.color=valley.color=ramp.color=tone;}
         public void Dispose(){

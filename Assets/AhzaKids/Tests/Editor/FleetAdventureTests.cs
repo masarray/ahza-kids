@@ -241,6 +241,16 @@ public sealed partial class BrightPlayAdmissionTests
                     Assert.That(right.flipX,Is.True);
                     Assert.That(left.sprite.texture.width,Is.EqualTo(1536));
                     Assert.That(left.sprite.texture.height,Is.EqualTo(1024));
+                    var ramp=art.transform.Find("CGI independent jump ramp").GetComponent<SpriteRenderer>();
+                    Assert.That(ramp.sprite.texture.width,Is.EqualTo(1536));
+                    Assert.That(ramp.sprite.texture.height,Is.EqualTo(864));
+                    Assert.That(ramp.sprite.pivot.x,Is.EqualTo(46f).Within(.01f));
+                    Assert.That(ramp.sprite.pivot.y,Is.EqualTo(32f).Within(.01f));
+                    Assert.That(ramp.transform.localPosition.x,Is.EqualTo(left.transform.localPosition.x-(FleetCanyonCourse.Lip-FleetCanyonCourse.RampStart)).Within(.001f));
+                    Assert.That(ramp.transform.localPosition.y,Is.EqualTo(left.transform.localPosition.y).Within(.001f));
+                    var launch=ramp.transform.localPosition+Vector3.Scale(new Vector3(14.38f,3.30f,0),ramp.transform.localScale);
+                    Assert.That(launch.x,Is.EqualTo(left.transform.localPosition.x).Within(.001f));
+                    Assert.That(launch.y,Is.EqualTo(left.transform.localPosition.y+FleetCanyonCourse.RampRise).Within(.001f));
                     Assert.That(right.transform.localPosition.x-left.transform.localPosition.x,Is.EqualTo(FleetCanyonCourse.Landing-FleetCanyonCourse.Lip).Within(.001f));
                     try{
                         art.SetActive(false);

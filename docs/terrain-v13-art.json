@@ -44,5 +44,28 @@
       312
     ],
     "mirroredLanding": true
+  },
+  "canyonRamp": {
+    "figmaMaster": "233:7171",
+    "figmaAssembly": "233:7118",
+    "sha": "ab6765e65f358f059cbfdfb8a041b04732ccde49",
+    "source": "Native-resolution Figma RGBA node render, unchanged raster",
+    "width": 1536,
+    "height": 864,
+    "entryTopOrigin": [
+      46,
+      640
+    ],
+    "lipTopOrigin": [
+      1484,
+      310
+    ],
+    "cropBottomOrigin": [
+      0,
+      192,
+      1536,
+      480
+    ],
+    "physics": "Existing FleetCanyonCourse Surface / RampStart / Lip / RampRise unchanged; near-edge interior registration visually estimated; actual Unity review required."
   }
 }
