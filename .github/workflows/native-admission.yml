@@ -2,7 +2,7 @@ name: Ahza Native & Android FIELD
 on:
   workflow_dispatch:
   push:
-    branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1, bright-play-audio, 'art/premium-raster-v1']
+    branches: [main, m7-premium-garage, m7b-wash, m8-fleet-v1, bright-play-audio, 'art/premium-raster-v1', v12-immersive-adventure]
     paths: ['.github/workflows/native-admission.yml', 'Assets/AhzaKids/Runtime/**', 'Assets/AhzaKids/Branding/**', 'Tools/check_scene_v4.py', 'docs/premium-scene-v4.json', 'Assets/AhzaKids/Editor/**', 'Assets/AhzaKids/Tests/**', 'Tools/check_native_results.py', 'Tools/check_motion_raster.py', 'Tools/check_gameplay_raster.py', 'Tools/check_wash_raster.py', 'Tools/check_finish_raster.py', 'Tools/check_fleet_assets.py', 'Tools/check_premium_vehicle.py', 'Tools/check_cgi_vehicle.py', 'docs/premium-cgi-v5.json', 'docs/premium-vehicle-v3.json', 'Tools/check_world_assets.py', 'Tools/check_m9_assets.py', 'Assets/AhzaKids/WorldV2/**', 'docs/M9-world-assets.json', 'docs/FIELD-*-assets.json', 'Assets/AhzaKids/WorldV1/**', 'docs/M8-world-assets.json', 'Assets/AhzaKids/FleetV1/**', 'Packages/manifest.json', 'Tools/verify_field_apk.py', 'Tools/check_packaged_launcher.py', 'Tools/smoke_field_android.py', 'ProjectSettings/**']
 concurrency:
   group: ahza-unity-field-main
@@ -74,7 +74,7 @@ jobs:
             unity-test-results/
             Qualification/out/
   android:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1' || github.ref == 'refs/heads/bright-play-audio' || github.ref == 'refs/heads/art/premium-raster-v1'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/m8-fleet-v1' || github.ref == 'refs/heads/bright-play-audio' || github.ref == 'refs/heads/art/premium-raster-v1' || github.ref == 'refs/heads/v12-immersive-adventure'
     needs: native
     runs-on: ubuntu-latest
     timeout-minutes: 45
