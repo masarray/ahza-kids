@@ -112,3 +112,32 @@ with Image.open(service) as im:
     for left,right in ((0,512),(512,1000),(1000,1536)):
         assert len(im.crop((left,214,right,754)).convert("RGB").getcolors(1000000))>1000
 print("Exact roadside wash/workshop/dealer master and three distinct cells PASS")
+
+# V12 compact side-view beacons: actual derived pixels, not only sprite names or phase flags.
+beacon=json.loads(Path("docs/compact-service-beacons-v12.json").read_text())
+assert beacon["schema"]==1 and len(beacon["assets"])==9
+for asset in beacon["assets"]:
+    path=Path(asset["path"]); data=path.read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==asset["sha"],path
+    with Image.open(path) as im: assert im.mode=="RGBA" and im.size==(900,400),path
+for car,s in beacon["spec"].items():
+    red=Image.open(root/car/"compact-trim-red.png").convert("RGBA")
+    blue=Image.open(root/car/"compact-trim-blue.png").convert("RGBA")
+    assert ImageChops.difference(red.getchannel("A"),blue.getchannel("A")).getbbox() is None,car
+    d=ImageChops.difference(red.convert("RGB"),blue.convert("RGB")).getbbox(); x1,y1,x2,y2=s["box"]
+    assert d and x1<=d[0]<d[2]<=x2 and y1<=d[1]<d[3]<=y2, (car,d)
+    assert d[2]-d[0]<=40 and d[3]-d[1]<=27,car
+    for phase,im in (("red",red),("blue",blue)):
+        pixels=list(im.crop((x1,y1,x2,y2)).getdata())
+        bright=sum(1 for rr,gg,bb,aa in pixels if aa>=180 and (rr>=180 and rr>bb*1.5 if phase=="red" else bb>=180 and bb>rr*1.5))
+        opposite=sum(1 for rr,gg,bb,aa in pixels if aa>=180 and (bb>=150 and bb>rr*1.5 if phase=="red" else rr>=150 and rr>bb*1.5))
+        assert bright>=100 and opposite<=5,(car,phase,bright,opposite)
+    original=imgs[car,"trim"].copy(); edited=red.copy()
+    for box in (s["cut"],s.get("rear")):
+        if box: original.paste((0,0,0,0),box); edited.paste((0,0,0,0),box)
+    assert original.tobytes()==edited.tobytes(),car
+    if s.get("rear"):
+        for key in ("body","paint-mask","coat"):
+            original=imgs[car,key].copy(); original.paste((0,0,0,0),s["rear"])
+            assert original.tobytes()==Image.open(root/car/("compact-"+key+".png")).tobytes(),key
+print("V12 compact red/blue same-position lens, source preservation and single roof lamp PASS")

@@ -81,6 +81,9 @@ jobs:
           path: |
             Qualification/out/V12GarageFace-*.png
             Qualification/out/V12RideFace-*.png
+            Qualification/out/M94b-police-*.png
+            Qualification/out/M94b-ambulance-*.png
+            Qualification/out/M94b-fire-*.png
           if-no-files-found: warn
           retention-days: 14
 

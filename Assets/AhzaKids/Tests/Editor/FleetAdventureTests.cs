@@ -773,6 +773,9 @@ public sealed partial class BrightPlayAdmissionTests
                     Capture("M94b-"+a.Fleet.SelectedId+"-red");
                     a.Fleet.SetServicePhase(true);Assert.That(a.Fleet.ServiceLightBlue,Is.True);
                     Capture("M94b-"+a.Fleet.SelectedId+"-blue");
+                    Assert.That(a.Fleet.transform.Find("Trim").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("compact-trim-blue"));
+                    a.Fleet.SetServicePhase(false);
+                    Assert.That(a.Fleet.transform.Find("Trim").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("compact-trim-red"));
                 }
             }
             Assert.That(a.SelectVehicle(4),Is.True);a.Next();

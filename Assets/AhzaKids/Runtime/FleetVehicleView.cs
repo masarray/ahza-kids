@@ -247,7 +247,18 @@ namespace AhzaKids
             Sprite LayerArt(string key){var sp=Resources.Load<Sprite>(p+key);return Registered(sp,catalog.width,catalog.height,catalog.ppu)?sp:null;}
             var a=new Art{body=LayerArt("body"),mask=LayerArt("paint-mask"),shade=LayerArt("coat"),glass=LayerArt("glass"),trim=LayerArt("trim")};
             if(!a.body||!a.mask||!a.shade||!a.glass||!a.trim)return null;
-            if(v.id=="police"||v.id=="ambulance"||v.id=="fire"){a.serviceRed=a.trim;a.serviceBlue=LayerArt("service-blue");if(!a.serviceBlue)return null;}
+            if(v.id=="police"||v.id=="ambulance"||v.id=="fire"){
+                // Side-on view sees one compact lens, not both ends of a transverse bar.
+                // Both phases use exactly the same silhouette, all other trim pixels are unchanged.
+                a.serviceRed=LayerArt("compact-trim-red");a.serviceBlue=LayerArt("compact-trim-blue");
+                if(!a.serviceRed||!a.serviceBlue)return null;
+                a.trim=a.serviceRed;
+                if(v.id=="fire"){
+                    // Remove the redundant fixed rear roof lens, retaining its mount and ladder.
+                    a.body=LayerArt("compact-body");a.mask=LayerArt("compact-paint-mask");a.shade=LayerArt("compact-coat");
+                    if(!a.body||!a.mask||!a.shade)return null;
+                }
+            }
             // Commit registration and all material layers together. A missing layer
             // retains the original V3 rig, never mixes sockets from different bodies.
             a.premium=a.cgi=true;catalog.vehicles[i]=v;return a;
