@@ -76,6 +76,8 @@ namespace AhzaKids
         readonly SpriteRenderer actor,arm;
         readonly Sprite kittenArm,foxArm;
         Vector3 grip;Vector2 armShoulder,armGrip;float driverWidth;
+        public float GripReachRatio{get;private set;}
+        public float ArmAspectRatio=>arm.enabled?arm.transform.localScale.x/Mathf.Max(.001f,arm.transform.localScale.y):1f;
         readonly FleetLookArt art;
         readonly SpriteMask cabinMask;
         readonly Sprite maskSprite;
@@ -131,17 +133,20 @@ namespace AhzaKids
             // steering-wheel rim in body-local coordinates through suspension and pitch.
             var sprite=character==0?kittenArm:foxArm;
             arm.enabled=CabinMasked&&sprite;
-            if(!arm.enabled)return;
+            if(!arm.enabled){GripReachRatio=0;return;}
             arm.sprite=sprite;
             // Registered pixel landmarks of the actual arm assets (top-left source coordinates).
             armShoulder=character==0?new Vector2((90-120)/200f,(110-169)/200f):new Vector2((58-60)/100f,(55-91)/100f);
             armGrip=character==0?new Vector2((195-120)/200f,(110-153)/200f):new Vector2((90-60)/100f,(55-76)/100f);
             Vector3 shoulder=cabinParent.InverseTransformPoint(actor.transform.TransformPoint(new Vector3(.15f,-.32f,0)));
             Vector2 target=(Vector2)(grip-shoulder),source=armGrip-armShoulder;
-            float sy=driverWidth*(character==0?.72f:.86f);
-            float dy=source.y*sy;
-            float sx=Mathf.Sqrt(Mathf.Max(.000001f,target.sqrMagnitude-dy*dy))/source.x;
-            Vector2 scaled=new Vector2(source.x*sx,dy);
+            // Preserve the authored elbow curvature and paw proportions. Independent
+            // horizontal scaling produced a rubber-like forelimb in actual render review.
+            GripReachRatio=target.magnitude/Mathf.Max(.001f,driverWidth);
+            const float aspect=.94f;
+            float sx=target.magnitude/Mathf.Max(.001f,new Vector2(source.x,source.y*aspect).magnitude);
+            float sy=sx*aspect;
+            Vector2 scaled=new Vector2(source.x*sx,source.y*sy);
             Quaternion rotation=Quaternion.Euler(0,0,(Mathf.Atan2(target.y,target.x)-Mathf.Atan2(scaled.y,scaled.x))*Mathf.Rad2Deg);
             arm.transform.localRotation=rotation;arm.transform.localScale=new Vector3(sx,sy,1);
             arm.transform.localPosition=shoulder+new Vector3(0,0,.025f)-rotation*new Vector3(armShoulder.x*sx,armShoulder.y*sy,0);

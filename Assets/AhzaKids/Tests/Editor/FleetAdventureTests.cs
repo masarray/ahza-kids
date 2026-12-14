@@ -287,9 +287,15 @@ public sealed partial class BrightPlayAdmissionTests
                     a.Enter(FleetAdventure.Stage.Garage);a.OpenWardrobe();
                     Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);
                     foreach(var stage in new[]{FleetAdventure.Stage.Garage,FleetAdventure.Stage.Ride}){
+                    if(stage==FleetAdventure.Stage.Ride){
+                        a.Enter(FleetAdventure.Stage.Garage);a.OpenWardrobe();
+                        Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.SelectLook(2),Is.True);
+                    }
                     a.Enter(stage);a.Fleet.SetSuspension(0,0,0,0);
                     Assert.That(a.DriverSteeringRegistered,Is.True,id+" steering grip registered");
                     Assert.That(a.DriverGripError,Is.LessThan(.005f),id+" paw must reach authored rim");
+                    Assert.That(a.DriverGripReachRatio,Is.LessThanOrEqualTo(.80f),id+" proportionate shoulder-to-rim reach");
+                    Assert.That(a.DriverArmAspectRatio,Is.InRange(.90f,1.12f),id+" no rubber-arm deformation");
                     driver.transform.localPosition=Vector3.zero;driver.transform.localRotation=Quaternion.identity;
                     // Registered 320px masters: the mouth/nose expression is right of center
                     // and below the eyes, across both characters and their three outfits.
@@ -312,11 +318,9 @@ public sealed partial class BrightPlayAdmissionTests
                                 if(delta>=12)sum+=delta;
                             }return sum;
                         }
-                        if(stage==FleetAdventure.Stage.Garage){
-                            Assert.That(a.DriverOutfitMatches,Is.True,id+" actual garage look binding");
-                            cam.Render();RenderTexture.active=field;fullFrame.ReadPixels(new Rect(0,0,1600,900),0,0);fullFrame.Apply();
-                            File.WriteAllBytes("Qualification/out/V12GarageFace-"+id+".png",fullFrame.EncodeToPNG());
-                        }
+                        Assert.That(a.DriverOutfitMatches,Is.True,id+" actual stage look binding");
+                        cam.Render();RenderTexture.active=field;fullFrame.ReadPixels(new Rect(0,0,1600,900),0,0);fullFrame.Apply();
+                        File.WriteAllBytes("Qualification/out/"+(stage==FleetAdventure.Stage.Garage?"V12GarageFace-":"V12RideFace-")+id+".png",fullFrame.EncodeToPNG());
                         // The hidden cabin is invariant for this stationary stage and vehicle.
                         // Reuse its raster and both neutral frames; avoid redundant GPU readbacks.
                         Color32[] hidden;driver.enabled=false;try{hidden=Mouth(savedSprite,false);}finally{driver.enabled=true;}
@@ -496,7 +500,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(8));
             a.SetPedals(1,0);for(int j=0;j<5;j++)a.Advance(.05f);
             Assert.That(Mathf.Abs(a.SceneryAngle),Is.GreaterThan(.1f));Assert.That(Mathf.Abs(a.DriverHeadAngle),Is.GreaterThan(.1f));
-            a.Honk();a.Advance(.1f);Assert.That(a.DriverGripError,Is.LessThan(.005f),"Paw stays on the baked steering wheel during expression and suspension");Capture("M91MotionPose");
+            a.Honk();a.Advance(.1f);Assert.That(a.DriverGripError,Is.LessThan(.005f),"Paw stays on the baked steering wheel during expression and suspension");Assert.That(a.DriverGripReachRatio,Is.LessThan(.85f));Assert.That(a.DriverArmAspectRatio,Is.InRange(.90f,1.12f));Capture("M91MotionPose");
             for(int j=0;j<90;j++){a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);}
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.MovingSceneryCount,Is.Zero);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(6));

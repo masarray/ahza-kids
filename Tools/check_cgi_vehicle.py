@@ -70,6 +70,10 @@ for v,f in zip(c["vehicles"],fit["vehicles"]):
     grip=f["steering"]
     assert p["x"]<grip["x"]<w["z"] and w["y"]<grip["y"]<w["w"],f
     assert p["y"]<f["sill"]<=w["w"] and abs(p["y"]+.40*f["driverWidth"]-f["sill"])<=2,f
+    # Match runtime shoulder landmark; bound reach independently of grip endpoint error.
+    import math
+    width=f["driverWidth"]
+    assert math.hypot(grip["x"]-p["x"]-.125*width,grip["y"]-p["y"]-(.32/1.2)*width)<=.70*width,(f,"anatomical reach")
     assert w["z"]-w["x"]>=60 and w["w"]-w["y"]>=35,f
     ay=c["groundY"]+v["bodyLift"]-v["wheelRadius"]
     exterior=ImageChops.lighter(ImageChops.lighter(imgs[v["id"],"body"].getchannel("A"),imgs[v["id"],"trim"].getchannel("A")),imgs[v["id"],"glass"].getchannel("A"))

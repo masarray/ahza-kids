@@ -405,6 +405,8 @@ namespace AhzaKids
         public float LastLandingStrength{get;private set;}
         public bool DriverSteeringRegistered=>driver!=null&&driver.SteeringRegistered;
         public float DriverGripError=>driver?.GripError??float.PositiveInfinity;
+        public float DriverGripReachRatio=>driver?.GripReachRatio??float.PositiveInfinity;
+        public float DriverArmAspectRatio=>driver?.ArmAspectRatio??float.PositiveInfinity;
         public bool DriverUsesCabinSteering=>driver!=null&&driver.UsesCabinSteering;
         public int DirtCapacity=>ready?states[fleet.SelectedIndex].dirt?.Capacity??0:0;
         public int BodyFoamCapacity=>foam?.Capacity??0;

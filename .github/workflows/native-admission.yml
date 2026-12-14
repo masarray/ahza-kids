@@ -78,7 +78,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: v12-garage-visual-evidence
-          path: Qualification/out/V12GarageFace-*.png
+          path: |
+            Qualification/out/V12GarageFace-*.png
+            Qualification/out/V12RideFace-*.png
           if-no-files-found: warn
           retention-days: 14
 
