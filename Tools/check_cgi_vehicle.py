@@ -63,8 +63,9 @@ assert fit["schema"]==1 and len(fit["vehicles"])==len(c["vehicles"])
 for v,f in zip(c["vehicles"],fit["vehicles"]):
     assert f["id"]==v["id"]
     assert 60<=f["wheelRadius"]<=v["wheelRadius"],f
-    assert f["driverWidth"]>v["driverWidth"],f
     w=f["window"];p=f["seat"]
+    # Driver width belongs to the visible cabin, not a forced enlargement over V5.
+    assert 45<=f["driverWidth"]<=1.10*(w["w"]-w["y"]),f
     assert w["x"]<p["x"]<w["z"] and w["y"]<p["y"]<w["w"],f
     assert w["z"]-w["x"]>=60 and w["w"]-w["y"]>=35,f
     ay=c["groundY"]+v["bodyLift"]-v["wheelRadius"]
