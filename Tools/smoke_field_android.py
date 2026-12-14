@@ -370,8 +370,14 @@ try:
     transition(-7.05, 3.56, "AHZA_FIELD_STAGE Select", "06-return-select")
     transition(-6.1, .3, "AHZA_FIELD_VEHICLE rally", "06-return-rally")
     transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "06a-return-garage")
+    previous = logs()
     transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "06b-owned-look")
-    transition(3.45, -1.32, bought, "06c-equip-owned-look-in-garage")
+    wait_for("AHZA_FIELD_WARDROBE_BALANCE ", previous, 15)
+    wardrobe_balances = re.findall(r"AHZA_FIELD_WARDROBE_BALANCE (\d+)\b", logs())
+    current_balance = int(wardrobe_balances[-1])
+    if current_balance < balance - 4:
+        raise RuntimeError("Unexpected loss of earned coins during roadside visits")
+    transition(3.45, -1.32, "AHZA_FIELD_LOOK 0 1 " + str(current_balance), "06c-equip-owned-look-in-garage")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "06d-exit-wardrobe")
     for vehicle in ("speed", "pickup", "police", "ambulance", "fire"):
         transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "07-role-" + vehicle)

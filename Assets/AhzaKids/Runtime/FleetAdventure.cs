@@ -956,7 +956,7 @@ namespace AhzaKids
                 pitch=FleetVehicleView.AxleBodyPitch((fleet.FrontAxleX-fleet.RearAxleX)*RideScale,frontTravel-rearTravel,0);
                 fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,0,0,rearTravel/RideScale,frontTravel/RideScale);}
             RefreshGardenHint();
-            if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);}
+            if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);if(stage==Stage.Wardrobe)Debug.Log("AHZA_FIELD_WARDROBE_BALANCE "+coins,this);}
         }
         void EnsureMask()
         {
