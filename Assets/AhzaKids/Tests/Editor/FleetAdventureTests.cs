@@ -120,7 +120,8 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(a.Fleet.FrontWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
             }
             a.SelectVehicle(0);a.Next();a.Next();a.ChooseWorld(0);a.SetPedals(1,0);
-            for(int i=0;i<500&&a.RegionDistanceTravelled<75;i++){a.Advance(.02f);Assert.That(a.ShopNearby||a.BoutiqueVisible,Is.False);}
+            for(int i=0;i<1100&&!a.ShopNearby;i++)a.Advance(.02f);
+            Assert.That(a.ShopNearby&&a.BoutiqueVisible,Is.True,"Village has its own boutique");
             a.Enter(FleetAdventure.Stage.WorldSelect);a.ChooseWorld(1);a.SetPedals(1,0);
             for(int i=0;i<1000&&a.RegionDistanceTravelled<70;i++)a.Advance(.02f);
             Assert.That(a.RegionDistanceTravelled,Is.GreaterThanOrEqualTo(70));Assert.That(a.ShopNearby,Is.False);
@@ -177,6 +178,31 @@ public sealed partial class BrightPlayAdmissionTests
             }
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
             Assert.That(a.ActiveRegion,Is.EqualTo(3));Assert.That(a.RegionDistanceTravelled,Is.EqualTo(FleetCanyonCourse.Checkpoint).Within(.01f));Assert.That(a.CanyonVisible,Is.True);
+        }finally{Object.DestroyImmediate(a.gameObject);}
+    }
+    [Test] public void RegionalStopsAndContinuousCanyon()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            Assert.That(a.TexturedTerrainActive,Is.True);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Landing),Is.Zero);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.End),Is.Zero);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Start),Is.Zero);
+            Assert.That(FleetCanyonCourse.Supported((FleetCanyonCourse.Lip+FleetCanyonCourse.Landing)*.5f),Is.False);
+            for(int region=0;region<7;region++){
+                Assert.That(FleetAdventure.DestinationCount(region,0),Is.EqualTo(2));
+                Assert.That(FleetAdventure.DestinationCount(region,1),Is.EqualTo(1));
+                Assert.That(FleetAdventure.DestinationCount(region,2),Is.EqualTo(region<=1?1:0));
+                Assert.That(FleetAdventure.DestinationCount(region,3),Is.EqualTo(region<=1?1:0));
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(region),Is.True);
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(1),Is.True);
+                Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Shop));Assert.That(a.ActiveRegion,Is.EqualTo(region));
+                if(region==4)Assert.That(a.RegionalBoutiqueName,Is.EqualTo("Baju musim dingin"));
+                a.Next();Assert.That(a.ActiveRegion,Is.EqualTo(region));Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(0),Is.True);
+                Assert.That(a.ActiveRegion,Is.EqualTo(region));Assert.That(a.ServiceInteriorId,Is.EqualTo("wash"));
+            }
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
     [Test] public void CanyonJumpCheckpointAndReward()
