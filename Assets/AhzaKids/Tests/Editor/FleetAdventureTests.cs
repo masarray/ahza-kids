@@ -137,6 +137,35 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.ActiveRegion,Is.EqualTo(6));Assert.That(a.RouteBlend,Is.GreaterThan(.8f));
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
+    [Test] public void RoadsideServicesRoundTrip()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            a.SelectVehicle(0);a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);
+            void Visit(string id,FleetAdventure.Stage stage){
+                a.SetPedals(1,0);
+                for(int i=0;i<2200&&a.NearbyPlaceId!=id;i++)a.Advance(.02f);
+                Assert.That(a.NearbyPlaceId,Is.EqualTo(id),"Destination must be reachable by driving");
+                Assert.That(a.RequestNearbyPlaceStop(),Is.True);
+                for(int i=0;i<400&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
+                Assert.That(a.Mode,Is.EqualTo(stage));Assert.That(a.Speed,Is.Zero);
+            }
+            void Resume(){
+                float position=a.RegionDistanceTravelled;int region=a.ActiveRegion;
+                a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
+                Assert.That(a.RegionDistanceTravelled,Is.EqualTo(position));Assert.That(a.ActiveRegion,Is.EqualTo(region));
+            }
+            Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();
+            Visit("boutique",FleetAdventure.Stage.Shop);Resume();
+            Visit("workshop",FleetAdventure.Stage.Garage);Assert.That(a.ActiveVisitId,Is.EqualTo("workshop"));
+            a.Paint(3);Assert.That(a.SelectWheel(2),Is.True);Resume();
+            Assert.That(a.WheelChoice,Is.EqualTo(2));
+            Visit("dealer",FleetAdventure.Stage.Select);Assert.That(a.ActiveVisitId,Is.EqualTo("dealer"));
+            Assert.That(a.SelectVehicle(1),Is.True);Resume();Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
+            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));
+        }finally{Object.DestroyImmediate(a.gameObject);}
+    }
     [Test] public void FleetDrivingExpressionsAndApertureRaster()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());

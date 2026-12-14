@@ -84,3 +84,13 @@ with Image.open(shop) as im:
     for pt in ((0,0),(1023,0),(0,1023),(1023,1023)):
         rr,gg,bb=rgb.getpixel(pt);assert rr>180 and bb>180 and gg<70,(pt,rr,gg,bb)
 print("V11 exact-source boutique storefront master PASS")
+
+# Exact Figma roadside service master; the editor extracts three registered cells.
+service=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/roadside-services.png")
+data=service.read_bytes()
+assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()=="6333ecfcc3f1f10c7b9400e7e0ca0f8ea2f9d7ef"
+with Image.open(service) as im:
+    assert im.size==(1536,1024) and im.mode=="RGBA"
+    for left,right in ((0,512),(512,1000),(1000,1536)):
+        assert len(im.crop((left,214,right,754)).convert("RGB").getcolors(1000000))>1000
+print("Exact roadside wash/workshop/dealer master and three distinct cells PASS")

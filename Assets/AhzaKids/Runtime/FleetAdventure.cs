@@ -164,7 +164,7 @@ namespace AhzaKids
         FleetStandingWardrobe wardrobePreview;
         SpriteRenderer wardrobeRoom;
         FleetLookArt lookArt;
-        SpriteRenderer shopStop,shopSign,lookCatalogPanel;
+        SpriteRenderer shopStop,shopSign,lookCatalogPanel,shopGuidePlate,selectNext,dealerExit,garageWashShortcut,washWorkshopShortcut,previousCarControl,nextCarControl;
         TextMesh shopStopText,coinText,shopTitle;
         Material boutiqueMaterial;
         TextMesh reverseCaption;
@@ -180,13 +180,33 @@ namespace AhzaKids
         int coins=12;float coinProgress;bool shopStopping,shopWasNearby;
         const float CoinInterval=24f,ShopAt=58f,ShopApproach=12f,ShopExitReach=8f;
         const float ReverseDelay=.70f,MaxReverseSpeed=4.2f;
-        float ShopOffset=>ShopAt-regionDistance;
+        // A single registered city route owns discoverability, stopping and activity dispatch.
+        // Existing boutique coordinate is deliberately preserved for saved journeys and reverse.
+        static readonly float[] PlaceAt={18f,ShopAt,98f,138f};
+        static readonly string[] PlaceId={"wash","boutique","workshop","dealer"};
+        static readonly string[] PlaceName={"Cuci mobil","Toko baju","Bengkel","Dealer mobil"};
+        static readonly Stage[] PlaceStage={Stage.Wash,Stage.Shop,Stage.Garage,Stage.Select};
+        readonly SpriteRenderer[] placeSigns=new SpriteRenderer[4];
+        readonly Sprite[] serviceArt=new Sprite[3];
+        int pendingPlace=-1,activeVisit=-1,announcedPlace=-1;
+        bool IsCityRide=>ready&&Mode==Stage.Ride&&ActiveRegion==1;
+        bool PlaceNear(int i)=>IsCityRide&&i>=0&&i<PlaceAt.Length&&PlaceAt[i]-regionDistance<=ShopApproach&&PlaceAt[i]-regionDistance>=-ShopExitReach;
+        int NearbyPlace{get{for(int i=0;i<PlaceAt.Length;i++)if(PlaceNear(i))return i;return -1;}}
+        int GuidePlace{get{
+            if(!IsCityRide)return -1;
+            if(reversing){for(int i=PlaceAt.Length-1;i>=0;i--)if(PlaceAt[i]<=regionDistance)return i;}
+            else for(int i=0;i<PlaceAt.Length;i++)if(PlaceAt[i]>=regionDistance)return i;
+            return -1;
+        }}
+        public string NearbyPlaceId=>NearbyPlace>=0?PlaceId[NearbyPlace]:"";
+        public string ActiveVisitId=>activeVisit>=0?PlaceId[activeVisit]:"";
+        public bool RequestNearbyPlaceStop()=>RequestPlaceStop(NearbyPlace);
         static readonly int[] LookPrices={0,4,6};
         static readonly string[,] LookNames={{"Santai","Bunga","Stylish"},{"Santai","Petualang","Sporty"}};
         public int Coins=>coins;
         public int LookChoice=>ready?states[fleet.SelectedIndex].look:0;
         public bool OwnsLook(int character,int look)=>character>=0&&character<2&&look>=0&&look<FleetLookArt.Count&&(ownedLooks[character]&(1<<look))!=0;
-        public bool ShopNearby=>ready&&Mode==Stage.Ride&&ActiveRegion==1&&ShopOffset<=ShopApproach&&ShopOffset>=-ShopExitReach;
+        public bool ShopNearby=>PlaceNear(1);
         bool Dressing=>Mode==Stage.Wardrobe||Mode==Stage.Shop;
         public bool StandingWardrobeVisible=>ready&&Dressing&&wardrobePreview.Root.gameObject.activeInHierarchy;
 
@@ -532,18 +552,19 @@ namespace AhzaKids
             skid=gameObject.AddComponent<AudioSource>();skid.playOnAwake=false;skid.loop=true;skid.spatialBlend=0;skid.priority=48;skidClip=MakeRoadSound(true);skid.clip=skidClip;
             startupStep="navigation and controls";
             int select=Bit(Stage.Select),work=Bit(Stage.Garage),ride=Bit(Stage.Ride),wash=Bit(Stage.Wash),world=Bit(Stage.WorldSelect),wardrobe=Bit(Stage.Wardrobe),shop=Bit(Stage.Shop),dress=wardrobe|shop;
-            var homeControl=Button("Home",centeredHome,-7.05f,3.56f,1.02f,work|ride|wash|world|wardrobe,()=>Enter(Mode==Stage.WorldSelect||Mode==Stage.Wardrobe?Stage.Garage:Stage.Select));homeShadow=ButtonShadow(homeControl);
-            Button("Next",next,7.05f,3.56f,1.02f,select,Next);
+            var homeControl=Button("Home",centeredHome,-7.05f,3.56f,1.02f,work|ride|wash|world|wardrobe,()=>{if(activeVisit>=0&&Mode!=Stage.Wardrobe)Enter(Stage.Ride);else Enter(Mode==Stage.WorldSelect||Mode==Stage.Wardrobe?Stage.Garage:Stage.Select);});homeShadow=ButtonShadow(homeControl);
+            selectNext=Button("Next",next,7.05f,3.56f,1.02f,select,Next);
             var careGarage=NewArt("joy-care-garage-centered");var careWash=NewArt("joy-care-wash");var careHias=NewArt("joy-care-customize");var careDrive=NewArt("joy-care-drive");
             foreach(var s in new[]{careGarage,careWash,careHias,careDrive})if(!s)return false;
             var garageControl=Button("Garasi",careGarage,6.52f,3.56f,2.40f,ride,ReturnToGarage);garageNavShadow=ButtonShadow(garageControl);
-            Button("Cuci",careWash,-4.90f,3.56f,2.40f,work,OpenWash);
-            Button("Hias",careHias,-4.90f,3.56f,2.40f,wash,OpenWorkshop);
+            garageWashShortcut=Button("Cuci",careWash,-4.90f,3.56f,2.40f,work,OpenWash);
+            washWorkshopShortcut=Button("Hias",careHias,-4.90f,3.56f,2.40f,wash,OpenWorkshop);
             Button("Jalan lagi",careDrive,6.52f,3.56f,2.40f,work|wash,Next);
+            dealerExit=Button("Keluar dealer",careDrive,6.52f,3.56f,2.40f,0,Next);
             soapButton=Button("Spons",soapArt,-1.45f,-3.46f,2.40f,wash,()=>SetWashTool(WashTool.Sponge));
             rinseButton=Button("Bilas",rinseArt,1.45f,-3.46f,2.40f,wash,()=>SetWashTool(WashTool.Rinse));
-            Button("Previous car",next,-6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+fleet.Count-1)%fleet.Count),true);
-            Button("Next car",next,6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+1)%fleet.Count));
+            previousCarControl=Button("Previous car",next,-6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+fleet.Count-1)%fleet.Count),true);
+            nextCarControl=Button("Next car",next,6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+1)%fleet.Count));
             if(!BuildGarageTray(work))return false;
             Button("Hias sopir",wardrobeEntry,4.95f,-1.98f,2.48f,work,OpenWardrobe);
             Button("Selesai",careGarage,6.52f,3.56f,2.40f,wardrobe,()=>Enter(Stage.Garage));
@@ -566,15 +587,26 @@ namespace AhzaKids
                 lookStatus[i].transform.localScale=new Vector3(2.48f/garagePanel.bounds.size.x,.86f/garagePanel.bounds.size.y,1);
                 lookLabels[i]=ShopText(transform,"Look label "+i,new Vector3(x,-1.32f,0),"",2.50f,.36f,322);
             }
-            shopStop=Button("Roadside clothing shop",garagePanel,-4.75f,3.56f,2.65f,0,()=>RequestShopStop());
+            shopStop=Button("Roadside activity",garagePanel,-4.75f,3.56f,2.65f,0,()=>RequestNearbyPlaceStop());
             shopStop.transform.localScale=new Vector3(2.65f/garagePanel.bounds.size.x,.78f/garagePanel.bounds.size.y,1);
+            shopGuidePlate=Layer(transform,"Roadside approach guide",garagePanel,309,new Vector3(-4.75f,3.56f,0),2.65f);
+            shopGuidePlate.transform.localScale=shopStop.transform.localScale;shopGuidePlate.enabled=false;
             shopStopText=ShopText(transform,"Shop stop instruction",new Vector3(-4.75f,3.56f,0),"Toko baju",2.35f,.34f,321);
             gardenHintPlate=Layer(transform,"Garden activity hint",garagePanel,299,new Vector3(0,2.38f,0),3.3f);gardenHintPlate.transform.localScale=new Vector3(3.3f/garagePanel.bounds.size.x,.56f/garagePanel.bounds.size.y,1);
             gardenHintDrop=Layer(transform,"Garden water icon",dropArt,300,new Vector3(-1.27f,2.38f,0),.27f);
             gardenHintText=ShopText(transform,"Garden activity text",new Vector3(.18f,2.38f,0),"Siram pohon",2.45f,.28f,321);RefreshGardenHint();
             var storefront=NewArt("LookV9/boutique-exterior");var boutiqueShader=Resources.Load<Shader>("AhzaWorldV2/BoutiqueKey");if(!storefront||!boutiqueShader||!boutiqueShader.isSupported)return false;
             shopSign=Layer(outdoor,"City boutique storefront",storefront,-18,new Vector3(0,Ground+2.9f,0),5.4f);
-            boutiqueMaterial=new Material(boutiqueShader){name="Boutique luminous storefront"};shopSign.sharedMaterial=boutiqueMaterial;shopSign.enabled=false;
+            boutiqueMaterial=new Material(boutiqueShader){name="Boutique luminous storefront"};shopSign.sharedMaterial=boutiqueMaterial;shopSign.enabled=false;placeSigns[1]=shopSign;
+            // Raw Figma master is imported once; three registered rectangles share one texture.
+            var serviceAtlas=NewArt("LookV9/roadside-services");if(!serviceAtlas||serviceAtlas.texture.width!=1536||serviceAtlas.texture.height!=1024)return false;
+            int[] left={0,512,1000},right={512,1000,1536},slots={0,2,3};
+            for(int i=0;i<3;i++){
+                var sprite=Sprite.Create(serviceAtlas.texture,new Rect(left[i],270,right[i]-left[i],540),new Vector2(.5f,0),100,0,SpriteMeshType.FullRect);
+                sprite.name="Roadside "+PlaceId[slots[i]];serviceArt[i]=sprite;
+                var sr=Layer(outdoor,sprite.name,sprite,-18,new Vector3(0,Ground+.64f,0),4.75f);
+                sr.sharedMaterial=boutiqueMaterial;sr.enabled=false;placeSigns[slots[i]]=sr;
+            }
             brakePedal=Button("Brake pedal",stop,4.12f,-3.13f,2.16f,ride,()=>{});
             reverseCaption=ShopText(transform,"Brake reverse state",new Vector3(4.12f,-1.88f,0),"Mundur",1.45f,.26f,321);reverseCaption.gameObject.SetActive(false);
             gasPedal=Button("Gas pedal",go,6.56f,-3.13f,2.16f,ride,()=>{});
@@ -793,11 +825,18 @@ namespace AhzaKids
             tm.transform.localScale=Vector3.one*Mathf.Min(width/Mathf.Max(.01f,size.x),height/Mathf.Max(.01f,size.y));
         }
         public void OpenWardrobe(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wardrobe);}
-        public bool RequestShopStop(){
-            if(!ShopNearby)return false;
-            shopStopping=true;ResetPedals();
-            if(speed<=.035f&&!Airborne)Enter(Stage.Shop);
+        public bool RequestShopStop()=>RequestPlaceStop(1);
+        bool RequestPlaceStop(int place){
+            if(!PlaceNear(place)||shopStopping)return false;
+            pendingPlace=place;shopStopping=true;ResetPedals();
+            if(speed<=.035f&&!Airborne)BeginPlaceVisit(place);
             return true;
+        }
+        void BeginPlaceVisit(int place){
+            // Keep exact route coordinates and fleet customization; no new world or cloned vehicle.
+            activeVisit=place==1?-1:place;
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_PLACE_ENTER "+PlaceId[place],this);
+            Enter(PlaceStage[place]);
         }
         public bool SelectLook(int choice){
             if(!ready||!Dressing||choice<0||choice>=FleetLookArt.Count)return false;
@@ -832,12 +871,22 @@ namespace AhzaKids
             bool nearby=ShopNearby;
             if(nearby&&!shopWasNearby&&Application.isPlaying)Debug.Log("AHZA_FIELD_SHOP_NEARBY",this);
             shopWasNearby=nearby;
-            bool show=nearby||Mode==Stage.Ride&&shopStopping;
-            shopStop.enabled=show;shopStopText.gameObject.SetActive(show);
-            string text=shopStopping?"Berhenti...":"Toko baju";
+            int place=NearbyPlace;
+            if(place!=announcedPlace&&place>=0&&Application.isPlaying)Debug.Log("AHZA_FIELD_PLACE_NEARBY "+PlaceId[place],this);
+            announcedPlace=place;
+            bool show=Mode==Stage.Ride;
+            bool actionable=show&&(place>=0||shopStopping);
+            shopStop.enabled=actionable;shopGuidePlate.enabled=show&&!actionable;shopStopText.gameObject.SetActive(show);
+            int guide=GuidePlace;
+            string text=shopStopping?"Berhenti...":place>=0?PlaceName[place]:!IsCityRide?"Toko & bengkel di kota":guide>=0?PlaceName[guide]+" di depan":"Jelajahi kota";
             if(shopStopText.text!=text)SetShopText(shopStopText,text,2.35f,.34f);
-            if(shopSign){float x=rideX+ShopOffset;shopSign.transform.localPosition=new Vector3(x,Ground+2.9f,0);shopSign.enabled=Mode==Stage.Ride&&ActiveRegion==1&&Mathf.Abs(x)<11f;
-                float shine=.97f+.03f*Mathf.Sin(motionClock*2.6f);shopSign.color=new Color(shine,shine,shine,1);}
+            for(int i=0;i<placeSigns.Length;i++){
+                var sign=placeSigns[i];if(!sign)continue;
+                float x=rideX+PlaceAt[i]-regionDistance;
+                sign.transform.localPosition=new Vector3(x,Ground+(i==1?2.9f:.64f),0);
+                sign.enabled=show&&ActiveRegion==1&&Mathf.Abs(x)<11f;
+                float light=1f-.30f*nightAmount;sign.color=new Color(light,light,light,1);
+            }
             if(reverseCaption&&reverseCaption.gameObject.activeSelf!=(Mode==Stage.Ride&&reversing))reverseCaption.gameObject.SetActive(Mode==Stage.Ride&&reversing);
         }
         public bool ChooseCharacter(int choice)
@@ -866,7 +915,7 @@ namespace AhzaKids
         public void ReturnToGarage(){if(ready&&Mode==Stage.Ride)Enter(Dirty?Stage.Wash:Stage.Garage);}
         public void OpenWash(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wash);}
         public void OpenWorkshop(){if(ready&&Mode==Stage.Wash)Enter(Stage.Garage);}
-        public void Next(){if(!ready)return;if(Mode==Stage.Wardrobe){Enter(Stage.Garage);return;}if(Mode==Stage.Shop){Enter(Stage.Ride);return;}if(Mode==Stage.WorldSelect){ChooseWorld(selectedWorld);return;}Enter(Mode==Stage.Select?Stage.Garage:Mode==Stage.Garage?Stage.WorldSelect:Mode==Stage.Ride?Stage.Wash:Stage.Ride);}
+        public void Next(){if(!ready)return;if(Mode==Stage.Wardrobe){Enter(Stage.Garage);return;}if(Mode==Stage.Shop||activeVisit>=0&&(Mode==Stage.Wash||Mode==Stage.Garage||Mode==Stage.Select)){Enter(Stage.Ride);return;}if(Mode==Stage.WorldSelect){ChooseWorld(selectedWorld);return;}Enter(Mode==Stage.Select?Stage.Garage:Mode==Stage.Garage?Stage.WorldSelect:Mode==Stage.Ride?Stage.Wash:Stage.Ride);}
         public bool ChooseWorld(int i)
         {
             if(!ready||Mode!=Stage.WorldSelect||i<0||i>=WorldCount)return false;
@@ -877,6 +926,8 @@ namespace AhzaKids
         public void Enter(Stage stage)
         {
             if(!ready||(int)stage<0||(int)stage>6)return;
+            if(stage==Stage.Ride)activeVisit=-1;
+            pendingPlace=-1;announcedPlace=-1;
             pendingControl=null;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();wardrobePreview?.Reset();
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}DisposeWheelFoam();
             washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;shopStopping=false;washWorked=false;
@@ -885,7 +936,11 @@ namespace AhzaKids
             rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,-.88f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
             fleet.transform.localRotation=Quaternion.identity;fleet.SetSuspension(0,0,0,0);fleet.SetWheelAngle(0);
-            FitDriverAndAccessories();foreach(var b in controls){b.pulse=0;b.sprite.enabled=(b.modes&Bit(stage))!=0;}RefreshGarageTray();RefreshShop();AnimateControls(0);
+            FitDriverAndAccessories();foreach(var b in controls){b.pulse=0;b.sprite.enabled=(b.modes&Bit(stage))!=0;}
+            if(activeVisit==0&&stage==Stage.Wash)washWorkshopShortcut.enabled=false;
+            if(activeVisit==2&&stage==Stage.Garage){garageWashShortcut.enabled=false;previousCarControl.enabled=nextCarControl.enabled=false;}
+            if(activeVisit==3&&stage==Stage.Select){selectNext.enabled=false;dealerExit.enabled=true;}
+            RefreshGarageTray();RefreshShop();AnimateControls(0);
             gasFace.enabled=brakeFace.enabled=gasShadow.enabled=brakeShadow.enabled=ride;
             if(homeShadow)homeShadow.enabled=stage!=Stage.Select&&stage!=Stage.Shop;if(hornShadow)hornShadow.enabled=ride;if(garageNavShadow)garageNavShadow.enabled=ride;
             stageHeading.enabled=stage==Stage.Select||stage==Stage.Garage||stage==Stage.Wash||stage==Stage.Wardrobe;
@@ -1150,7 +1205,11 @@ namespace AhzaKids
             AdvanceRoute(step);ApplyLighting();
             routeTravel+=step;double earned=Math.Max(0,routeTravel-routeHighWater);routeHighWater=Math.Max(routeHighWater,routeTravel);
             coinProgress+=(float)earned;if(coinProgress>=CoinInterval){coinProgress-=CoinInterval;if(coins<999)coins++;MarkCustomizationChanged();}
-            if(shopStopping&&speed<=.035f&&!Airborne){if(ShopNearby){Enter(Stage.Shop);return;}shopStopping=false;}
+            if(shopStopping&&speed<=.035f&&!Airborne){
+                int place=pendingPlace;
+                if(IsCityRide&&place>=0&&Mathf.Abs(PlaceAt[place]-regionDistance)<=ShopApproach+ShopExitReach){BeginPlaceVisit(place);return;}
+                pendingPlace=-1;shopStopping=false;
+            }
             var care=states[fleet.SelectedIndex];
             // Only snowfall can accumulate while parked; dry/wet asphalt never creates dirt by distance.
             float snowfall=ClimateSnow;
@@ -1392,7 +1451,8 @@ namespace AhzaKids
                     return true;
                 }
                 if(!fleet.Body.bounds.Contains(p)){
-                    if(ShopNearby&&BoutiqueVisible&&shopSign.bounds.Contains(p)){RequestShopStop();return true;}
+                    int place=NearbyPlace;
+                    if(place>=0&&placeSigns[place].enabled&&placeSigns[place].bounds.Contains(p)){RequestPlaceStop(place);return true;}
                     bool useIncoming=routeBlend>=.5f;var trees=useIncoming?incomingScenery:scenery;
                     if(trees.TryHit(p,out int index,out Transform target)){
                         if(!useIncoming&&fleet.SelectedId=="fire"&&speed<=.35f&&!Airborne&&gasInput<=.1f){
@@ -1484,7 +1544,7 @@ namespace AhzaKids
         }
         void OnDestroy()
         {
-            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);foreach(var lip in potholeLipArt)BrightPlayPaint.Release(lip);BrightPlayPaint.Release(fireArt);BrightPlayPaint.Release(fireTexture);
+            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();foreach(var sprite in serviceArt)BrightPlayPaint.Release(sprite);BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);foreach(var lip in potholeLipArt)BrightPlayPaint.Release(lip);BrightPlayPaint.Release(fireArt);BrightPlayPaint.Release(fireTexture);
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
             foam?.Dispose();DisposeWheelFoam();washEffects?.Dispose();BrightPlayPaint.Release(impactClip);BrightPlayPaint.Release(landingClip);BrightPlayPaint.Release(skidClip);feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }

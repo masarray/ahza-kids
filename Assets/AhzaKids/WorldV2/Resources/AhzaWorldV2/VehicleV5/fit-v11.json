@@ -3,7 +3,7 @@
   "vehicles": [
     {
       "id": "city",
-      "wheelRadius": 65,
+      "wheelRadius": 67,
       "driverWidth": 83,
       "seat": {
         "x": 432,
@@ -18,7 +18,7 @@
     },
     {
       "id": "rally",
-      "wheelRadius": 74,
+      "wheelRadius": 76,
       "driverWidth": 81,
       "seat": {
         "x": 424,
@@ -33,7 +33,7 @@
     },
     {
       "id": "speed",
-      "wheelRadius": 61,
+      "wheelRadius": 63,
       "driverWidth": 64,
       "seat": {
         "x": 416,
@@ -48,7 +48,7 @@
     },
     {
       "id": "pickup",
-      "wheelRadius": 67,
+      "wheelRadius": 69,
       "driverWidth": 78,
       "seat": {
         "x": 475,
@@ -63,7 +63,7 @@
     },
     {
       "id": "police",
-      "wheelRadius": 62,
+      "wheelRadius": 64,
       "driverWidth": 70,
       "seat": {
         "x": 453,
@@ -78,7 +78,7 @@
     },
     {
       "id": "ambulance",
-      "wheelRadius": 60,
+      "wheelRadius": 62,
       "driverWidth": 83,
       "seat": {
         "x": 543,
@@ -93,7 +93,7 @@
     },
     {
       "id": "fire",
-      "wheelRadius": 62,
+      "wheelRadius": 64,
       "driverWidth": 73,
       "seat": {
         "x": 710,
@@ -108,7 +108,7 @@
     },
     {
       "id": "garbage",
-      "wheelRadius": 62,
+      "wheelRadius": 64,
       "driverWidth": 72,
       "seat": {
         "x": 720,
@@ -138,7 +138,7 @@
     },
     {
       "id": "sports",
-      "wheelRadius": 64,
+      "wheelRadius": 66,
       "driverWidth": 49,
       "seat": {
         "x": 455,
