@@ -190,6 +190,7 @@ namespace AhzaKids
         readonly SpriteRenderer[] placeBeacons=new SpriteRenderer[4],serviceInteriors=new SpriteRenderer[4];
         Texture2D beaconTexture;Sprite beaconArt;
         SpriteRenderer canyonPanorama,canyonHintPlate;TextMesh canyonHint;
+        readonly TextMesh[] mapActivityLabels=new TextMesh[5];
         Material canyonMaterial;
         bool canyonAttempt,canyonForward,canyonRewarded;
         float canyonMessageTime;
@@ -609,7 +610,7 @@ namespace AhzaKids
                 lookStatus[i].transform.localScale=new Vector3(2.48f/garagePanel.bounds.size.x,.86f/garagePanel.bounds.size.y,1);
                 lookLabels[i]=ShopText(transform,"Look label "+i,new Vector3(x,-1.32f,0),"",2.50f,.36f,322);
             }
-            shopStop=Button("Roadside activity",garagePanel,-4.75f,3.56f,2.65f,0,()=>{if(Mode==Stage.Ride&&!IsCityRide)Enter(Stage.WorldSelect);else RequestNearbyPlaceStop();});
+            shopStop=Button("Roadside activity",garagePanel,-4.75f,3.56f,2.65f,0,()=>{if(Mode!=Stage.Ride||shopStopping)return;if(NearbyPlace>=0)RequestNearbyPlaceStop();else Enter(Stage.WorldSelect);});
             shopStop.transform.localScale=new Vector3(2.65f/garagePanel.bounds.size.x,.78f/garagePanel.bounds.size.y,1);
             shopGuidePlate=Layer(transform,"Roadside approach guide",garagePanel,309,new Vector3(-4.75f,3.56f,0),2.65f);
             shopGuidePlate.transform.localScale=shopStop.transform.localScale;shopGuidePlate.enabled=false;
@@ -646,6 +647,15 @@ namespace AhzaKids
             pedalMaterial=new Material(pedalShader){name="Pedal perspective runtime"};pedalProperties=new MaterialPropertyBlock();gasFace.sharedMaterial=brakeFace.sharedMaterial=pedalMaterial;
             var hornControl=Button("Horn",beep,-6.69f,-3.42f,1.22f,ride,Honk);hornShadow=ButtonShadow(hornControl);
             for(int i=0;i<choices.Length;i++){int choice=i;float x=i<4?(i-1.5f)*3.55f:(i-5)*3.55f;float y=i<4?.88f:-1.70f;Button("Destination "+i,choices[i],x,y,3.28f,world,()=>ChooseWorld(choice));}
+            // One-tap activity routes are always available on the existing destination screen.
+            // Keep all seven world cards and the original roadside exploration path.
+            for(int i=0;i<5;i++){
+                int activity=i;float x=(i-2)*3.05f;string label=i<4?PlaceName[i]:"Lompat jurang";
+                var shortcut=Button("Map activity "+i,garagePanel,x,-3.65f,2.80f,world,()=>OpenMapActivity(activity));
+                shortcut.transform.localScale=new Vector3(2.80f/garagePanel.bounds.size.x,.83f/garagePanel.bounds.size.y,1);
+                shortcut.color=i==4?new Color(1f,.84f,.48f):new Color(.85f,1f,1f);
+                mapActivityLabels[i]=ShopText(map,"Map activity label "+i,new Vector3(x,-3.65f,0),label,2.50f,.38f,321);
+            }
             worldButton=Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
             startupStep="music";
             if(Application.isPlaying){soundscape=new FleetAudio(transform);UpdateAudioSuspension();}
@@ -921,10 +931,9 @@ namespace AhzaKids
             if(place!=announcedPlace&&place>=0&&Application.isPlaying)Debug.Log("AHZA_FIELD_PLACE_NEARBY "+PlaceId[place],this);
             announcedPlace=place;
             bool show=Mode==Stage.Ride;
-            bool actionable=show&&(!IsCityRide||place>=0||shopStopping);
-            shopStop.enabled=actionable;shopGuidePlate.enabled=show&&!actionable;shopStopText.gameObject.SetActive(show);
+            shopStop.enabled=show;shopGuidePlate.enabled=false;shopStopText.gameObject.SetActive(show);
             int guide=GuidePlace;
-            string text=shopStopping?"Berhenti...":place>=0?PlaceName[place]:!IsCityRide?"Ke kota: toko baju":guide>=0?PlaceName[guide]+" di depan":"Jelajahi kota";
+            string text=shopStopping?"Berhenti...":place>=0?PlaceName[place]:ActiveRegion==3?"Peta / Jurang":guide>=0?PlaceName[guide]+" di depan":"Peta tujuan";
             if(shopStopText.text!=text)SetShopText(shopStopText,text,2.35f,.34f);
             for(int i=0;i<placeSigns.Length;i++){
                 var sign=placeSigns[i];if(!sign)continue;
@@ -978,14 +987,33 @@ namespace AhzaKids
         public bool ChooseWorld(int i)
         {
             if(!ready||Mode!=Stage.WorldSelect||i<0||i>=WorldCount)return false;
-            selectedWorld=i;worldButton.sprite=destinationCards[i];phase=0;ResetRoute(i);
-            for(int j=0;j<strips.Length;j++)strips[j].offset=0;
-            Enter(Stage.Ride);return true;
+            StartRoute(i,0);return true;
+        }
+        void StartRoute(int world,float start)
+        {
+            selectedWorld=world;worldButton.sprite=destinationCards[world];Fit(worldButton,1.5f);
+            ResetRoute(world);phase=Mathf.Repeat(start,Period);AdvanceRoute(start);
+            foreach(var strip in strips)strip.offset=Mathf.Repeat(start*strip.ratio,Tile);
+            // Map travel is not earned driving distance; retain customization and actual balance.
+            Enter(Stage.Ride);
+        }
+        public bool OpenMapActivity(int activity)
+        {
+            if(!ready||Mode!=Stage.WorldSelect||activity<0||activity>PlaceAt.Length)return false;
+            if(activity==PlaceAt.Length){
+                StartRoute(3,FleetCanyonCourse.Checkpoint);
+                if(Application.isPlaying)Debug.Log("AHZA_FIELD_MAP_CANYON",this);
+                return true;
+            }
+            StartRoute(1,PlaceAt[activity]-4f);
+            if(!RequestPlaceStop(activity))return false;
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_MAP_ACTIVITY "+PlaceId[activity],this);
+            return true;
         }
         public void Enter(Stage stage)
         {
             if(!ready||(int)stage<0||(int)stage>6)return;
-            if(stage==Stage.Ride)activeVisit=-1;
+            if(stage==Stage.Ride||stage==Stage.WorldSelect)activeVisit=-1;
             pendingPlace=-1;announcedPlace=-1;
             pendingControl=null;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();wardrobePreview?.Reset();
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}DisposeWheelFoam();

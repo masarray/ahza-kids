@@ -166,6 +166,17 @@ public sealed partial class BrightPlayAdmissionTests
             Visit("dealer",FleetAdventure.Stage.Select);Assert.That(a.ActiveVisitId,Is.EqualTo("dealer"));
             Assert.That(a.SelectVehicle(1),Is.True);Resume();Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
             a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));
+            // Discovery must not require finding a city storefront first.
+            string[] ids={"wash","boutique","workshop","dealer"};
+            FleetAdventure.Stage[] stages={FleetAdventure.Stage.Wash,FleetAdventure.Stage.Shop,FleetAdventure.Stage.Garage,FleetAdventure.Stage.Select};
+            for(int i=0;i<ids.Length;i++){
+                int balance=a.Coins;double driven=a.Distance;
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(i),Is.True);
+                Assert.That(a.Mode,Is.EqualTo(stages[i]));Assert.That(a.Coins,Is.EqualTo(balance));Assert.That(a.Distance,Is.EqualTo(driven));
+                if(i!=1)Assert.That(a.ServiceInteriorId,Is.EqualTo(ids[i]));Resume();
+            }
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
+            Assert.That(a.ActiveRegion,Is.EqualTo(3));Assert.That(a.RegionDistanceTravelled,Is.EqualTo(FleetCanyonCourse.Checkpoint).Within(.01f));Assert.That(a.CanyonVisible,Is.True);
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
     [Test] public void CanyonJumpCheckpointAndReward()
@@ -243,12 +254,14 @@ public sealed partial class BrightPlayAdmissionTests
             // Compare the real composited neutral/laugh mouth change against the SAME sprites
             // without cabin occlusion, at driving scale and 1600x900 field resolution.
             var field=new RenderTexture(1600,900,24);
+            var fullFrame=new Texture2D(1600,900,TextureFormat.RGBA32,false);
             try{
                 cam.targetTexture=field;cam.aspect=16f/9;
                 for(int car=0;car<a.Fleet.Count;car++){
                     a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(car),Is.True);
-                    a.Enter(FleetAdventure.Stage.Ride);a.Fleet.SetSuspension(0,0,0,0);
                     var id=a.Fleet.SelectedId;
+                    foreach(var stage in new[]{FleetAdventure.Stage.Garage,FleetAdventure.Stage.Ride}){
+                    a.Enter(stage);a.Fleet.SetSuspension(0,0,0,0);
                     driver.transform.localPosition=Vector3.zero;driver.transform.localRotation=Quaternion.identity;
                     // Registered 320px masters: the mouth/nose expression is right of center
                     // and below the eyes, across both characters and their three outfits.
@@ -271,17 +284,27 @@ public sealed partial class BrightPlayAdmissionTests
                                 if(delta>=12)sum+=delta;
                             }return sum;
                         }
+                        if(stage==FleetAdventure.Stage.Garage){
+                            driver.sprite=expressionFrames[0,2,0];cam.Render();RenderTexture.active=field;fullFrame.ReadPixels(new Rect(0,0,1600,900),0,0);fullFrame.Apply();
+                            File.WriteAllBytes("Qualification/out/V12GarageFace-"+id+".png",fullFrame.EncodeToPNG());
+                        }
                         for(int c=0;c<2;c++)for(int look=0;look<3;look++){
                             var neutral=expressionFrames[c,look,0];var laugh=expressionFrames[c,look,1];
                             Assert.That(neutral&&laugh,Is.True);
                             float reference=Change(Mouth(neutral,true),Mouth(laugh,true));
                             float actual=Change(Mouth(neutral,false),Mouth(laugh,false));
                             Assert.That(reference,Is.GreaterThan(120),id+" authored mouth contrast "+c+"/"+look);
-                            Assert.That(actual,Is.GreaterThanOrEqualTo(reference*.65f),id+" visible laugh mouth "+c+"/"+look+" "+actual+"/"+reference);
+                            Assert.That(actual,Is.GreaterThanOrEqualTo(reference*.80f),id+" "+stage+" visible laugh mouth "+c+"/"+look+" "+actual+"/"+reference);
+                            // The neutral mouth must also be visible, rather than merely a changing eye pixel.
+                            Color32[] hidden;driver.enabled=false;try{hidden=Mouth(neutral,false);}finally{driver.enabled=true;}
+                            float neutralReference=Change(Mouth(neutral,true),hidden),neutralActual=Change(Mouth(neutral,false),hidden);
+                            Assert.That(neutralReference,Is.GreaterThan(120),id+" neutral face reference");
+                            Assert.That(neutralActual,Is.GreaterThanOrEqualTo(neutralReference*.80f),id+" "+stage+" neutral mouth "+c+"/"+look);
                         }
                     }finally{driver.sprite=savedSprite;driver.sortingOrder=savedOrder;driver.maskInteraction=savedMask;Object.DestroyImmediate(crop);}
+                    }
                 }
-            }finally{cam.targetTexture=rt;RenderTexture.active=rt;field.Release();Object.DestroyImmediate(field);}
+            }finally{cam.targetTexture=rt;RenderTexture.active=rt;field.Release();Object.DestroyImmediate(field);Object.DestroyImmediate(fullFrame);}
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
     [Test] public void FleetVisualWheelOcclusionAllVehicles()

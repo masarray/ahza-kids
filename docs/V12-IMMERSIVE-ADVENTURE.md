@@ -22,3 +22,6 @@ Keep baseline PR #3 independent. Targeted NUnit tests for service beacon/interio
 
 ## Exact APK adventure gate
 The integrated FIELD candidate exercises all existing Android touch checks plus three actual service-interior bindings, four visible destination beacon events, and a mountain challenge through the real world-card/GAS/REM controls: slow attempt, retry at 88 units with unchanged coins, then full-GAS successful landing and actual five-coin increment. Read-only mountain telemetry is rate-limited to one sample per 0.35 seconds; no scene or physics injection. Native and Android execution pending; physical artwork, motion and device acceptance remain separate. Main and baseline branch unchanged.
+
+## Physical feedback correction 0.16.1
+Owner reported clipped face in garage, oversized truck drivers, and difficult discovery. Figma original 167:7116 and canyon 178:7119 retained; actual ten VehicleV5 glass layers reviewed. Smaller per-vehicle scale and higher seat; animation unchanged. Map adds four named direct activities plus Lompat jurang, available from any driving region, using same route/service state and checkpoint; no travel reward for map transfers. Regular world cards and roadside exploration remain. New native Garage/Ride mouth coverage and full-resolution screenshots, plus Android real tap shortcut gates. Exact-source qualification pending.

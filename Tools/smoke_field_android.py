@@ -13,7 +13,7 @@ out = root / "runtime-smoke"
 out.mkdir(parents=True, exist_ok=True)
 pkg = "com.masarray.ahzakids"
 expected_commit = os.environ.get("GITHUB_SHA", "")
-expected_version = "0.16.0"
+expected_version = "0.16.1"
 steps = []
 state = {"commit": expected_commit, "apk_sha256": None, "status": "FAIL", "steps": steps}
 
@@ -493,6 +493,21 @@ try:
     wait_for("AHZA_FIELD_FIRE_EXTINGUISHED", previous, 20)
     capture("08b-fire-extinguished")
     qualify_canyon()
+    # Verify the new visible one-tap shortcuts after retaining the entire normal driving route.
+    for i, (place, stage) in enumerate([("wash","Wash"),("boutique","Shop"),("workshop","Garage"),("dealer","Select")]):
+        transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "10-map-" + place)
+        previous = logs()
+        tap((i-2)*3.05, -3.65)
+        wait_for("AHZA_FIELD_MAP_ACTIVITY " + place, previous, 20)
+        wait_for("AHZA_FIELD_STAGE " + stage, previous, 20)
+        if place != "boutique":
+            wait_for("AHZA_FIELD_INTERIOR " + place, previous, 20)
+        capture("10-direct-" + place)
+        transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "10-resume-" + place)
+    transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-map-canyon")
+    transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-direct-canyon")
+    if abs(canyon_sample()[1]-88000)>100:
+        raise RuntimeError("Direct canyon must start at the actual retry checkpoint")
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)
