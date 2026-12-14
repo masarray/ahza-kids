@@ -223,7 +223,7 @@ namespace AhzaKids
             var fitJson=Resources.Load<TextAsset>(CgiRoot+"fit-v11");if(!fitJson)return false;
             fitCatalog=JsonUtility.FromJson<FitCatalog>(fitJson.text);
             if(fitCatalog==null||fitCatalog.schema!=1||fitCatalog.vehicles==null||fitCatalog.vehicles.Length!=Count)return false;
-            for(int i=0;i<Count;i++){var f=fitCatalog.vehicles[i];if(f==null||f.id!=c.vehicles[i].id||f.wheelRadius<60||f.wheelRadius>112||f.driverWidth<90||f.driverWidth>160||f.window.x<0||f.window.y<0||f.window.z>c.width||f.window.w>c.height||f.window.z-f.window.x<60||f.window.w-f.window.y<35||f.seat.x<f.window.x||f.seat.x>f.window.z||f.seat.y<f.window.y||f.seat.y>f.window.w)return false;}
+            for(int i=0;i<Count;i++){var f=fitCatalog.vehicles[i];if(f==null||f.id!=c.vehicles[i].id||f.wheelRadius<60||f.wheelRadius>112||f.driverWidth<45||f.driverWidth>1.10f*(f.window.w-f.window.y)||f.window.x<0||f.window.y<0||f.window.z>c.width||f.window.w>c.height||f.window.z-f.window.x<60||f.window.w-f.window.y<35||f.seat.x<f.window.x||f.seat.x>f.window.z||f.seat.y<f.window.y||f.seat.y>f.window.w)return false;}
             var cgiJson=Resources.Load<TextAsset>(CgiRoot+"catalog");
             if(cgiJson){var candidate=JsonUtility.FromJson<Catalog>(cgiJson.text);if(candidate!=null&&candidate.schema==c.schema&&candidate.width==c.width&&candidate.height==c.height&&candidate.ppu==c.ppu&&candidate.axleY==c.axleY&&candidate.groundY==c.groundY&&candidate.vehicles!=null&&candidate.vehicles.Length==Count)cgiCatalog=candidate;}InitializeShadows(Premium("contact-shadow",512,96));
             body=Layer("Body",0);shade=Layer("Shading",1);glass=Layer("Glass",4);trim=Layer("Trim",7);

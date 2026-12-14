@@ -115,7 +115,7 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.Initialize(),Is.True);
             for(int i=0;i<a.Fleet.Count;i++){
                 Assert.That(a.SelectVehicle(i),Is.True);Assert.That(a.DriverCabinMasked,Is.True);
-                Assert.That(a.Fleet.DriverAperture.width,Is.GreaterThan(.6f));Assert.That(a.Fleet.DriverWidth,Is.GreaterThan(1f));
+                Assert.That(a.Fleet.DriverAperture.width,Is.GreaterThan(.6f));Assert.That(a.Fleet.DriverWidth,Is.InRange(.45f,a.Fleet.DriverAperture.height*1.10f),"Cabin-constrained character scale");
                 Assert.That(a.Fleet.RearWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
                 Assert.That(a.Fleet.FrontWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
             }
@@ -148,6 +148,7 @@ public sealed partial class BrightPlayAdmissionTests
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             SpriteRenderer driver=null;foreach(var sr in a.GetComponentsInChildren<SpriteRenderer>(true))if(sr.name=="Complete driving look"){driver=sr;break;}Assert.That(driver,Is.Not.Null);
             Directory.CreateDirectory("Qualification/out");
+            var expressionFrames=new Sprite[2,3,2];
             Color32[] Render(string name=null){
                 cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,800,450),0,0);tex.Apply();
                 if(name!=null)File.WriteAllBytes("Qualification/out/"+name+".png",tex.EncodeToPNG());
@@ -155,11 +156,12 @@ public sealed partial class BrightPlayAdmissionTests
             }
             for(int c=0;c<2;c++)for(int i=0;i<3;i++){
                 a.Enter(FleetAdventure.Stage.Garage);a.OpenWardrobe();Assert.That(a.ChooseCharacter(c),Is.True);Assert.That(a.SelectLook(i),Is.True);a.Enter(FleetAdventure.Stage.Select);
+                expressionFrames[c,i,0]=driver.sprite;
                 bool blink=false,laugh=false,glance=false;
                 for(int j=0;j<360;j++){
                     a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);
                     if(a.DriverBlink&&!blink){blink=true;Render("V11Driver-"+c+"-"+i+"-blink");}
-                    if(a.DriverLaugh&&!laugh){laugh=true;Render("V11Driver-"+c+"-"+i+"-laugh");}
+                    if(a.DriverLaugh&&!laugh){laugh=true;expressionFrames[c,i,1]=driver.sprite;Render("V11Driver-"+c+"-"+i+"-laugh");}
                     if(a.DriverGlance&&!glance){glance=true;Render("V11Driver-"+c+"-"+i+"-glance");}
                     if(blink&&laugh&&glance)break;
                 }
@@ -181,6 +183,49 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(inside,Is.GreaterThan(20),f.SelectedId+" visible driver");
                 Assert.That(outside,Is.Zero,f.SelectedId+" driver must not cover paint or door");
             }
+            // Containment alone was insufficient: it accepted a head whose mouth was hidden.
+            // Compare the real composited neutral/laugh mouth change against the SAME sprites
+            // without cabin occlusion, at driving scale and 1600x900 field resolution.
+            var field=new RenderTexture(1600,900,24);
+            try{
+                cam.targetTexture=field;cam.aspect=16f/9;
+                for(int car=0;car<a.Fleet.Count;car++){
+                    a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(car),Is.True);
+                    a.Enter(FleetAdventure.Stage.Ride);a.Fleet.SetSuspension(0,0,0,0);
+                    var id=a.Fleet.SelectedId;
+                    driver.transform.localPosition=Vector3.zero;driver.transform.localRotation=Quaternion.identity;
+                    // Registered 320px masters: the mouth/nose expression is right of center
+                    // and below the eyes, across both characters and their three outfits.
+                    Vector3 lo=cam.WorldToScreenPoint(driver.transform.TransformPoint(new Vector3(.025f,-.275f,0)));
+                    Vector3 hi=cam.WorldToScreenPoint(driver.transform.TransformPoint(new Vector3(.285f,-.035f,0)));
+                    int x=Mathf.FloorToInt(Mathf.Min(lo.x,hi.x)),y=Mathf.FloorToInt(Mathf.Min(lo.y,hi.y));
+                    int width=Mathf.CeilToInt(Mathf.Abs(hi.x-lo.x))+2,height=Mathf.CeilToInt(Mathf.Abs(hi.y-lo.y))+2;
+                    Assert.That(x>=0&&y>=0&&x+width<=1600&&y+height<=900,Is.True,id+" mouth crop in viewport");
+                    var crop=new Texture2D(width,height,TextureFormat.RGBA32,false);
+                    int savedOrder=driver.sortingOrder;var savedMask=driver.maskInteraction;var savedSprite=driver.sprite;
+                    try{
+                        Color32[] Mouth(Sprite sprite,bool reference){
+                            driver.sprite=sprite;driver.sortingOrder=reference?250:savedOrder;
+                            driver.maskInteraction=reference?SpriteMaskInteraction.None:savedMask;
+                            cam.Render();RenderTexture.active=field;crop.ReadPixels(new Rect(x,y,width,height),0,0);crop.Apply();return crop.GetPixels32();
+                        }
+                        float Change(Color32[] first,Color32[] second){
+                            float sum=0;for(int k=0;k<first.Length;k++){var p=first[k];var q=second[k];
+                                int delta=Mathf.Max(Mathf.Abs(p.r-q.r),Mathf.Max(Mathf.Abs(p.g-q.g),Mathf.Abs(p.b-q.b)));
+                                if(delta>=12)sum+=delta;
+                            }return sum;
+                        }
+                        for(int c=0;c<2;c++)for(int look=0;look<3;look++){
+                            var neutral=expressionFrames[c,look,0];var laugh=expressionFrames[c,look,1];
+                            Assert.That(neutral&&laugh,Is.True);
+                            float reference=Change(Mouth(neutral,true),Mouth(laugh,true));
+                            float actual=Change(Mouth(neutral,false),Mouth(laugh,false));
+                            Assert.That(reference,Is.GreaterThan(120),id+" authored mouth contrast "+c+"/"+look);
+                            Assert.That(actual,Is.GreaterThanOrEqualTo(reference*.65f),id+" visible laugh mouth "+c+"/"+look+" "+actual+"/"+reference);
+                        }
+                    }finally{driver.sprite=savedSprite;driver.sortingOrder=savedOrder;driver.maskInteraction=savedMask;Object.DestroyImmediate(crop);}
+                }
+            }finally{cam.targetTexture=rt;RenderTexture.active=rt;field.Release();Object.DestroyImmediate(field);}
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
     [Test] public void FleetVisualWheelOcclusionAllVehicles()
