@@ -587,7 +587,7 @@ namespace AhzaKids
                 lookStatus[i].transform.localScale=new Vector3(2.48f/garagePanel.bounds.size.x,.86f/garagePanel.bounds.size.y,1);
                 lookLabels[i]=ShopText(transform,"Look label "+i,new Vector3(x,-1.32f,0),"",2.50f,.36f,322);
             }
-            shopStop=Button("Roadside activity",garagePanel,-4.75f,3.56f,2.65f,0,()=>RequestNearbyPlaceStop());
+            shopStop=Button("Roadside activity",garagePanel,-4.75f,3.56f,2.65f,0,()=>{if(Mode==Stage.Ride&&!IsCityRide)Enter(Stage.WorldSelect);else RequestNearbyPlaceStop();});
             shopStop.transform.localScale=new Vector3(2.65f/garagePanel.bounds.size.x,.78f/garagePanel.bounds.size.y,1);
             shopGuidePlate=Layer(transform,"Roadside approach guide",garagePanel,309,new Vector3(-4.75f,3.56f,0),2.65f);
             shopGuidePlate.transform.localScale=shopStop.transform.localScale;shopGuidePlate.enabled=false;
@@ -768,9 +768,9 @@ namespace AhzaKids
             if(!ready||(Mode!=Stage.Select&&Mode!=Stage.Garage)||!fleet.Select(i))return false;
             ApplySavedPaint();FitDriverAndAccessories();bodyPulse=.42f;if(Application.isPlaying)Debug.Log("AHZA_FIELD_VEHICLE "+fleet.SelectedId,this);return true;
         }
-        public void Paint(int color){if(ready&&Mode==Stage.Garage&&color>=0&&color<Palette.Length){states[fleet.SelectedIndex].paint=color;fleet.SetPaint(Palette[color]);MarkCustomizationChanged();bodyPulse=.42f;feedback.Emit(fleet.Body.bounds.center,Palette[color],0);RefreshGarageTray();}}
+        public void Paint(int color){if(ready&&Mode==Stage.Garage&&color>=0&&color<Palette.Length){states[fleet.SelectedIndex].paint=color;fleet.SetPaint(Palette[color]);MarkCustomizationChanged();if(activeVisit==2&&Application.isPlaying)Debug.Log("AHZA_FIELD_WORKSHOP_PAINT "+color,this);bodyPulse=.42f;feedback.Emit(fleet.Body.bounds.center,Palette[color],0);RefreshGarageTray();}}
         public void CycleWheel()=>SelectWheel((WheelChoice+1)%Mathf.Max(1,WheelOptionCount));
-        public bool SelectWheel(int choice){if(!ready||Mode!=Stage.Garage||choice<0||choice>=WheelOptionCount)return false;var s=states[fleet.SelectedIndex];s.wheel=choice;MarkCustomizationChanged();FitDriverAndAccessories();bodyPulse=.35f;soundscape?.Play(FleetAudio.Effect.Wheel);return true;}
+        public bool SelectWheel(int choice){if(!ready||Mode!=Stage.Garage||choice<0||choice>=WheelOptionCount)return false;var s=states[fleet.SelectedIndex];s.wheel=choice;MarkCustomizationChanged();FitDriverAndAccessories();if(activeVisit==2&&Application.isPlaying)Debug.Log("AHZA_FIELD_WORKSHOP_WHEEL "+choice,this);bodyPulse=.35f;soundscape?.Play(FleetAudio.Effect.Wheel);return true;}
         public void CycleSticker()=>SelectSticker(StickerChoice<2||StickerChoice>=StickerOptionCount?2:StickerChoice+1);
         public bool SelectSticker(int choice)
         {
@@ -875,10 +875,10 @@ namespace AhzaKids
             if(place!=announcedPlace&&place>=0&&Application.isPlaying)Debug.Log("AHZA_FIELD_PLACE_NEARBY "+PlaceId[place],this);
             announcedPlace=place;
             bool show=Mode==Stage.Ride;
-            bool actionable=show&&(place>=0||shopStopping);
+            bool actionable=show&&(!IsCityRide||place>=0||shopStopping);
             shopStop.enabled=actionable;shopGuidePlate.enabled=show&&!actionable;shopStopText.gameObject.SetActive(show);
             int guide=GuidePlace;
-            string text=shopStopping?"Berhenti...":place>=0?PlaceName[place]:!IsCityRide?"Toko & bengkel di kota":guide>=0?PlaceName[guide]+" di depan":"Jelajahi kota";
+            string text=shopStopping?"Berhenti...":place>=0?PlaceName[place]:!IsCityRide?"Ke kota: toko baju":guide>=0?PlaceName[guide]+" di depan":"Jelajahi kota";
             if(shopStopText.text!=text)SetShopText(shopStopText,text,2.35f,.34f);
             for(int i=0;i<placeSigns.Length;i++){
                 var sign=placeSigns[i];if(!sign)continue;

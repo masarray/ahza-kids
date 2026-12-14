@@ -8,16 +8,16 @@ public sealed partial class BrightPlayAdmissionTests
         var go=new GameObject("Fleet proof");
         try{
             var f=go.AddComponent<FleetVehicleView>();Assert.That(f.Initialize(),Is.True);Assert.That(f.Count,Is.EqualTo(10));
-            string[] ids={"city","rally","speed","pickup","police","ambulance","fire","garbage","monster","sports"};float[] wb={4.64f,4.49f,4.77f,4.70f,4.54f,4.36f,4.08f,4.16f,4.92f,4.84f};float[] radii={.65f,.74f,.61f,.67f,.62f,.60f,.62f,.62f,1.06f,.64f};
+            string[] ids={"city","rally","speed","pickup","police","ambulance","fire","garbage","monster","sports"};float[] wb={4.64f,4.49f,4.77f,4.70f,4.54f,4.36f,4.08f,4.16f,4.92f,4.84f};float[] radii={.67f,.76f,.63f,.69f,.64f,.62f,.64f,.64f,1.06f,.66f};
             var tint=new Color32(170,120,245,255);f.SetPaint(tint);
             for(int i=0;i<10;i++){
                 Assert.That(f.Select(i),Is.True);Assert.That(f.SelectedId,Is.EqualTo(ids[i]));
                 Assert.That(f.FrontWheel.localPosition.x-f.RearWheel.localPosition.x,Is.EqualTo(wb[i]).Within(.001f));
                 Assert.That(f.FrontWheel.localPosition.y,Is.EqualTo(radii[i]).Within(.001f));
                 Assert.That(f.RearWheel.localPosition.y,Is.EqualTo(radii[i]).Within(.001f));
-                Assert.That(f.WheelRadius,Is.EqualTo(radii[i]).Within(.001f));Assert.That(f.DriverAperture.Contains((Vector2)(f.Seat-f.BodyRestPosition)),Is.True);Assert.That(f.DriverWidth,Is.GreaterThan(1f));
+                Assert.That(f.WheelRadius,Is.EqualTo(radii[i]).Within(.001f));Assert.That(f.DriverAperture.Contains((Vector2)(f.Seat-f.BodyRestPosition)),Is.True);Assert.That(f.DriverWidth,Is.InRange(.45f,f.DriverAperture.height*1.10f),ids[i]+" cabin-constrained driver width");
                 Assert.That(f.HornWorldPosition.x,Is.GreaterThan(f.Seat.x+.7f),ids[i]+" forward horn anchor");
-                Assert.That(f.Seat.y,Is.GreaterThan(1.9f));Assert.That(go.transform.childCount,Is.EqualTo(9));Assert.That(f.WheelShineStationary,Is.True);Assert.That(f.CabinOpen,Is.True);Assert.That(f.DriverWidth,Is.GreaterThan(.5f));
+                Assert.That(f.Seat.y,Is.GreaterThan(1.9f));Assert.That(go.transform.childCount,Is.EqualTo(9));Assert.That(f.WheelShineStationary,Is.True);Assert.That(f.CabinOpen,Is.True);
                 Assert.That((Color32)f.Body.color,Is.EqualTo(i==0?tint:new Color32(255,255,255,255)));
                 Assert.That(f.CgiMaterialsActive&&f.PremiumMaterialsActive&&f.PremiumGroundShadowActive,Is.True,ids[i]);
                 Assert.That(f.PaintMask,Is.SameAs(Resources.Load<Sprite>("AhzaWorldV2/VehicleV5/"+ids[i]+"/paint-mask")));

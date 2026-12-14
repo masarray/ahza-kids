@@ -233,13 +233,13 @@ def latest_shop_balance(data):
         raise RuntimeError("Missing actual shop balance")
     return int(values[-1])
 
-def drive_to_shop():
+def drive_to_place(place, stage):
     # Use a genuine held accelerator gesture, never a debug scene jump.
-    w, h = capture("05a-driving-controls")
+    w, h = capture("approach-" + place)
     scale = min(w / 16, h / 9)
     gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
     previous = logs()
-    marker = "AHZA_FIELD_SHOP_NEARBY"
+    marker = "AHZA_FIELD_PLACE_NEARBY " + place
     baseline = previous.count(marker)
     deadline = time.monotonic() + 90
     for _ in range(40):
@@ -253,11 +253,14 @@ def drive_to_shop():
             # Avoid a screenshot/extra delay while coasting past a roadside stop.
             sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
             cmd("shell", "input", "tap", str(sx), str(sy))
-            wait_for("AHZA_FIELD_STAGE Shop", data, 45)
-            wait_for("AHZA_FIELD_SHOP_BALANCE ", data, 15)
-            capture("05b-boutique")
-            return latest_shop_balance(logs())
-    raise RuntimeError("Roadside boutique not reached through accelerator input")
+            wait_for("AHZA_FIELD_PLACE_ENTER " + place, data, 45)
+            wait_for("AHZA_FIELD_STAGE " + stage, data, 45)
+            capture("arrive-" + place)
+            if stage == "Shop":
+                wait_for("AHZA_FIELD_SHOP_BALANCE ", data, 15)
+                return latest_shop_balance(logs())
+            return None
+    raise RuntimeError("Roadside destination not reached through accelerator input: " + place)
 
 def transition(x, y, marker, name):
     previous = logs()
@@ -339,7 +342,9 @@ try:
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Garage", "03d-garage")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
     transition(-1.775, .88, "AHZA_FIELD_STAGE Ride", "05-city-ride")
-    balance = drive_to_shop()
+    drive_to_place("wash", "Wash")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05a-resume-from-wash")
+    balance = drive_to_place("boutique", "Shop")
     if balance < 4:
         raise RuntimeError("Insufficient starter coins at first boutique")
     bought = "AHZA_FIELD_LOOK 0 1 " + str(balance - 4)
@@ -353,8 +358,17 @@ try:
     cmd("shell", "input", "swipe", str(bx), str(by), str(bx), str(by), "1600")
     wait_for("AHZA_FIELD_REVERSE", previous, 20)
     capture("05g-reversed")
-    # Return directly to Select; driving through mud can legitimately make Garage go via Wash.
+    drive_to_place("workshop", "Garage")
+    transition(-1.32, -2.89, "AHZA_FIELD_WORKSHOP_PAINT 3", "05h-workshop-paint")
+    tap(-1.65, -1.98)
+    transition(-3.48, -3.37, "AHZA_FIELD_WORKSHOP_WHEEL 2", "05i-workshop-wheel")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05j-resume-from-workshop")
+    drive_to_place("dealer", "Select")
+    transition(6.1, .3, "AHZA_FIELD_VEHICLE speed", "05k-dealer-select-car")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05l-resume-from-dealer")
+    # Return to the rally used for the boutique and verify the acquired outfit is retained.
     transition(-7.05, 3.56, "AHZA_FIELD_STAGE Select", "06-return-select")
+    transition(-6.1, .3, "AHZA_FIELD_VEHICLE rally", "06-return-rally")
     transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "06a-return-garage")
     transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "06b-owned-look")
     transition(3.45, -1.32, bought, "06c-equip-owned-look-in-garage")
