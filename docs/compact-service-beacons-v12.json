@@ -31,7 +31,8 @@
         22,
         106,
         211
-      ]
+      ],
+      "roofRepair": "sampled continuous original roof skin, compact neutral mount attached to lens"
     },
     "ambulance": {
       "node": "149:8044",
@@ -96,11 +97,11 @@
   "assets": [
     {
       "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/compact-trim-red.png",
-      "sha": "ade39a37c7646847b60aa4adc819245360f06b1c"
+      "sha": "42a1ad4cfd4f5ccbd1ea96a8eda2d5c8e635b65b"
     },
     {
       "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/compact-trim-blue.png",
-      "sha": "e1641f076c202bcc4b1e6833ead16a54acd8dd0b"
+      "sha": "5ff255b5a70625450d078c773dada646cdfd09a0"
     },
     {
       "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/compact-trim-red.png",
