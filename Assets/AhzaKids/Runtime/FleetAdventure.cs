@@ -1302,12 +1302,18 @@ namespace AhzaKids
             }
             Bind(strips[2],ActiveRegion,origin);
             Bind(incomingStrips[2],IncomingRegion,origin-RegionDistance);
+            // The middle layer needs only a biome flag for the lower-edge fade.
+            // Use the same reusable property block and preserve all texture bindings.
+            if(middleDepthMaterial){
+                Bind(strips[1],ActiveRegion,origin);
+                Bind(incomingStrips[1],IncomingRegion,origin-RegionDistance);
+            }
         }
         void InitializeDepth()
         {
             var shader=Resources.Load<Shader>("AhzaWorldV2/SceneryDepth");if(!shader||!shader.isSupported)return;
             farDepthMaterial=new Material(shader){name="Far scenery optical softness"};farDepthMaterial.SetFloat("_Radius",4.5f);
-            middleDepthMaterial=new Material(shader){name="Middle scenery optical softness"};middleDepthMaterial.SetFloat("_Radius",1.35f);
+            middleDepthMaterial=new Material(shader){name="Middle scenery optical softness"};middleDepthMaterial.SetFloat("_Radius",1.35f);middleDepthMaterial.SetFloat("_MountainFootFade",1f);
             premiumNightMaterial=new Material(shader){name="Premium sky-only night blend"};premiumNightMaterial.SetFloat("_Radius",0);premiumNightMaterial.SetFloat("_SkyOverlay",1);premiumNightSky.sharedMaterial=premiumNightMaterial;
             strips[0].a.sharedMaterial=strips[0].b.sharedMaterial=incomingStrips[0].a.sharedMaterial=incomingStrips[0].b.sharedMaterial=farDepthMaterial;
             strips[1].a.sharedMaterial=strips[1].b.sharedMaterial=incomingStrips[1].a.sharedMaterial=incomingStrips[1].b.sharedMaterial=middleDepthMaterial;

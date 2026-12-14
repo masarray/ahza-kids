@@ -20,6 +20,7 @@ tools=sorted((sdk/"build-tools").iterdir(),key=lambda x:tuple(int(v) if v.isdigi
 bt=next(x for x in tools if (x/"apksigner").exists() and (x/"aapt").exists())
 subprocess.run([str(bt/"apksigner"),"verify","--verbose",str(apk)],check=True)
 badging=subprocess.check_output([str(bt/"aapt"),"dump","badging",str(apk)],text=True)
+(apk.parent/"FIELD-badging.txt").write_text(badging)
 assert "package: name='com.masarray.ahzakids'" in badging, "Incorrect package"
 assert "launchable-activity:" in badging, "No launcher activity"
 import re
@@ -30,7 +31,6 @@ with zipfile.ZipFile(apk) as z:
 (apk.parent/"FIELD-launcher-evidence.json").write_text(json.dumps(launcher_report,indent=2)+"\n")
 assert "versionName=\'0.16.2\'" in badging, "Incorrect FIELD version"
 assert "versionCode=\'43\'" in badging, "Incorrect FIELD code"
-(apk.parent/"FIELD-badging.txt").write_text(badging)
 assert "sdkVersion:'25'" in badging, "Unexpected minSdk; expected API 25 (Unity 6.3 floor)"
 assert "targetSdkVersion:'35'" in badging, "Unexpected target SDK"
 assert "android.permission.RECORD_AUDIO" not in badging, "Unneeded microphone permission"
