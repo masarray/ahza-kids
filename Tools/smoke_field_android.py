@@ -1,5 +1,6 @@
 """Qualify exact-source signed FIELD APK using verified Android launch and real touch."""
 import hashlib
+from contextlib import contextmanager
 import os
 import json
 import re
@@ -176,7 +177,10 @@ def self_test():
         pass
     else:
         raise AssertionError("Missing shop balance must fail")
-    print("P0 command/launch/immersive/isolation/logcat/launcher ANR/shop preflight PASS", flush=True)
+    rows = canyon_motion_rows("AHZA_FIELD_CANYON_MOTION 4 100000 0 12000 300 -1000 7 9 0 0\nAHZA_FIELD_CANYON_MOTION 5 101000 1 -40000 -3100 510 -1 -1 1 1", 3)
+    assert len(rows) == 2 and rows[0][6:8] == (7, 9) and rows[1][2] == 1
+    assert len(canyon_motion_rows("AHZA_FIELD_CANYON_MOTION 4 100000 0 12000 300 -1000 7 9 0 0", 4)) == 0
+    print("P0 command/launch/immersive/isolation/logcat/launcher ANR/shop/canyon preflight PASS", flush=True)
 
 def logs():
     # Runtime markers are in main; crash buffer preserves fatal diagnostics.
@@ -276,6 +280,44 @@ def canyon_sample(after=-1):
         time.sleep(.2)
     raise RuntimeError("Missing fresh mountain runtime telemetry")
 
+def canyon_motion_rows(data, after):
+    # sequence, route_mm, phase(0/1/2), pitch_mdeg, body_mm, fall_ms,
+    # rear/front rendered tire error_mm (-1 not on ramp), rear/front airborne.
+    rows = re.findall(r"AHZA_FIELD_CANYON_MOTION ((?:-?\d+ ){9}-?\d+)\b", data)
+    return [row for row in (tuple(map(int, x.split())) for x in rows) if row[0] > after]
+
+@contextmanager
+def canyon_record(name):
+    # Record the actual Android surface during real touch input, never an editor preview.
+    # API35's encoder uses a bounded lower-resolution landscape recording.
+    remote = "/sdcard/ahza-" + name + ".mp4"
+    cmd("shell", "rm", "-f", remote)
+    recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--size", "1280x592", "--bit-rate", "4000000", "--time-limit", "60", remote], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        yield
+    finally:
+        if recorder.poll() is None:
+            try:
+                ids = cmd("shell", "pidof", "screenrecord").split()
+                if len(ids) == 1 and ids[0].isdigit():
+                    cmd("shell", "kill", "-2", ids[0])
+            except subprocess.CalledProcessError:
+                pass
+        try:
+            output, _ = recorder.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            recorder.terminate()
+            output, _ = recorder.communicate(timeout=5)
+        (out / (name + "-recorder.txt")).write_bytes(output)
+        video = out / (name + ".mp4")
+        cmd("pull", remote, str(video))
+        cmd("shell", "rm", "-f", remote)
+        with video.open("rb") as stream:
+            if stream.read(12)[4:8] != b"ftyp":
+                raise RuntimeError("Missing playable Android motion recording: " + name)
+        if video.stat().st_size < 10000:
+            raise RuntimeError("Android motion recording is empty: " + name)
+
 def qualify_canyon():
     # Use the existing world card and held touch controls exclusively.
     transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "09-mountain-map")
@@ -293,23 +335,44 @@ def qualify_canyon():
     deadline = time.monotonic() + 150
     # Approach at normal speed, then use short gas/brake pulses to reach the lip slowly.
     # A fresh actual player sample is required between decisions. No state injection.
-    while time.monotonic() < deadline:
+    while sample[1] < 74000 and time.monotonic() < deadline:
+        pedal(True, 850)
+        sample = canyon_sample(sample[0])
+    while sample[1] < 92000 and time.monotonic() < deadline:
         seq, distance, speed, coins, retries, clears = sample
-        if clears != initial_clear:
-            raise RuntimeError("Slow canyon attempt unexpectedly cleared before retry")
-        if retries > initial_retry:
-            break
-        if distance < 74000:
-            pedal(True, 850)
-        elif speed > 4000:
+        if speed > 4000:
             pedal(False, 250)
         elif speed < 2000:
             pedal(True, 180)
         else:
             time.sleep(.3)
         sample = canyon_sample(seq)
-    else:
-        raise RuntimeError("Canyon retry not reached using real pedals")
+    start_motion = sample[0]
+    with canyon_record("09c-canyon-falling-motion"):
+        while time.monotonic() < deadline:
+            seq, distance, speed, coins, retries, clears = sample
+            if clears != initial_clear:
+                raise RuntimeError("Slow canyon attempt unexpectedly cleared before retry")
+            if retries > initial_retry:
+                break
+            if speed > 4000:
+                pedal(False, 250)
+            elif speed < 2000:
+                pedal(True, 180)
+            else:
+                time.sleep(.3)
+            sample = canyon_sample(seq)
+        else:
+            raise RuntimeError("Canyon retry not reached using real pedals")
+    motion = canyon_motion_rows(logs(), start_motion)
+    falling = [row for row in motion if row[2] == 1]
+    errors = [err for row in motion for err in row[6:8] if err >= 0]
+    if len(falling) < 2 or max(row[5] for row in falling) < 450 or min(row[3] for row in falling) > -30000:
+        raise RuntimeError("Actual Android falling motion was not observed")
+    if not errors or max(errors) > 35:
+        raise RuntimeError("Actual rendered Android tire registration outside 35 mm: " + str(errors))
+    state["canyon_motion"] = {"fall_samples": falling, "ramp_samples": motion, "max_ramp_error_mm": max(errors)}
+    print("PASS Android falling and measured ramp contact", flush=True)
     wait_for("AHZA_FIELD_CANYON_RETRY ", previous, 10)
     retry = re.findall(r"AHZA_FIELD_CANYON_RETRY (\d+) (\d+) (\d+) (\d+)\b", logs())
     if not retry:
@@ -340,6 +403,51 @@ def qualify_canyon():
         raise RuntimeError("Incorrect landing or five-coin reward")
     capture("09d-canyon-cleared")
     state["canyon"] = {"retry_checkpoint_mm": checkpoint, "retry_coins_preserved": after, "reward": bonus, "landing_mm": landing, "balance": balance}
+
+def qualify_canyon_climbing():
+    # Start at the normal map checkpoint with the existing selected vehicle. Control
+    # speed with real touch pulses, then hold GAS after the front wheel catches.
+    w, h = capture("11a-canyon-climb-start")
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    def pedal(gas, duration):
+        x, y = (gx, gy) if gas else (bx, by)
+        cmd("shell", "input", "swipe", str(x), str(y), str(x), str(y), str(duration))
+    for attempt, target in enumerate((7900, 8500, 7300, 9100)):
+        if attempt:
+            transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-climb-map-" + str(attempt))
+            transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-climb-checkpoint-" + str(attempt))
+        sample = canyon_sample()
+        baseline, initial_retry, initial_clear = sample[0], sample[4], sample[5]
+        deadline = time.monotonic() + 35
+        before = logs()
+        with canyon_record("11-climb-attempt-" + str(attempt)):
+            while time.monotonic() < deadline:
+                seq, distance, speed, coins, retries, clears = sample
+                if retries > initial_retry or clears > initial_clear:
+                    break
+                current = logs()
+                if current.count("AHZA_FIELD_CANYON_CLIMB") > before.count("AHZA_FIELD_CANYON_CLIMB"):
+                    pedal(True, 500)
+                elif current.count("AHZA_FIELD_CANYON_LAUNCH") > before.count("AHZA_FIELD_CANYON_LAUNCH"):
+                    time.sleep(.12)
+                elif speed < target - 350:
+                    pedal(True, 120)
+                elif speed > target + 650:
+                    pedal(False, 100)
+                else:
+                    time.sleep(.12)
+                sample = canyon_sample(seq)
+        rows = canyon_motion_rows(logs(), baseline)
+        climbing = [row for row in rows if row[2] == 2 and row[8] == 1 and row[9] == 0]
+        if climbing and sample[5] > initial_clear and sample[4] == initial_retry:
+            state["canyon_motion"]["climb_samples"] = climbing
+            state["canyon_motion"]["climb_attempt"] = attempt
+            capture("11-canyon-climb-cleared")
+            print("PASS Android climbing with front contact and both axles landed", flush=True)
+            return
+    raise RuntimeError("No actual Android right-lip climb completed in four bounded touch attempts")
 
 def transition(x, y, marker, name):
     previous = logs()
@@ -529,6 +637,7 @@ try:
     transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-direct-canyon")
     if abs(canyon_sample()[1]-88000)>100:
         raise RuntimeError("Direct canyon must start at the actual retry checkpoint")
+    qualify_canyon_climbing()
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)

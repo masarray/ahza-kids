@@ -1867,8 +1867,19 @@ namespace AhzaKids
             Advance(Time.deltaTime);
             // Read-only, bounded telemetry for actual FIELD touch qualification. Never drives game state.
             if(Application.isPlaying&&Mode==Stage.Ride&&ActiveRegion==3&&Time.unscaledTime>=nextCanyonFieldSample){
-                nextCanyonFieldSample=Time.unscaledTime+.35f;
+                bool motion=CanyonFalling||CanyonClimbing||regionDistance>=FleetCanyonCourse.RampStart-4&&regionDistance<=FleetCanyonCourse.Landing+5;
+                nextCanyonFieldSample=Time.unscaledTime+(motion?.10f:.35f);
                 Debug.Log("AHZA_FIELD_CANYON_STATE "+(++canyonFieldSample)+" "+Mathf.RoundToInt(regionDistance*1000)+" "+Mathf.RoundToInt(SignedSpeed*1000)+" "+coins+" "+CanyonRetries+" "+CanyonClears,this);
+                if(motion){
+                    float radius=fleet.WheelRadius*RideScale;
+                    int Error(Transform wheel,bool airborne){
+                        float x=regionDistance+wheel.position.x-fleet.transform.position.x;
+                        if(airborne||x<=FleetCanyonCourse.RampStart+.15f||x>=FleetCanyonCourse.Lip-.20f)return -1;
+                        float bottom=wheel.position.y-fleet.transform.position.y-radius;
+                        return Mathf.RoundToInt(1000f*Mathf.Abs(bottom-FleetCanyonCourse.WheelHeight(x,radius)));
+                    }
+                    Debug.Log("AHZA_FIELD_CANYON_MOTION "+canyonFieldSample+" "+Mathf.RoundToInt(regionDistance*1000)+" "+(CanyonFalling?1:CanyonClimbing?2:0)+" "+Mathf.RoundToInt(pitch*1000)+" "+Mathf.RoundToInt(bodyTravel*1000)+" "+Mathf.RoundToInt(canyonFallTime*1000)+" "+Error(fleet.RearWheel,rearAirborne)+" "+Error(fleet.FrontWheel,frontAirborne)+" "+(rearAirborne?1:0)+" "+(frontAirborne?1:0),this);
+                }
             }
         }
         void OnDestroy()
