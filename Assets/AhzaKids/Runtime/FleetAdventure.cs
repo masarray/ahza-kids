@@ -952,6 +952,12 @@ namespace AhzaKids
         void UpdateInvitation(){
             if(!invitationPanel||!IsRegionalRide||shopStopping){SetInvitationVisible(false);return;}
             if(!FindStop(-1,true,out var stop)){encounterRegion=encounterKind=-1;SetInvitationVisible(false);return;}
+            // Optional stops must yield to a reachable rescue or a water action already in progress.
+            // Forget only a displaced, unanswered offer; a declined encounter stays suppressed.
+            if(FireInReach||GardenWaterActive){
+                if(invitationKind>=0)encounterRegion=encounterKind=-1;
+                SetInvitationVisible(false);return;
+            }
             bool same=encounterRegion==ActiveRegion&&encounterKind==stop.Kind&&Mathf.Approximately(encounterAt,stop.At);
             if(same)return;
             if(speed<=.1f||CanyonFalling||CanyonClimbing){SetInvitationVisible(false);return;}
