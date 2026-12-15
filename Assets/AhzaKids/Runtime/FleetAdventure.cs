@@ -444,9 +444,12 @@ namespace AhzaKids
         // 0 idle, 1 soap, 2 return, 3 rinse, 4 return, 5 shine, 6 finished.
         int autoWashPhase,autoFrame=-1,autoWashResidual;
         float autoWashClock,autoWashSample,autoWashLastX,autoWashLeft,autoWashRight;
+        // Original 1536x864 wash interior: floor contact at source y=648 (roller base).
+        const float AutoWashFloorY=4.5f-9f*(648f/864f),AutoStartX=5.52f,AutoRepeatX=2.32f;
         const float AutoDock=6.25f,AutoSweep=4f,AutoReturn=.65f;
         readonly Sprite[] autoRollerFrames=new Sprite[8],autoRepairFrames=new Sprite[2];
         SpriteRenderer autoRoller,autoRepair,autoStart,autoContinue,autoGlow,washDrive;
+        Sprite autoStartArt,autoRepeatArt;
         TextMesh autoStartText,autoContinueText;
         public int AutoWashPhase=>autoWashPhase;
         public bool AutoWashRunning=>autoWashPhase>0&&autoWashPhase<6;
@@ -1216,7 +1219,7 @@ namespace AhzaKids
             washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;shopStopping=false;washWorked=false;
             canyonFallTime=-1;canyonClimbing=false;shopWasNearby=false;reversing=false;reverseHold=0;allowReverse=false;Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
             bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld&&!Dressing);wardrobeRoom.enabled=Dressing;map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld&&!Dressing);wardrobePreview.Root.gameObject.SetActive(Dressing);
-            rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,-.88f,0);
+            rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,stage==Stage.Wash&&activeVisit==0?AutoWashFloorY:-.88f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
             fleet.transform.localRotation=Quaternion.identity;fleet.SetSuspension(0,0,0,0);fleet.SetWheelAngle(0);
             FitDriverAndAccessories();foreach(var b in controls){b.pulse=0;b.sprite.enabled=(b.modes&Bit(stage))!=0;}
@@ -1814,8 +1817,9 @@ namespace AhzaKids
         bool BuildAutomaticWash()
         {
             var atlas=NewArt("LookV15/automatic-roller-frames");var patch=NewArt("LookV15/automatic-park-repair");
-            var candy=NewArt("LookV14/invitation-yes-candy");
-            if(!atlas||!patch||!candy||atlas.texture.width!=576||atlas.texture.height!=800||patch.texture.width!=480||patch.texture.height!=650)return false;
+            var candy=NewArt("LookV14/invitation-yes-candy");var repeat=NewArt("LookV14/invitation-no-candy");
+            if(!atlas||!patch||!candy||!repeat||repeat.rect.size!=candy.rect.size||atlas.texture.width!=576||atlas.texture.height!=800||patch.texture.width!=480||patch.texture.height!=650)return false;
+            autoStartArt=candy;autoRepeatArt=repeat;
             for(int i=0;i<8;i++){
                 autoRollerFrames[i]=Sprite.Create(atlas.texture,new Rect(i%4*144,(1-i/4)*400,144,400),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
                 autoRollerFrames[i].name="Original CGI spinning roller "+i;
@@ -1827,9 +1831,9 @@ namespace AhzaKids
             autoRepair=Layer(garage,"Automatic wash background repair",autoRepairFrames[0],-97,new Vector3(-AutoDock,1.03125f,0),2.5f);
             autoRoller=Layer(transform,"Automatic wash travelling roller",autoRollerFrames[0],285,new Vector3(-AutoDock,1,0),2.25f);
             autoRoller.transform.localScale=new Vector3(2.25f/autoRoller.sprite.bounds.size.x,6.50f/autoRoller.sprite.bounds.size.y,1);
-            autoStart=Button("Automatic wash START",candy,4.80f,-3.46f,3.0f,0,()=>StartAutomaticWash());
-            autoContinue=Button("Automatic wash Jalan lagi",candy,1.65f,-3.46f,3.0f,0,Next);
-            autoGlow=Layer(transform,"Automatic wash illuminated candy rim",candy,308,autoStart.transform.localPosition,3.17f);
+            autoStart=Button("Automatic wash START",candy,AutoStartX,-3.46f,2.85f,0,()=>StartAutomaticWash());
+            autoContinue=Button("Automatic wash Jalan lagi",candy,AutoStartX,-3.46f,2.85f,0,Next);
+            autoGlow=Layer(transform,"Automatic wash illuminated candy rim",candy,308,autoStart.transform.localPosition,3.02f);
             autoStartText=ShopText(transform,"Automatic wash start label",autoStart.transform.localPosition,"START",2.65f,.38f,321);
             autoContinueText=ShopText(transform,"Automatic wash continue label",autoContinue.transform.localPosition,"Jalan lagi",2.65f,.36f,321);
             autoStartText.fontStyle=autoContinueText.fontStyle=FontStyle.Bold;
@@ -1849,15 +1853,23 @@ namespace AhzaKids
         {
             if(!autoStart)return;
             bool available=AutoWashAvailable,finished=available&&autoWashPhase==6;
+            bool layoutChanged=autoStart.enabled!=available||autoContinue.enabled!=finished;
             autoStart.enabled=available;autoContinue.enabled=finished;autoGlow.enabled=available&&AutoWashRunning;
             if(autoStartText.gameObject.activeSelf!=available)autoStartText.gameObject.SetActive(available);
             if(autoContinueText.gameObject.activeSelf!=finished)autoContinueText.gameObject.SetActive(finished);
             if(Mode==Stage.Wash){
                 bool manual=!available||autoWashPhase==0;
+                layoutChanged|=soapButton.enabled!=manual||rinseButton.enabled!=manual||washDrive.enabled==finished;
                 soapButton.enabled=rinseButton.enabled=manual;washDrive.enabled=!finished;
             }
-            Vector3 rest=new Vector3(finished?-1.65f:4.8f,-3.46f,0);
-            foreach(var b in controls)if(b.sprite==autoStart&&b.rest!=rest){b.rest=rest;autoStart.transform.localPosition=rest;break;}
+            var face=finished?autoRepeatArt:autoStartArt;
+            if(autoStart.sprite!=face){autoStart.sprite=face;layoutChanged=true;}
+            Vector3 rest=new Vector3(finished?AutoRepeatX:AutoStartX,-3.46f,0);
+            foreach(var b in controls)if(b.sprite==autoStart&&b.rest!=rest){b.rest=rest;autoStart.transform.localPosition=rest;layoutChanged=true;break;}
+            // SpriteRenderer.enabled does not hide child shadow renderers. Commit the entire
+            // control presentation on the transition, including pointer-down and phase completion.
+            if(layoutChanged)AnimateControls(0);
+            autoStartText.color=finished?new Color32(113,58,19,255):new Color32(36,82,27,255);
             string label=finished?"Cuci lagi":autoWashPhase==1||autoWashPhase==2?"SIKAT":autoWashPhase==3||autoWashPhase==4?"BILAS":autoWashPhase==5?"BERSIH!":"START";
             if(autoStartText.text!=label)SetShopText(autoStartText,label,2.65f,.38f);
             autoStartText.transform.localPosition=autoStart.transform.localPosition+Vector3.up*.055f;

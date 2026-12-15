@@ -169,11 +169,19 @@ public sealed partial class BrightPlayAdmissionTests
             Directory.CreateDirectory("Qualification/out");
             void Capture(string label){camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes("Qualification/out/V15-"+label+".png",image.EncodeToPNG());}
             var face=a.transform.Find("Automatic wash START").GetComponent<SpriteRenderer>();
+            var next=a.transform.Find("Automatic wash Jalan lagi").GetComponent<SpriteRenderer>();
+            var green=face.sprite;
+            // Physical tire radius must meet the original CGI floor/roller contact datum.
+            float radius=a.Fleet.WheelRadius*a.Fleet.transform.lossyScale.y;
+            foreach(var tire in new[]{a.Fleet.RearWheel,a.Fleet.FrontWheel})
+                Assert.That(tire.position.y-radius,Is.EqualTo(-2.25f).Within(.035f),"Roadside wash tires contact the CGI floor");
             var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
             int coins=a.Coins,complete=a.WashCompletions;float dirt=a.DirtLoad,road=a.RegionDistanceTravelled;
             Capture("00-ready");Assert.That((bool)press.Invoke(a,new object[]{(Vector2)camera.WorldToScreenPoint(face.bounds.center)}),Is.True);
             Assert.That(a.AutoWashPhase,Is.EqualTo(1),"Instant pointer-down");Assert.That(a.StartAutomaticWash(),Is.False,"Double tap cannot start another cycle");
-            Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.False);Capture("01-pressed");
+            Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.False);
+            foreach(var name in new[]{"Spons","Bilas"})foreach(var sr in a.transform.Find(name).GetComponentsInChildren<SpriteRenderer>(true))Assert.That(sr.enabled,Is.False,"No ghost tool shadow after pointer-down");
+            Capture("01-pressed");
             int frame=a.AutoWashRollerFrame;for(int i=0;i<20;i++)a.Advance(.05f);
             Assert.That(a.AutoWashRollerVisible,Is.True);Assert.That(a.AutoWashRollerFrame,Is.Not.EqualTo(frame));
             for(int i=0;i<24;i++)a.Advance(.05f);
@@ -189,8 +197,11 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.AutoWashPhase,Is.EqualTo(6));Assert.That(a.DirtPixels,Is.Zero);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.Fleet.WheelDirt,Is.Zero);
             Assert.That(a.AutoWashResidual,Is.Zero,"Both machine passes must cover all registered masks before finish fallback");
             Assert.That(a.WashCompletions,Is.EqualTo(complete+1));Assert.That(a.Coins,Is.EqualTo(coins));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
-            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(wheel));Assert.That(a.AutoWashRollerVisible,Is.False);Capture("05-finished");
-            Assert.That(a.StartAutomaticWash(),Is.True,"A clean car can be washed again freely");
+            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(wheel));Assert.That(a.AutoWashRollerVisible,Is.False);
+            Assert.That(face.sprite,Is.Not.EqualTo(green),"Repeat uses the original amber candy");Assert.That(next.sprite,Is.EqualTo(green));
+            Assert.That(face.bounds.max.x,Is.LessThan(next.bounds.min.x));Capture("05-finished");
+            Assert.That((bool)press.Invoke(a,new object[]{(Vector2)camera.WorldToScreenPoint(face.bounds.center)}),Is.True,"Repeat uses the actual amber button");
+            Assert.That(a.AutoWashPhase,Is.EqualTo(1));Assert.That(face.sprite,Is.EqualTo(green));
             for(int i=0;i<260&&a.AutoWashPhase!=6;i++)a.Advance(.05f);
             Assert.That(a.AutoWashPhase,Is.EqualTo(6));Assert.That(a.AutoWashResidual,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(complete+2));Assert.That(a.Coins,Is.EqualTo(coins));
             Assert.That(a.StartAutomaticWash(),Is.True);for(int i=0;i<20;i++)a.Advance(.05f);a.Next();
