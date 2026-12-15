@@ -51,6 +51,72 @@
       "w": 440,
       "h": 152,
       "figma": "239:7125"
+    },
+    {
+      "name": "kitten-fashion-1",
+      "sha": "263d4c074ced4a518a6de1abec7ad64ce326c739",
+      "w": 1280,
+      "h": 1024,
+      "maskPixels": [
+        52796,
+        56435
+      ],
+      "source": "LookV14 corrected collection + original LookV9 pose mask"
+    },
+    {
+      "name": "kitten-fashion-2",
+      "sha": "ea7ae46dba4f2214610736831dc433b7cb7b77b7",
+      "w": 1280,
+      "h": 1024,
+      "maskPixels": [
+        52796,
+        56435
+      ],
+      "source": "LookV14 corrected collection + original LookV9 pose mask"
+    },
+    {
+      "name": "kitten-fashion-3",
+      "sha": "e30851c7c4942344a575b85da4b63c9df8b44e66",
+      "w": 1280,
+      "h": 1024,
+      "maskPixels": [
+        52796,
+        56435
+      ],
+      "source": "LookV14 corrected collection + original LookV9 pose mask"
+    },
+    {
+      "name": "musang-fashion-1",
+      "sha": "0a746d81fd6563bfb9970c469822f7675d710465",
+      "w": 1280,
+      "h": 1024,
+      "maskPixels": [
+        43099,
+        33006
+      ],
+      "source": "LookV14 corrected collection + original LookV9 pose mask"
+    },
+    {
+      "name": "musang-fashion-2",
+      "sha": "82f9b2818c439af1b465c09b1754a0646198d469",
+      "w": 1280,
+      "h": 1024,
+      "maskPixels": [
+        43099,
+        33006
+      ],
+      "source": "LookV14 corrected collection + original LookV9 pose mask"
+    },
+    {
+      "name": "musang-fashion-3",
+      "sha": "8d58c55f7e1874cdd644894b91cf324ed632fc3f",
+      "w": 1280,
+      "h": 1024,
+      "maskPixels": [
+        43099,
+        33006
+      ],
+      "source": "LookV14 corrected collection + original LookV9 pose mask"
     }
   ],
   "layout": "Invitation icons 2x2 equal 768x512, top-left wash, top-right boutique, bottom-left workshop, bottom-right dealer. Collection: two 384x384 standing cells in top row, four 320x320 expression cells each in next two rows. Original alpha and head pixels unchanged. New IDs 4,5; legacy IDs 0–3 preserved.",
@@ -76,5 +142,58 @@
         "24521B"
       ]
     }
+  },
+  "fashionExpansion": {
+    "ids": [
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "perCharacter": 12,
+    "pages": 3,
+    "price": [
+      2,
+      3,
+      3,
+      3,
+      3,
+      2
+    ],
+    "palette": [
+      {
+        "h": 207,
+        "s": 0.72,
+        "motif": "subtle stripes"
+      },
+      {
+        "h": 43,
+        "s": 0.82,
+        "motif": "dots"
+      },
+      {
+        "h": 303,
+        "s": 0.63,
+        "motif": "diamond"
+      },
+      {
+        "h": 16,
+        "s": 0.78,
+        "motif": "subtle stripes"
+      },
+      {
+        "h": 255,
+        "s": 0.58,
+        "motif": "dots"
+      },
+      {
+        "h": 185,
+        "s": 0.7,
+        "motif": "diamond"
+      }
+    ],
+    "registration": "Original approved T-shirt and jacket silhouettes; motif and color only inside prequalified mask. All 4 driving expressions plus standing cell per outfit; old IDs untouched."
   }
 }

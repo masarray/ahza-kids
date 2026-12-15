@@ -201,7 +201,7 @@ public sealed partial class BrightPlayAdmissionTests
             Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();Assert.That(a.ServiceInteriorId,Is.Empty);
             Visit("boutique",FleetAdventure.Stage.Shop);
             void CheckCatalogDepth(int first,int count){
-                for(int i=0;i<6;i++){
+                for(int i=0;i<12;i++){
                     var card=a.transform.Find("Complete outfit "+i).GetComponent<SpriteRenderer>();
                     var shadow=card.transform.Find(card.name+" depth shadow").GetComponent<SpriteRenderer>();
                     bool shown=i>=first&&i<first+count;
@@ -211,18 +211,23 @@ public sealed partial class BrightPlayAdmissionTests
                 }
             }
             CheckCatalogDepth(0,a.VisibleLookCount);
-            Assert.That(a.ChangeLookPage(),Is.True);Assert.That(a.VisibleLookCount,Is.EqualTo(2));CheckCatalogDepth(4,2);
+            Assert.That(a.LookPageCount,Is.EqualTo(3));
+            Assert.That(a.ChangeLookPage(),Is.True);Assert.That(a.VisibleLookCount,Is.EqualTo(4));CheckCatalogDepth(4,4);
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(8,4);CaptureV14("Kitten-fashion-page3");
+            Assert.That(a.ChooseCharacter(1),Is.True);CheckCatalogDepth(8,4);CaptureV14("Musang-fashion-page3");
+            Assert.That(a.ChooseCharacter(0),Is.True);
             Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(0,a.VisibleLookCount);
-            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(4,2);int purchaseBalance=a.Coins;
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(4,4);int purchaseBalance=a.Coins;
             Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-collection");
-            Assert.That(a.ChooseCharacter(1),Is.True);CheckCatalogDepth(4,2);Assert.That(a.SelectLook(5),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-9));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-collection");
+            Assert.That(a.ChooseCharacter(1),Is.True);CheckCatalogDepth(4,4);Assert.That(a.SelectLook(5),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-9));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-collection");
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(8,4);Assert.That(a.SelectLook(11),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-11));Assert.That(a.SelectLook(11),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-11));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-fashion-purchase");
             Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(4),Is.True);Resume();Assert.That(a.LookChoice,Is.EqualTo(4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-ride");
             Visit("workshop",FleetAdventure.Stage.Garage);Assert.That(a.ActiveVisitId,Is.EqualTo("workshop"));
             a.Paint(3);Assert.That(a.SelectWheel(2),Is.True);Resume();
             Assert.That(a.WheelChoice,Is.EqualTo(2));
             Visit("dealer",FleetAdventure.Stage.Select);Assert.That(a.ActiveVisitId,Is.EqualTo("dealer"));
             Assert.That(a.SelectVehicle(1),Is.True);Resume();Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
-            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));string collectionSave=a.CaptureCustomization();Assert.That(a.RestoreCustomization(collectionSave),Is.True);Assert.That(a.OwnsLook(0,4)&&a.OwnsLook(1,5),Is.True);Assert.That(a.LookChoice,Is.EqualTo(4));
+            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));string collectionSave=a.CaptureCustomization();Assert.That(a.RestoreCustomization(collectionSave),Is.True);Assert.That(a.OwnsLook(0,4)&&a.OwnsLook(1,5)&&a.OwnsLook(1,11),Is.True);Assert.That(a.LookChoice,Is.EqualTo(4));
             // Discovery must not require finding a city storefront first.
             string[] ids={"wash","boutique","workshop","dealer"};
             FleetAdventure.Stage[] stages={FleetAdventure.Stage.Wash,FleetAdventure.Stage.Shop,FleetAdventure.Stage.Garage,FleetAdventure.Stage.Select};

@@ -73,7 +73,7 @@ namespace AhzaKids
         public string CaptureCustomization()
         {
             if(!ready)return "";
-            var data=new SavedGarage{schema=1,shopVersion=3,coins=coins,kittenOwned=ownedLooks[0],musangOwned=ownedLooks[1],coinProgress=coinProgress,vehicles=new SavedVehicle[states.Length]};
+            var data=new SavedGarage{schema=1,shopVersion=4,coins=coins,kittenOwned=ownedLooks[0],musangOwned=ownedLooks[1],coinProgress=coinProgress,vehicles=new SavedVehicle[states.Length]};
             for(int i=0;i<states.Length;i++){
                 var st=states[i];var v=new SavedVehicle{id=fleet.VehicleIdAt(i),paint=st.paint,wheel=st.wheel,sticker=st.sticker,upgrade=st.upgrade,character=st.character,look=st.look,outfit=(int[])st.outfit.Clone(),stickers=new SavedSticker[st.stickers.Count]};
                 for(int k=0;k<v.stickers.Length;k++){var t=st.stickers[k];v.stickers[k]=new SavedSticker{art=t.art,x=t.position.x,y=t.position.y};}
@@ -90,8 +90,8 @@ namespace AhzaKids
             SavedGarage data;
             try{data=JsonUtility.FromJson<SavedGarage>(json);}catch(ArgumentException){return false;}
             if(data==null||data.schema!=1||data.vehicles==null||data.vehicles.Length>states.Length)return false;
-            if(data.shopVersion<0||data.shopVersion>3)return false;
-            int ownedLimit=data.shopVersion==1?7:data.shopVersion==2?15:(1<<FleetLookArt.Count)-1;
+            if(data.shopVersion<0||data.shopVersion>4)return false;
+            int ownedLimit=data.shopVersion==1?7:data.shopVersion==2?15:data.shopVersion==3?63:(1<<FleetLookArt.Count)-1;
             if(data.shopVersion>0&&(data.coins<0||data.coins>999||!Finite(data.coinProgress)||data.coinProgress<0||data.coinProgress>=CoinInterval||data.kittenOwned<1||data.kittenOwned>ownedLimit||(data.kittenOwned&1)==0||data.musangOwned<1||data.musangOwned>ownedLimit||(data.musangOwned&1)==0))return false;
             var indices=new int[data.vehicles.Length];var seen=new bool[states.Length];
             for(int i=0;i<data.vehicles.Length;i++){
@@ -273,12 +273,14 @@ namespace AhzaKids
         public string NearbyPlaceId=>NearbyPlace>=0?PlaceId[NearbyPlace]:"";
         public string ActiveVisitId=>activeVisit>=0?PlaceId[activeVisit]:"";
         public bool RequestNearbyPlaceStop()=>RequestPlaceStop(NearbyPlace);
-        static readonly int[] LookPrices={0,4,6,6,4,5};
-        static readonly string[,] LookNames={{"Santai","Bunga","Stylish","Musim dingin","Mint ceria","Jaket peach"},{"Santai","Petualang","Sporty","Musim dingin","Hijau ceria","Jaket aqua"}};
+        static readonly int[] LookPrices={0,4,6,6,4,5,2,3,3,3,3,2};
+        static readonly string[,] LookNames={{"Santai","Bunga","Stylish","Musim dingin","Mint ceria","Jaket peach","Biru laut","Jaket lemon","Pink manis","Jaket jingga","Ungu ceria","Jaket toska"},{"Santai","Petualang","Sporty","Musim dingin","Hijau ceria","Jaket aqua","Biru langit","Jaket madu","Pink ceria","Jaket koral","Ungu ceria","Jaket laut"}};
         public bool WinterStock=>ActiveRegion==3||ActiveRegion==4||ActiveRegion==5;
         int ClassicLookCount=>WinterStock&&Mode==Stage.Shop||OwnsLook(CharacterChoice,FleetLookArt.Winter)?4:3;
-        public int VisibleLookCount=>Dressing?(lookPage==0?ClassicLookCount:2):0;
-        public bool ChangeLookPage(){if(!ready||!Dressing)return false;lookPage=1-lookPage;RefreshShop();if(Application.isPlaying)Debug.Log("AHZA_FIELD_LOOK_PAGE "+lookPage,this);return true;}
+        public const int LookPageSize=4;
+        public int LookPageCount=>(FleetLookArt.Count+LookPageSize-1)/LookPageSize;
+        public int VisibleLookCount=>Dressing?(lookPage==0?ClassicLookCount:Mathf.Min(LookPageSize,FleetLookArt.Count-lookPage*LookPageSize)):0;
+        public bool ChangeLookPage(){if(!ready||!Dressing)return false;lookPage=(lookPage+1)%LookPageCount;RefreshShop();if(Application.isPlaying)Debug.Log("AHZA_FIELD_LOOK_PAGE "+lookPage,this);return true;}
         public int Coins=>coins;
         public int LookChoice=>ready?states[fleet.SelectedIndex].look:0;
         public bool OwnsLook(int character,int look)=>character>=0&&character<2&&look>=0&&look<FleetLookArt.Count&&(ownedLooks[character]&(1<<look))!=0;
@@ -1043,18 +1045,18 @@ namespace AhzaKids
             if(lookCatalogPanel)lookCatalogPanel.enabled=show;
             if(shopTitle){shopTitle.gameObject.SetActive(Mode==Stage.Shop);SetShopText(shopTitle,RegionalBoutiqueName,5.5f,.5f);}
             if(coinText){coinText.gameObject.SetActive(show);SetShopText(coinText,coins+" koin",3.5f,.43f);}
-            int visible=VisibleLookCount;bool four=lookPage==0&&visible==4;
-            if(lookPageButton){lookPageButton.enabled=show;lookPageText.gameObject.SetActive(show);SetShopText(lookPageText,lookPage==0?"Koleksi baru  >":"<  Koleksi awal",3.25f,.32f);}
+            int visible=VisibleLookCount;bool four=visible==4;
+            if(lookPageButton){lookPageButton.enabled=show;lookPageText.gameObject.SetActive(show);SetShopText(lookPageText,"Koleksi "+(lookPage+1)+"/"+LookPageCount+(lookPage==LookPageCount-1?"  ↻":"  >"),3.25f,.32f);}
             float cardWidth=four?1.82f:2.6f,plateWidth=four?1.76f:2.48f;
             for(int i=0;i<lookCards.Length;i++){
                 var sr=lookCards[i];if(!sr)continue;
-                int slot=lookPage==0?i:i-4;
-                bool shown=show&&slot>=0&&slot<visible&&(lookPage==0?i<4:i>=4);
+                int slot=i-lookPage*LookPageSize;
+                bool shown=show&&slot>=0&&slot<visible;
                 sr.enabled=shown;
                 var plate=lookStatus[i];plate.enabled=shown;
                 var label=lookLabels[i];label.gameObject.SetActive(shown);
                 if(!shown)continue;
-                float x=lookPage==1?1.65f+slot*2.65f:four?.62f+slot*1.89f:.80f+slot*2.65f;
+                float x=four?.62f+slot*1.89f:.80f+slot*2.65f;
                 sr.sprite=lookArt.Standing(CharacterChoice,i);Fit(sr,cardWidth);
                 sr.transform.localPosition=new Vector3(x,.45f,0);
                 foreach(var control in controls)if(control.sprite==sr){control.rest=sr.transform.localPosition;break;}

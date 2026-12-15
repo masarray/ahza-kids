@@ -67,4 +67,21 @@ for item in spec["assets"]:
                         new = image.crop((e * 320, 384 + i * 320, (e + 1) * 320, 704 + i * 320))
                         count += check_colorway(old, new, name, i, False)
                     assert count == item["changed"][i], (name, i, count, item["changed"][i])
-print("V14 PNG integrity, original pose/alpha, garment-only color and protected muzzle PASS")
+        if "-fashion-" in item["name"]:
+            name = item["name"].split("-")[0]
+            with Image.open(base / "LookV14" / (name + "-collection.png")) as corrected, Image.open(base / "LookV9" / (name + ".png")) as standing, Image.open(base / "LookV9" / ("driver-" + name + "-v11.png")) as driving:
+                for j in range(2):
+                    cells = [(standing.crop((0, j*768, 384, j*768+384)), corrected.crop((j*384,0,(j+1)*384,384)), image.crop((j*384,0,(j+1)*384,384)))]
+                    for e in range(4):
+                        cells.append((driving.crop((e*320,j*640,(e+1)*320,j*640+320)),corrected.crop((e*320,384+j*320,(e+1)*320,704+j*320)),image.crop((e*320,384+j*320,(e+1)*320,704+j*320))))
+                    mask_count = changed = 0
+                    for original, admitted, new in cells:
+                        for o, a, n in zip(original.getdata(), admitted.getdata(), new.getdata()):
+                            assert o[3] == a[3] == n[3], "fashion alpha changed"
+                            if o != a and a[3]:
+                                mask_count += 1
+                            else:
+                                assert n == a, "fashion changed outside admitted garment mask"
+                            changed += n != a
+                    assert mask_count == item["maskPixels"][j] and changed > 500, (item["name"], j, mask_count, changed)
+print("V14 PNG integrity, original pose/alpha, garment-only color and protected muzzle PASS; expanded fashion masks PASS")
