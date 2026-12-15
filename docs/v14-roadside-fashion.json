@@ -18,26 +18,27 @@
     },
     {
       "name": "kitten-collection",
-      "sha": "ef9f2dbbaeab869b85745a0256493083a2876c2e",
+      "sha": "d9534201a7decfe52188962287851c2166180251",
       "w": 1280,
       "h": 1024,
       "source": "LookV9/kitten.png + driver-kitten-v11.png",
       "changed": [
-        59132,
-        51855
+        52796,
+        56435
       ]
     },
     {
       "name": "musang-collection",
-      "sha": "c99593111ee30d731d81969896f3c36ce33ae0eb",
+      "sha": "80bbca12384a638cd13ddaf2397ec45b359ebf51",
       "w": 1280,
       "h": 1024,
       "source": "LookV9/musang.png + driver-musang-v11.png",
       "changed": [
-        43948,
-        33197
+        43099,
+        33006
       ]
     }
   ],
-  "layout": "Invitation icons 2x2 equal 768x512, top-left wash, top-right boutique, bottom-left workshop, bottom-right dealer. Collection: two 384x384 standing cells in top row, four 320x320 expression cells each in next two rows. Original alpha and head pixels unchanged. New IDs 4,5; legacy IDs 0–3 preserved."
+  "layout": "Invitation icons 2x2 equal 768x512, top-left wash, top-right boutique, bottom-left workshop, bottom-right dealer. Collection: two 384x384 standing cells in top row, four 320x320 expression cells each in next two rows. Original alpha and head pixels unchanged. New IDs 4,5; legacy IDs 0–3 preserved.",
+  "mask": "Garment-only hue and spatial selection from original approved RGBA pose cells; original alpha, fur, tail, hands, legs, face and non-garment pixels retained. Protected Musang lower muzzle region x=165..259, y=206..215 in all jacket expressions. Baked colorways preserve IDs and original registration."
 }
