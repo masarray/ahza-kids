@@ -1,0 +1,32 @@
+{
+  "source": {
+    "path": "LookV9/wash-interior.png",
+    "sha": "4042524deb3a1e4301901d01c07bd9491fea7a5b"
+  },
+  "figma": "https://www.figma.com/design/0tragGxvcEVEny6odT6Gml?node-id=244-7116",
+  "assets": [
+    {
+      "name": "automatic-roller-frames",
+      "sha": "0c235faa7650c68a57105cab9a907e8478325b6e",
+      "w": 576,
+      "h": 800,
+      "cell": [
+        144,
+        400
+      ],
+      "frames": 8
+    },
+    {
+      "name": "automatic-park-repair",
+      "sha": "cfdf7acc4bee15ae7c8ae6a0bd2df80e7c2f7a5d",
+      "w": 480,
+      "h": 650,
+      "cell": [
+        240,
+        650
+      ],
+      "frames": 2
+    }
+  ],
+  "note": "Original CGI derivative; original wash interior unchanged. Actual motion and composite seams require runtime visual review."
+}

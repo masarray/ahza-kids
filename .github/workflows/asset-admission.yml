@@ -29,6 +29,7 @@ jobs:
       - run: if test -f Tools/qualify_audio.py; then python Tools/qualify_audio.py; fi
       - run: if test -f Tools/check_canyon_registration.py; then python Tools/check_canyon_registration.py; fi
       - run: python Tools/check_v14_assets.py
+      - run: python Tools/check_v15_wash_assets.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

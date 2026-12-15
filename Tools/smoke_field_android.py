@@ -14,7 +14,7 @@ out = root / "runtime-smoke"
 out.mkdir(parents=True, exist_ok=True)
 pkg = "com.masarray.ahzakids"
 expected_commit = os.environ.get("GITHUB_SHA", "")
-expected_version = "0.16.3"
+expected_version = "0.16.4"
 steps = []
 state = {"commit": expected_commit, "apk_sha256": None, "status": "FAIL", "steps": steps}
 
@@ -551,7 +551,26 @@ try:
     transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
     transition(-1.775, .88, "AHZA_FIELD_STAGE Ride", "05-city-ride")
     drive_to_place("wash", "Wash")
-    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05a-resume-from-wash")
+    previous = logs()
+    tap(4.80, -3.46)
+    wait_for("AHZA_FIELD_AUTOWASH_START ", previous, 15)
+    wait_for("AHZA_FIELD_AUTOWASH_PHASE 1", previous, 15)
+    time.sleep(1.6)
+    capture("05a-auto-soap")
+    wait_for("AHZA_FIELD_AUTOWASH_PHASE 3", previous, 20)
+    time.sleep(1.4)
+    capture("05a-auto-rinse")
+    wait_for("AHZA_FIELD_AUTOWASH_PHASE 5", previous, 20)
+    time.sleep(.45)
+    capture("05a-auto-shine")
+    wait_for("AHZA_FIELD_AUTOWASH_DONE 0 0 ", previous, 15)
+    current = logs()
+    start = re.findall(r"AHZA_FIELD_AUTOWASH_START (\d+)\b", current)
+    done = re.findall(r"AHZA_FIELD_AUTOWASH_DONE (\d+) (\d+) (\d+) (\d+) (\d+)\b", current)
+    if not start or not done or done[-1][0:2] != ("0","0") or done[-1][3] != start[-1] or done[-1][4] != "0":
+        raise RuntimeError("Automatic wash must cover both masks without residue or charging coins")
+    capture("05a-auto-finished")
+    transition(1.65, -3.46, "AHZA_FIELD_STAGE Ride", "05a-resume-from-wash")
     balance = drive_to_place("boutique", "Shop")
     if balance < 4:
         raise RuntimeError("Insufficient starter coins at first boutique")

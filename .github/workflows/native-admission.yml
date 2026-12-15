@@ -95,6 +95,7 @@ jobs:
           path: |
             Qualification/out/V13-*.png
             Qualification/out/V14-*.png
+            Qualification/out/V15-*.png
           if-no-files-found: warn
           retention-days: 14
 
@@ -131,8 +132,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.16.3
-          androidVersionCode: 44
+          version: 0.16.4
+          androidVersionCode: 45
           androidTargetSdkVersion: 35
       - name: Verify APK manifest, integrity and signing
         run: |

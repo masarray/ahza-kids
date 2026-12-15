@@ -152,6 +152,52 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.ActiveRegion,Is.EqualTo(6));Assert.That(a.RouteBlend,Is.GreaterThan(.8f));
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
+    [Test] public void AutomaticCarWashCycle()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var target=new RenderTexture(1600,900,24);var image=new Texture2D(1600,900,TextureFormat.RGBA32,false);var oldActive=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.SelectVehicle(0),Is.True);
+            a.Next();a.Paint(5);a.CycleWheel();var coat=(Color32)a.Fleet.Body.color;int wheel=a.WheelChoice;
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
+            for(int i=0;i<1600&&a.DirtLoad<.15f;i++)a.Advance(.05f);
+            Assert.That(a.Dirty,Is.True,"Actual driving accumulates grime before service");
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(0),Is.True);
+            for(int i=0;i<500&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
+            Assert.That(a.ServiceInteriorId,Is.EqualTo("wash"));Assert.That(a.AutoWashAvailable,Is.True);
+            var camera=a.GetComponentInChildren<Camera>();camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string label){camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes("Qualification/out/V15-"+label+".png",image.EncodeToPNG());}
+            var face=a.transform.Find("Automatic wash START").GetComponent<SpriteRenderer>();
+            var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            int coins=a.Coins,complete=a.WashCompletions;float dirt=a.DirtLoad,road=a.RegionDistanceTravelled;
+            Capture("00-ready");Assert.That((bool)press.Invoke(a,new object[]{(Vector2)camera.WorldToScreenPoint(face.bounds.center)}),Is.True);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(1),"Instant pointer-down");Assert.That(a.StartAutomaticWash(),Is.False,"Double tap cannot start another cycle");
+            Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.False);Capture("01-pressed");
+            int frame=a.AutoWashRollerFrame;for(int i=0;i<20;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashRollerVisible,Is.True);Assert.That(a.AutoWashRollerFrame,Is.Not.EqualTo(frame));
+            for(int i=0;i<24;i++)a.Advance(.05f);
+            Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.WashParticles,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.EqualTo(dirt));Capture("02-soap");
+            for(int i=0;i<180&&a.AutoWashPhase!=3;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(3));int foam=a.FoamPixels;Assert.That(foam,Is.GreaterThan(0));
+            for(int i=0;i<45;i++)a.Advance(.05f);
+            Assert.That(a.FoamPixels,Is.LessThan(foam));Assert.That(a.DirtLoad,Is.LessThan(dirt));Capture("03-rinse");
+            for(int i=0;i<180&&a.AutoWashPhase!=5;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(5));for(int i=0;i<12;i++)a.Advance(.05f);
+            Assert.That(a.CleanGlints,Is.GreaterThan(4));Capture("04-sparkle");
+            for(int i=0;i<80&&a.AutoWashPhase!=6;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(6));Assert.That(a.DirtPixels,Is.Zero);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.Fleet.WheelDirt,Is.Zero);
+            Assert.That(a.AutoWashResidual,Is.Zero,"Both machine passes must cover all registered masks before finish fallback");
+            Assert.That(a.WashCompletions,Is.EqualTo(complete+1));Assert.That(a.Coins,Is.EqualTo(coins));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
+            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(wheel));Assert.That(a.AutoWashRollerVisible,Is.False);Capture("05-finished");
+            Assert.That(a.StartAutomaticWash(),Is.True,"A clean car can be washed again freely");
+            for(int i=0;i<260&&a.AutoWashPhase!=6;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(6));Assert.That(a.AutoWashResidual,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(complete+2));Assert.That(a.Coins,Is.EqualTo(coins));
+            Assert.That(a.StartAutomaticWash(),Is.True);for(int i=0;i<20;i++)a.Advance(.05f);a.Next();
+            Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.AutoWashPhase,Is.Zero);Assert.That(a.AutoWashRollerVisible,Is.False);
+            Assert.That(a.RegionDistanceTravelled,Is.EqualTo(road));Assert.That(a.Coins,Is.EqualTo(coins));
+        }finally{RenderTexture.active=oldActive;Object.DestroyImmediate(a.gameObject);target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(image);}
+    }
     [Test] public void RoadsideServicesRoundTrip()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());

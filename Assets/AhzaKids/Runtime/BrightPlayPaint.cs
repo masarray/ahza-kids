@@ -219,6 +219,35 @@ namespace AhzaKids
             }
             return Brush(from,to,48,true,null,dirtToLather);
         }
+        // The machine touches registered columns instead of generating thousands of
+        // synthetic sponge strokes. Each surface retains its own canonical mask.
+        internal bool AutomaticBand(float fromX,float toX,bool lather,BrightPlayPaint dirt=null)
+        {
+            if(isCoat)return false;
+            if(dirt!=null&&(dirt.width!=width||dirt.height!=height||dirt.body!=body))
+                throw new InvalidOperationException("Automatic wash registration");
+            if(lather&&dirt!=null)dirt.BeginWash();
+            float a=Pixel(new Vector3(fromX,0,0)).x,b=Pixel(new Vector3(toX,0,0)).x;
+            int x0=Mathf.Clamp(Mathf.FloorToInt(Mathf.Min(a,b)),0,width),x1=Mathf.Clamp(Mathf.CeilToInt(Mathf.Max(a,b)),0,width);
+            if(x0>=x1)return false;
+            bool changed=false;
+            for(int y=0;y<height;y++)for(int x=x0;x<x1;x++){
+                int i=y*width+x;var before=pixels[i];var next=before;
+                if(lather){
+                    if(mask[i].a<128)continue;
+                    var cell=foamMaterial!=null?foamMaterial[(y&127)*128+(x&127)]:new Color32(239,253,255,255);
+                    int alpha=Mathf.Min(mask[i].a,Mathf.RoundToInt(Mathf.Lerp(170,230,cell.a/255f)));
+                    if(before.a<alpha){next=cell;next.a=(byte)alpha;}
+                    if(dirt!=null)dirt.waterFloor[i]=0;
+                }else{if(before.a==0)continue;next.a=0;if(waterFloor!=null)waterFloor[i]=0;}
+                if(next.Equals(before))continue;
+                if(before.a==0&&next.a>0)Count++;
+                if(before.a>0&&next.a==0)Count--;
+                dirtAlpha+=next.a-before.a;pixels[i]=next;changed=true;
+            }
+            if(changed)dirty=true;
+            return changed;
+        }
         public bool Scrub(Vector3 from,Vector3 to)=>Brush(from,to,48,false);
         public bool Rinse(Vector3 from,Vector3 to)=>Brush(from,to,64,false);
         public void BeginWash(){if(pixels==null||waterFloor!=null)return;washStartAlpha=dirtAlpha;waterFloor=new byte[pixels.Length];for(int i=0;i<pixels.Length;i++)waterFloor[i]=(byte)Mathf.CeilToInt(pixels[i].a*.56f);}
