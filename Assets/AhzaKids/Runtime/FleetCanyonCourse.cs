@@ -5,10 +5,10 @@ namespace AhzaKids
     // The continuous terrain shader receives these same registered route coordinates.
     public static class FleetCanyonCourse
     {
-        public const float Center=104f,Width=20f,Start=Center-Width*.5f,End=Center+Width*.5f;
-        public const float Checkpoint=88f,Lip=Start+Width*.380f,Landing=Start+Width*.655f;
-        public const float RampStart=Start+Width*.22f,RampRise=.82f;
-        public const float LaunchSlope=.40f,DropThreshold=-1.8f;
+        public const float Center=116f,Width=24f,Start=Center-Width*.5f,End=Center+Width*.5f;
+        public const float Checkpoint=82f,Lip=Start+Width*.380f,Landing=Start+Width*.730f;
+        public const float RampStart=Start+Width*.22f,RampRise=1.20f;
+        public const float LaunchSlope=.56f,DropThreshold=-2.1f;
         public const int Reward=5;
         // Measured near-deck rail of the admitted V13.3 RGBA master (top-origin).
         // One registration drives both raster placement and circular tire support.
@@ -57,6 +57,7 @@ namespace AhzaKids
         // only the independent launch device for wheel contact.
         public const float RoadDatum=0f;
         public const float MaxFramingLift=1.25f;
+        public static float PanoramaBlend(float x)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(Checkpoint-4,RampStart-8,x))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(End+1,End+22,x)));
         public static float FrameLift(int region,float x)=>region==3?MaxFramingLift*Mathf.SmoothStep(0,1,Mathf.InverseLerp(64,Checkpoint,x))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(End+2,End+22,x))):0;
         public static float Surface(float x)
         {

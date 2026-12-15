@@ -62,7 +62,7 @@ namespace AhzaKids.Editor
             PlayerSettings.companyName="Masarray";PlayerSettings.productName="Ahza Kids";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,Package);
             ConfigureLauncherIcons();
-            PlayerSettings.bundleVersion="0.16.5";PlayerSettings.Android.bundleVersionCode=46;
+            PlayerSettings.bundleVersion="0.16.6";PlayerSettings.Android.bundleVersionCode=47;
             Debug.Log("AHZA_FIELD_VERSION "+PlayerSettings.bundleVersion+" / "+PlayerSettings.Android.bundleVersionCode);
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait=false;PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
