@@ -631,6 +631,8 @@ namespace AhzaKids
             if(!Valid(extraWheels,6))return false;
             var expandedWheels=new Sprite[wheelStyles.Length+extraWheels.Length];Array.Copy(wheelStyles,expandedWheels,wheelStyles.Length);Array.Copy(extraWheels,0,expandedWheels,wheelStyles.Length,extraWheels.Length);wheelStyles=expandedWheels;
             states=new State[fleet.Count];for(int i=0;i<states.Length;i++)states[i]=new State();
+            var candyAtlas=NewArt("TerrainV13/candy-actions-v16");if(!candyAtlas||candyAtlas.texture.width!=960||candyAtlas.texture.height!=384)return false;
+            for(int i=0;i<candyActions.Length;i++){candyActions[i]=Sprite.Create(candyAtlas.texture,new Rect((i%4)*240,(2-i/4)*128,240,128),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);candyActions[i].name="V16 candy "+i;}
             wardrobeArt=FleetWardrobeArt.Load();wardrobeEntry=candyActions[4];if(wardrobeArt==null||!wardrobeEntry)return false;
             lookArt=FleetLookArt.Load();if(lookArt==null)return false;
             driver=FleetDriverMotion.Create(fleet.Body.transform,lookArt);wardrobePreview=FleetStandingWardrobe.Create(transform,lookArt);if(driver==null||wardrobePreview==null)return false;
@@ -668,8 +670,6 @@ namespace AhzaKids
             roadImpact=gameObject.AddComponent<AudioSource>();roadImpact.playOnAwake=false;roadImpact.spatialBlend=0;roadImpact.priority=52;impactClip=MakeRoadSound(false);landingClip=MakeLandingSound();roadImpact.clip=impactClip;
             skid=gameObject.AddComponent<AudioSource>();skid.playOnAwake=false;skid.loop=true;skid.spatialBlend=0;skid.priority=48;skidClip=MakeRoadSound(true);skid.clip=skidClip;
             startupStep="navigation and controls";
-            var candyAtlas=NewArt("TerrainV13/candy-actions-v16");if(!candyAtlas||candyAtlas.texture.width!=960||candyAtlas.texture.height!=384)return false;
-            for(int i=0;i<candyActions.Length;i++){candyActions[i]=Sprite.Create(candyAtlas.texture,new Rect((i%4)*240,(2-i/4)*128,240,128),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);candyActions[i].name="V16 candy "+i;}
             int select=Bit(Stage.Select),work=Bit(Stage.Garage),ride=Bit(Stage.Ride),wash=Bit(Stage.Wash),world=Bit(Stage.WorldSelect),wardrobe=Bit(Stage.Wardrobe),shop=Bit(Stage.Shop),dress=wardrobe|shop;
             var homeControl=Button("Home",centeredHome,-7.05f,3.56f,1.02f,work|ride|wash|world|wardrobe,()=>{if(activeVisit>=0&&Mode!=Stage.Wardrobe)Enter(Stage.Ride);else Enter(Mode==Stage.WorldSelect||Mode==Stage.Wardrobe?Stage.Garage:Stage.Select);});homeShadow=ButtonShadow(homeControl);
             selectNext=Button("Next",next,7.05f,3.56f,1.02f,select,Next);
