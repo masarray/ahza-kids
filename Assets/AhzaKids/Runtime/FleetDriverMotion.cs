@@ -5,7 +5,7 @@ namespace AhzaKids
     // sprite is composited onto the actor at runtime.
     internal sealed class FleetLookArt
     {
-        public const int Count=4,Winter=3;
+        public const int Count=6,Winter=3;
         readonly Sprite[,,] poses=new Sprite[2,Count,2];
         readonly Sprite[,] kittenDefaultExpressions=new Sprite[2,3];
         readonly Sprite[,,] drivingExpressions=new Sprite[2,Count,4];
@@ -46,6 +46,21 @@ namespace AhzaKids
                 for(int e=0;e<4;e++){
                     var frame=Sprite.Create(driving.texture,new Rect(e*320,0,320,320),new Vector2(.5f,.5f),320f/1.2f,0,SpriteMeshType.FullRect);
                     frame.name="look-"+c+"-3-driving"+winterSuffix[e];art.drivingExpressions[c,Winter,e]=frame;
+                }
+            }
+            // V14: each new colorway owns a baked registered standing cell and four
+            // driving expressions. No runtime recolor, extra body renderer or altered mask.
+            for(int c=0;c<2;c++){
+                var collection=Resources.Load<Sprite>("AhzaWorldV2/LookV14/"+names[c]+"-collection");
+                if(!collection||collection.texture.width!=1280||collection.texture.height!=1024){art.Dispose();return null;}
+                for(int i=0;i<2;i++){
+                    int id=i+4;
+                    var pose=Sprite.Create(collection.texture,new Rect(i*384,640,384,384),new Vector2(.5f,.5f),320,0,SpriteMeshType.FullRect);
+                    pose.name="look-"+c+"-"+id+"-standing";art.poses[c,id,0]=pose;
+                    for(int e=0;e<4;e++){
+                        var frame=Sprite.Create(collection.texture,new Rect(e*320,(1-i)*320,320,320),new Vector2(.5f,.5f),320f/1.2f,0,SpriteMeshType.FullRect);
+                        frame.name="look-"+c+"-"+id+"-driving"+winterSuffix[e];art.drivingExpressions[c,id,e]=frame;
+                    }
                 }
             }
             if(!art.HasDrivingExpressions){art.Dispose();return null;}

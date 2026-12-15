@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "figmaAssembly": "239:7116",
+  "assets": [
+    {
+      "name": "invitation-panel",
+      "sha": "c98c324c8ec3f6ea312b1877eb8710e0874e3e0e",
+      "w": 1536,
+      "h": 864,
+      "figma": "237:7116"
+    },
+    {
+      "name": "invitation-icons",
+      "sha": "34f80733bc0d127dc9e2aea92642f091e28b238d",
+      "w": 1536,
+      "h": 1024,
+      "figma": "238:7116"
+    },
+    {
+      "name": "kitten-collection",
+      "sha": "ef9f2dbbaeab869b85745a0256493083a2876c2e",
+      "w": 1280,
+      "h": 1024,
+      "source": "LookV9/kitten.png + driver-kitten-v11.png",
+      "changed": [
+        59132,
+        51855
+      ]
+    },
+    {
+      "name": "musang-collection",
+      "sha": "c99593111ee30d731d81969896f3c36ce33ae0eb",
+      "w": 1280,
+      "h": 1024,
+      "source": "LookV9/musang.png + driver-musang-v11.png",
+      "changed": [
+        43948,
+        33197
+      ]
+    }
+  ],
+  "layout": "Invitation icons 2x2 equal 768x512, top-left wash, top-right boutique, bottom-left workshop, bottom-right dealer. Collection: two 384x384 standing cells in top row, four 320x320 expression cells each in next two rows. Original alpha and head pixels unchanged. New IDs 4,5; legacy IDs 0–3 preserved."
+}

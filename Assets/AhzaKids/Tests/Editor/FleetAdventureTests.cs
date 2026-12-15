@@ -144,12 +144,20 @@ public sealed partial class BrightPlayAdmissionTests
         try{
             Assert.That(a.Initialize(),Is.True);
             a.SelectVehicle(0);a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);
+            void CaptureV14(string name){
+                var camera=a.GetComponentInChildren<Camera>();var target=new RenderTexture(1600,900,24);var image=new Texture2D(1600,900,TextureFormat.RGBA32,false);
+                var oldTarget=camera.targetTexture;var oldActive=RenderTexture.active;var oldRect=camera.rect;float oldAspect=camera.aspect;
+                try{camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();Directory.CreateDirectory("Qualification/out");File.WriteAllBytes("Qualification/out/V14-"+name+".png",image.EncodeToPNG());}
+                finally{camera.targetTexture=oldTarget;camera.rect=oldRect;camera.aspect=oldAspect;RenderTexture.active=oldActive;target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(image);}
+            }
             void Visit(string id,FleetAdventure.Stage stage){
                 a.SetPedals(1,0);
                 for(int i=0;i<2200&&a.NearbyPlaceId!=id;i++)a.Advance(.02f);
                 Assert.That(a.NearbyPlaceId,Is.EqualTo(id),"Destination must be reachable by driving");
                 Assert.That(a.VisibleDestinationBeacons,Is.GreaterThan(0),"A nearby storefront has a visible radiant beacon");
-                Assert.That(a.RequestNearbyPlaceStop(),Is.True);
+                Assert.That(a.InvitationId,Is.EqualTo(id));CaptureV14("Invitation-"+id);
+                if(id=="wash"){Assert.That(a.RespondToInvitation(false),Is.True);Assert.That(a.InvitationId,Is.Empty);a.Advance(.02f);Assert.That(a.InvitationId,Is.Empty,"Decline must not spam on the same encounter");Assert.That(a.RequestNearbyPlaceStop(),Is.True);}
+                else Assert.That(a.RespondToInvitation(true),Is.True);
                 for(int i=0;i<400&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
                 Assert.That(a.Mode,Is.EqualTo(stage));Assert.That(a.Speed,Is.Zero);
                 if(id!="boutique")Assert.That(a.ServiceInteriorId,Is.EqualTo(id),"Roadside service opens its own CGI interior");
@@ -160,13 +168,17 @@ public sealed partial class BrightPlayAdmissionTests
                 Assert.That(a.RegionDistanceTravelled,Is.EqualTo(position));Assert.That(a.ActiveRegion,Is.EqualTo(region));
             }
             Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();Assert.That(a.ServiceInteriorId,Is.Empty);
-            Visit("boutique",FleetAdventure.Stage.Shop);Resume();
+            Visit("boutique",FleetAdventure.Stage.Shop);
+            Assert.That(a.ChangeLookPage(),Is.True);Assert.That(a.VisibleLookCount,Is.EqualTo(2));int purchaseBalance=a.Coins;
+            Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-collection");
+            Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.SelectLook(5),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-9));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-collection");
+            Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(4),Is.True);Resume();Assert.That(a.LookChoice,Is.EqualTo(4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-ride");
             Visit("workshop",FleetAdventure.Stage.Garage);Assert.That(a.ActiveVisitId,Is.EqualTo("workshop"));
             a.Paint(3);Assert.That(a.SelectWheel(2),Is.True);Resume();
             Assert.That(a.WheelChoice,Is.EqualTo(2));
             Visit("dealer",FleetAdventure.Stage.Select);Assert.That(a.ActiveVisitId,Is.EqualTo("dealer"));
             Assert.That(a.SelectVehicle(1),Is.True);Resume();Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
-            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));
+            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));string collectionSave=a.CaptureCustomization();Assert.That(a.RestoreCustomization(collectionSave),Is.True);Assert.That(a.OwnsLook(0,4)&&a.OwnsLook(1,5),Is.True);Assert.That(a.LookChoice,Is.EqualTo(4));
             // Discovery must not require finding a city storefront first.
             string[] ids={"wash","boutique","workshop","dealer"};
             FleetAdventure.Stage[] stages={FleetAdventure.Stage.Wash,FleetAdventure.Stage.Shop,FleetAdventure.Stage.Garage,FleetAdventure.Stage.Select};

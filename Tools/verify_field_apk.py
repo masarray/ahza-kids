@@ -29,8 +29,8 @@ assert icons and any(p in names for p in icons), "Missing packaged launcher icon
 with zipfile.ZipFile(apk) as z:
     launcher_report=verify_launcher(z,icons)
 (apk.parent/"FIELD-launcher-evidence.json").write_text(json.dumps(launcher_report,indent=2)+"\n")
-assert "versionName=\'0.16.2\'" in badging, "Incorrect FIELD version"
-assert "versionCode=\'43\'" in badging, "Incorrect FIELD code"
+assert "versionName=\'0.16.3\'" in badging, "Incorrect FIELD version"
+assert "versionCode=\'44\'" in badging, "Incorrect FIELD code"
 assert "sdkVersion:'25'" in badging, "Unexpected minSdk; expected API 25 (Unity 6.3 floor)"
 assert "targetSdkVersion:'35'" in badging, "Unexpected target SDK"
 assert "android.permission.RECORD_AUDIO" not in badging, "Unneeded microphone permission"

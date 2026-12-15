@@ -14,7 +14,7 @@ out = root / "runtime-smoke"
 out.mkdir(parents=True, exist_ok=True)
 pkg = "com.masarray.ahzakids"
 expected_commit = os.environ.get("GITHUB_SHA", "")
-expected_version = "0.16.2"
+expected_version = "0.16.3"
 steps = []
 state = {"commit": expected_commit, "apk_sha256": None, "status": "FAIL", "steps": steps}
 
@@ -254,9 +254,20 @@ def drive_to_place(place, stage):
         if data.count(marker) > baseline:
             steps.append(marker)
             print("PASS", marker, flush=True)
-            # Avoid a screenshot/extra delay while coasting past a roadside stop.
-            sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
-            cmd("shell", "input", "tap", str(sx), str(sy))
+            # Verify both real invitation choices; manual entry remains available
+            # after declining the first wash. No synthetic state injection.
+            if data.count("AHZA_FIELD_INVITE " + place) <= previous.count("AHZA_FIELD_INVITE " + place):
+                raise RuntimeError("Missing automatic roadside invitation: " + place)
+            if place == "wash":
+                nx, ny = round(w / 2 - .14 * scale), round(h / 2 - .46 * scale)
+                sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
+                cmd("shell", "input", "tap", str(nx), str(ny))
+                cmd("shell", "input", "tap", str(sx), str(sy))
+                wait_for("AHZA_FIELD_INVITE_CHOICE " + place + " no", data, 8)
+            else:
+                sx, sy = round(w / 2 + 2 * scale), round(h / 2 - .46 * scale)
+                cmd("shell", "input", "tap", str(sx), str(sy))
+                wait_for("AHZA_FIELD_INVITE_CHOICE " + place + " yes", data, 8)
             wait_for("AHZA_FIELD_PLACE_ENTER " + place, data, 45)
             wait_for("AHZA_FIELD_STAGE " + stage, data, 45)
             if place != "boutique":
@@ -638,6 +649,19 @@ try:
     if abs(canyon_sample()[1]-88000)>100:
         raise RuntimeError("Direct canyon must start at the actual retry checkpoint")
     qualify_canyon_climbing()
+    transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "12-fashion-map")
+    transition(-3.05, -3.65, "AHZA_FIELD_STAGE Shop", "12-fashion-shop")
+    balance = latest_shop_balance(logs())
+    if balance < 9:
+        raise RuntimeError("Insufficient earned coins for new outfit collection")
+    transition(-5.65, 3.82, "AHZA_FIELD_CHARACTER 0", "12-fashion-kitten")
+    transition(3.42, -2.43, "AHZA_FIELD_LOOK_PAGE 1", "12-fashion-new-page")
+    transition(1.65, -1.32, "AHZA_FIELD_LOOK 0 4 " + str(balance-4), "12-fashion-mint")
+    transition(1.65, -1.32, "AHZA_FIELD_LOOK 0 4 " + str(balance-4), "12-fashion-free-reequip")
+    transition(-4.05, 3.82, "AHZA_FIELD_CHARACTER 1", "12-fashion-musang")
+    transition(4.30, -1.32, "AHZA_FIELD_LOOK 1 5 " + str(balance-9), "12-fashion-aqua")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "12-fashion-ride")
+    state["fashion"] = {"starting_balance": balance, "ending_balance": balance-9, "kitten": 4, "musang": 5}
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)
