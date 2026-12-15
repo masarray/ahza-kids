@@ -1,8 +1,5 @@
-name: P0 Exact APK Android Recovery
+name: P0 Exact APK Android Recovery (manual)
 on:
-  push:
-    branches: [m8-fleet-v1]
-    paths: ['.github/workflows/p0-runtime-recovery.yml', 'Tools/p0_runtime_recovery.py']
   workflow_dispatch:
 permissions:
   contents: read

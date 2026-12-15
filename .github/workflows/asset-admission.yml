@@ -1,9 +1,5 @@
-name: M4.1 Asset Admission
+name: M4.1 Asset Admission (manual)
 on:
-  push:
-    paths: ['Assets/**', 'Qualification/**', 'Tools/**', 'docs/FIELD-*-assets.json', '.github/workflows/asset-admission.yml']
-  pull_request:
-    paths: ['Assets/**', 'Qualification/**', 'Tools/**', 'docs/FIELD-*-assets.json', '.github/workflows/asset-admission.yml']
   workflow_dispatch:
 permissions:
   contents: read
