@@ -37,8 +37,44 @@
         43099,
         33006
       ]
+    },
+    {
+      "name": "invitation-no-candy",
+      "sha": "d1bf02eb25969d1cdfb0e1ef0baa751b9507d3fb",
+      "w": 440,
+      "h": 152,
+      "figma": "239:7123"
+    },
+    {
+      "name": "invitation-yes-candy",
+      "sha": "888df80fbecde719ec7f96dffc85df86bd835538",
+      "w": 440,
+      "h": 152,
+      "figma": "239:7125"
     }
   ],
   "layout": "Invitation icons 2x2 equal 768x512, top-left wash, top-right boutique, bottom-left workshop, bottom-right dealer. Collection: two 384x384 standing cells in top row, four 320x320 expression cells each in next two rows. Original alpha and head pixels unchanged. New IDs 4,5; legacy IDs 0–3 preserved.",
-  "mask": "Garment-only hue and spatial selection from original approved RGBA pose cells; original alpha, fur, tail, hands, legs, face and non-garment pixels retained. Protected Musang lower muzzle region x=165..259, y=206..215 in all jacket expressions. Baked colorways preserve IDs and original registration."
+  "mask": "Garment-only hue and spatial selection from original approved RGBA pose cells; original alpha, fur, tail, hands, legs, face and non-garment pixels retained. Protected Musang lower muzzle region x=165..259, y=206..215 in all jacket expressions. Baked colorways preserve IDs and original registration.",
+  "candyButtons": {
+    "source": "Editable Figma V14 material geometry, rasterized at 2x with transparent corners; dynamic label and noninteractive press echo",
+    "durationSeconds": 0.16,
+    "designVersion": "2433147282999407397",
+    "activation": "pointer-down; no delay or double activation",
+    "palette": {
+      "no": [
+        "FFF1AF",
+        "FFD072",
+        "FFAC47",
+        "C76527",
+        "713A13"
+      ],
+      "yes": [
+        "EDFFBA",
+        "B9EC70",
+        "87D647",
+        "409A31",
+        "24521B"
+      ]
+    }
+  }
 }

@@ -179,7 +179,11 @@ namespace AhzaKids
         readonly TextMesh[] lookLabels=new TextMesh[FleetLookArt.Count];
         readonly int[] ownedLooks={1,1};
         int coins=12;float coinProgress;bool shopStopping,shopWasNearby;
-        SpriteRenderer invitationPanel,invitationIllustration,invitationNo,invitationYes,lookPageButton;
+        SpriteRenderer invitationPanel,invitationIllustration,invitationNo,invitationYes,invitationClickFace,lookPageButton;
+        TextMesh invitationClickText;
+        float invitationClickTime;
+        Color invitationClickInk;
+        const float InvitationClickSeconds=.16f;
         TextMesh invitationTitle,invitationSubtitle,invitationNoText,invitationYesText,lookPageText;
         readonly Sprite[] invitationIcons=new Sprite[4];
         int invitationKind=-1,encounterRegion=-1,encounterKind=-1,lookPage;
@@ -934,19 +938,51 @@ namespace AhzaKids
             invitationTitle=ShopText(transform,"Invitation title",new Vector3(.98f,1.83f,0),"",4.25f,.40f,383);
             invitationSubtitle=ShopText(transform,"Invitation subtitle",new Vector3(.98f,1.25f,0),"",4.15f,.27f,383);
             invitationTitle.color=new Color(.08f,.25f,.29f);invitationSubtitle.color=new Color(.15f,.36f,.40f);
-            invitationNo=Layer(transform,"Invitation no",garagePanel,382,new Vector3(-.14f,.46f,0),2f);
-            invitationYes=Layer(transform,"Invitation yes",garagePanel,382,new Vector3(2f,.46f,0),2f);
-            foreach(var sr in new[]{invitationNo,invitationYes})sr.transform.localScale=new Vector3(2f/garagePanel.bounds.size.x,.69f/garagePanel.bounds.size.y,1);
-            invitationNo.color=new Color(.64f,.83f,.89f);invitationYes.color=new Color(.30f,1f,.72f);
-            invitationNoText=ShopText(transform,"Invitation decline label",invitationNo.transform.localPosition,"Tidak, lanjut",1.82f,.29f,383);
-            invitationYesText=ShopText(transform,"Invitation accept label",invitationYes.transform.localPosition,"Ya, masuk",1.82f,.29f,383);
-            SetInvitationVisible(false);return true;
+            // Authored 2x RGBA candy faces from the editable V14 Figma geometry.
+            var noArt=NewArt("LookV14/invitation-no-candy");var yesArt=NewArt("LookV14/invitation-yes-candy");
+            if(!noArt||!yesArt||noArt.texture.width!=440||noArt.texture.height!=152||yesArt.texture.width!=440||yesArt.texture.height!=152)return false;
+            invitationNo=Layer(transform,"Invitation no",noArt,382,new Vector3(-.14f,.46f,0),2f);
+            invitationYes=Layer(transform,"Invitation yes",yesArt,382,new Vector3(2f,.46f,0),2f);
+            invitationNoText=ShopText(transform,"Invitation decline label",invitationNo.transform.localPosition+Vector3.up*.05f,"Tidak, lanjut",1.82f,.29f,383);
+            invitationYesText=ShopText(transform,"Invitation accept label",invitationYes.transform.localPosition+Vector3.up*.05f,"Ya, masuk",1.82f,.29f,383);
+            invitationNoText.fontStyle=invitationYesText.fontStyle=FontStyle.Bold;
+            SetShopText(invitationNoText,"Tidak, lanjut",1.82f,.29f);SetShopText(invitationYesText,"Ya, masuk",1.82f,.29f);
+            invitationNoText.color=new Color32(113,58,19,255);invitationYesText.color=new Color32(36,82,27,255);
+            // One non-interactive, pooled press echo; navigation commits on touch-down.
+            invitationClickFace=Layer(transform,"Invitation tactile feedback",noArt,384,Vector3.zero,2f);
+            invitationClickText=ShopText(transform,"Invitation tactile label",Vector3.zero,"",1.82f,.29f,385);
+            invitationClickText.fontStyle=FontStyle.Bold;
+            ClearInvitationClick();SetInvitationVisible(false);return true;
         }
         void SetInvitationVisible(bool visible){
             if(!invitationPanel)return;
+            if(visible)ClearInvitationClick();
             invitationPanel.enabled=invitationIllustration.enabled=invitationNo.enabled=invitationYes.enabled=visible;
             invitationTitle.gameObject.SetActive(visible);invitationSubtitle.gameObject.SetActive(visible);invitationNoText.gameObject.SetActive(visible);invitationYesText.gameObject.SetActive(visible);
             if(!visible)invitationKind=-1;
+        }
+        void ClearInvitationClick(){
+            invitationClickTime=0;
+            if(invitationClickFace)invitationClickFace.enabled=false;
+            if(invitationClickText)invitationClickText.gameObject.SetActive(false);
+        }
+        void PlayInvitationClick(bool yes){
+            var face=yes?invitationYes:invitationNo;var label=yes?invitationYesText:invitationNoText;
+            invitationClickFace.sprite=face.sprite;invitationClickFace.transform.localPosition=face.transform.localPosition-Vector3.up*.045f;
+            var s=face.transform.localScale;invitationClickFace.transform.localScale=new Vector3(s.x*.96f,s.y*.82f,s.z);
+            invitationClickFace.color=Color.white;invitationClickFace.enabled=true;
+            invitationClickInk=label.color;invitationClickText.color=invitationClickInk;
+            invitationClickText.text=label.text;invitationClickText.transform.localScale=label.transform.localScale*.96f;
+            invitationClickText.transform.localPosition=invitationClickFace.transform.localPosition+Vector3.up*.025f;
+            invitationClickText.gameObject.SetActive(true);invitationClickTime=InvitationClickSeconds;
+        }
+        void AdvanceInvitationClick(float dt){
+            if(invitationClickTime<=0)return;
+            invitationClickTime=Mathf.Max(0,invitationClickTime-dt);
+            if(invitationClickTime<=0){ClearInvitationClick();return;}
+            float alpha=Mathf.Clamp01(invitationClickTime/.085f);
+            invitationClickFace.color=new Color(1,1,1,alpha);
+            var ink=invitationClickInk;ink.a=alpha;invitationClickText.color=ink;
         }
         void RememberEncounter(RouteStop stop){encounterRegion=ActiveRegion;encounterKind=stop.Kind;encounterAt=stop.At;}
         void UpdateInvitation(){
@@ -970,9 +1006,11 @@ namespace AhzaKids
         }
         public bool RespondToInvitation(bool yes){
             if(invitationKind<0||!IsRegionalRide)return false;
-            int kind=invitationKind;SetInvitationVisible(false);feedback.PlayClick();
+            int kind=invitationKind;SetInvitationVisible(false);feedback.PlayClick();ButtonPressEvents++;
             if(Application.isPlaying)Debug.Log("AHZA_FIELD_INVITE_CHOICE "+PlaceId[kind]+" "+(yes?"yes":"no"),this);
-            return !yes||RequestPlaceStop(kind);
+            bool accepted=!yes||RequestPlaceStop(kind);
+            if(accepted)PlayInvitationClick(yes);
+            return accepted;
         }
         public void OpenWardrobe(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wardrobe);}
         public bool RequestShopStop()=>RequestPlaceStop(1);
@@ -1501,7 +1539,7 @@ namespace AhzaKids
         public void Advance(float dt)
         {
             if(!ready||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;dt=Mathf.Min(.1f,dt);
-            AnimateControls(dt);if(pendingControl!=null){pendingControlTime-=dt;if(pendingControlTime<=0){var c=pendingControl;pendingControl=null;if(c.sprite.enabled)c.action();}}
+            AdvanceInvitationClick(dt);AnimateControls(dt);if(pendingControl!=null){pendingControlTime-=dt;if(pendingControlTime<=0){var c=pendingControl;pendingControl=null;if(c.sprite.enabled)c.action();}}
             // Bound physics integration at 60 Hz even on a slower Android render frame.
             int steps=Mode==Stage.Ride?Mathf.Max(1,Mathf.CeilToInt(dt*60f)):1;float step=dt/steps;
             for(int i=0;i<steps;i++)AdvanceStep(step);
@@ -1886,7 +1924,7 @@ namespace AhzaKids
         int HitPedal(Vector2 screen){if(!WorldPoint(screen,out var p))return 0;return gasPedal.bounds.Contains(p)?1:brakePedal.bounds.Contains(p)?2:0;}
         void SuspendInteraction()
         {
-            if(!ready)return;pendingControl=null;reversing=false;reverseHold=0;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();driver?.Reset();wardrobePreview?.Reset();ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();feedback?.Clear();
+            if(!ready)return;ClearInvitationClick();pendingControl=null;reversing=false;reverseHold=0;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();driver?.Reset();wardrobePreview?.Reset();ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();feedback?.Clear();
             if(motor&&motor.isPlaying)motor.Stop();if(horn&&horn.isPlaying)horn.Stop();StopRoadAudio();
             SaveCustomization();
         }

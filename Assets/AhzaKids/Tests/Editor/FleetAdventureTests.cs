@@ -164,16 +164,33 @@ public sealed partial class BrightPlayAdmissionTests
                 try{camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();Directory.CreateDirectory("Qualification/out");File.WriteAllBytes("Qualification/out/V14-"+name+".png",image.EncodeToPNG());}
                 finally{camera.targetTexture=oldTarget;camera.rect=oldRect;camera.aspect=oldAspect;RenderTexture.active=oldActive;target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(image);}
             }
+            void TapInvitation(bool yes){
+                var camera=a.GetComponentInChildren<Camera>();var target=new RenderTexture(1600,900,24);
+                var oldTarget=camera.targetTexture;var oldRect=camera.rect;float oldAspect=camera.aspect;
+                try{
+                    camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;
+                    var face=a.transform.Find(yes?"Invitation yes":"Invitation no").GetComponent<SpriteRenderer>();
+                    Assert.That(face.enabled,Is.True);Assert.That(face.sprite.texture.width,Is.EqualTo(440));
+                    var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                    Assert.That((bool)press.Invoke(a,new object[]{(Vector2)camera.WorldToScreenPoint(face.bounds.center)}),Is.True);
+                    Assert.That(a.InvitationId,Is.Empty,"Choice commits synchronously on pointer down");
+                    var echo=a.transform.Find("Invitation tactile feedback").GetComponent<SpriteRenderer>();
+                    Assert.That(echo.enabled,Is.True);Assert.That(echo.sprite,Is.SameAs(face.sprite));
+                    Assert.That(echo.transform.localScale.y,Is.LessThan(face.transform.localScale.y));
+                    Assert.That(a.RespondToInvitation(yes),Is.False,"No double action from the visual echo");
+                }finally{camera.targetTexture=oldTarget;camera.rect=oldRect;camera.aspect=oldAspect;target.Release();Object.DestroyImmediate(target);}
+            }
             void Visit(string id,FleetAdventure.Stage stage){
                 a.SetPedals(1,0);
                 for(int i=0;i<2200&&a.NearbyPlaceId!=id;i++)a.Advance(.02f);
                 Assert.That(a.NearbyPlaceId,Is.EqualTo(id),"Destination must be reachable by driving");
                 Assert.That(a.VisibleDestinationBeacons,Is.GreaterThan(0),"A nearby storefront has a visible radiant beacon");
                 Assert.That(a.InvitationId,Is.EqualTo(id));CaptureV14("Invitation-"+id);
-                if(id=="wash"){Assert.That(a.RespondToInvitation(false),Is.True);Assert.That(a.InvitationId,Is.Empty);a.Advance(.02f);Assert.That(a.InvitationId,Is.Empty,"Decline must not spam on the same encounter");Assert.That(a.RequestNearbyPlaceStop(),Is.True);}
-                else Assert.That(a.RespondToInvitation(true),Is.True);
+                if(id=="wash"){TapInvitation(false);CaptureV14("Candy-pressed-no");a.Advance(.02f);Assert.That(a.InvitationId,Is.Empty,"Decline must not spam on the same encounter");Assert.That(a.RequestNearbyPlaceStop(),Is.True);}
+                else {TapInvitation(true);if(id=="boutique")CaptureV14("Candy-pressed-yes");}
                 for(int i=0;i<400&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
                 Assert.That(a.Mode,Is.EqualTo(stage));Assert.That(a.Speed,Is.Zero);
+                a.Advance(.1f);a.Advance(.1f);Assert.That(a.transform.Find("Invitation tactile feedback").GetComponent<SpriteRenderer>().enabled,Is.False,"Press echo is bounded");
                 if(id!="boutique")Assert.That(a.ServiceInteriorId,Is.EqualTo(id),"Roadside service opens its own CGI interior");
             }
             void Resume(){
