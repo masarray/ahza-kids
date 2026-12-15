@@ -1030,6 +1030,9 @@ namespace AhzaKids
                 SetShopText(label,LookNames[CharacterChoice,i]+"\n"+status,plateWidth,.64f);
                 label.color=i==LookChoice?new Color(1,.88f,.35f):new Color(1,.98f,.86f);
             }
+            // A catalog change and its depth layers are one presentation transaction.
+            // Do not leave stale shadows until the next animation tick (including immediate captures).
+            AnimateControls(0);
             UpdateShopStop();
         }
         void BuildDestinationBeacons(){

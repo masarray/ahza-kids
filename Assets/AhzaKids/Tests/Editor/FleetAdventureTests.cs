@@ -183,9 +183,22 @@ public sealed partial class BrightPlayAdmissionTests
             }
             Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();Assert.That(a.ServiceInteriorId,Is.Empty);
             Visit("boutique",FleetAdventure.Stage.Shop);
-            Assert.That(a.ChangeLookPage(),Is.True);Assert.That(a.VisibleLookCount,Is.EqualTo(2));int purchaseBalance=a.Coins;
+            void CheckCatalogDepth(int first,int count){
+                for(int i=0;i<6;i++){
+                    var card=a.transform.Find("Complete outfit "+i).GetComponent<SpriteRenderer>();
+                    var shadow=card.transform.Find(card.name+" depth shadow").GetComponent<SpriteRenderer>();
+                    bool shown=i>=first&&i<first+count;
+                    Assert.That(card.enabled,Is.EqualTo(shown));
+                    Assert.That(shadow.enabled,Is.EqualTo(shown),"Hidden outfit cannot leave a depth silhouette");
+                    if(shown)Assert.That(shadow.sprite,Is.SameAs(card.sprite),"Depth follows the current character artwork immediately");
+                }
+            }
+            CheckCatalogDepth(0,a.VisibleLookCount);
+            Assert.That(a.ChangeLookPage(),Is.True);Assert.That(a.VisibleLookCount,Is.EqualTo(2));CheckCatalogDepth(4,2);
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(0,a.VisibleLookCount);
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(4,2);int purchaseBalance=a.Coins;
             Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-collection");
-            Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.SelectLook(5),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-9));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-collection");
+            Assert.That(a.ChooseCharacter(1),Is.True);CheckCatalogDepth(4,2);Assert.That(a.SelectLook(5),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-9));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-collection");
             Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(4),Is.True);Resume();Assert.That(a.LookChoice,Is.EqualTo(4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-ride");
             Visit("workshop",FleetAdventure.Stage.Garage);Assert.That(a.ActiveVisitId,Is.EqualTo("workshop"));
             a.Paint(3);Assert.That(a.SelectWheel(2),Is.True);Resume();

@@ -258,6 +258,7 @@ def drive_to_place(place, stage):
             # after declining the first wash. No synthetic state injection.
             if data.count("AHZA_FIELD_INVITE " + place) <= previous.count("AHZA_FIELD_INVITE " + place):
                 raise RuntimeError("Missing automatic roadside invitation: " + place)
+            capture("invite-" + place)
             if place == "wash":
                 nx, ny = round(w / 2 - .14 * scale), round(h / 2 - .46 * scale)
                 sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
@@ -661,7 +662,29 @@ try:
     transition(-4.05, 3.82, "AHZA_FIELD_CHARACTER 1", "12-fashion-musang")
     transition(4.30, -1.32, "AHZA_FIELD_LOOK 1 5 " + str(balance-9), "12-fashion-aqua")
     transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "12-fashion-ride")
-    state["fashion"] = {"starting_balance": balance, "ending_balance": balance-9, "kitten": 4, "musang": 5}
+    # Verify actual disk persistence across a fresh Android process without clearing app data.
+    # Home triggers the production pause/focus flush; then -S terminates and relaunches.
+    cmd("shell", "input", "keyevent", "3")
+    time.sleep(3)
+    previous = logs()
+    restart = launch_activity(component)
+    (out / "fashion-restart.txt").write_text(restart)
+    if "Error:" in restart or "Status: ok" not in restart:
+        raise RuntimeError("Fashion persistence relaunch failed")
+    wait_for("AHZA_FIELD_READY " + expected_version, previous, 150)
+    time.sleep(2)
+    capture("13-fashion-relaunch")
+    transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "13-fashion-garage")
+    transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "13-fashion-wardrobe")
+    restored_balances = re.findall(r"AHZA_FIELD_WARDROBE_BALANCE (\d+)\b", logs())
+    if not restored_balances or int(restored_balances[-1]) != balance-9:
+        raise RuntimeError("Fashion balance was not restored after process restart")
+    transition(-5.65, 3.82, "AHZA_FIELD_CHARACTER 0", "13-fashion-kitten")
+    transition(3.42, -2.43, "AHZA_FIELD_LOOK_PAGE 1", "13-fashion-new-page")
+    transition(1.65, -1.32, "AHZA_FIELD_LOOK 0 4 " + str(balance-9), "13-fashion-owned-mint")
+    transition(-4.05, 3.82, "AHZA_FIELD_CHARACTER 1", "13-fashion-musang")
+    transition(4.30, -1.32, "AHZA_FIELD_LOOK 1 5 " + str(balance-9), "13-fashion-owned-aqua")
+    state["fashion"] = {"starting_balance": balance, "ending_balance": balance-9, "kitten": 4, "musang": 5, "restart_persistence": "PASS"}
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)
