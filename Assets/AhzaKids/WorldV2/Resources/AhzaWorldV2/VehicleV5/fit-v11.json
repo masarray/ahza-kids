@@ -77,7 +77,7 @@
       "driverWidth": 75,
       "seat": {
         "x": 451,
-        "y": 130
+        "y": 136
       },
       "window": {
         "x": 405,
@@ -92,7 +92,7 @@
       "wheelRadius": 62,
       "driverWidth": 85,
       "seat": {
-        "x": 530,
+        "x": 542,
         "y": 122
       },
       "window": {
