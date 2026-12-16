@@ -51,6 +51,23 @@ namespace AhzaKids
             float delta=Mathf.Clamp(axleDelta,-span*.95f,span*.95f);
             return .5f*Mathf.Sqrt(Mathf.Max(0,span*span-delta*delta));
         }
+        // Keep ordinary obstacles completely outside the approach and landing runout.
+        public const float ObstacleClearStart=Checkpoint-7f,ObstacleClearEnd=End+14f;
+        public static bool ObstacleAllowed(float center,float halfWidth)=>center+halfWidth<ObstacleClearStart||center-halfWidth>ObstacleClearEnd;
+        // Continuous horizontal tire-vs-face contact. Only a tire above the deck
+        // may cross the bank; a below-deck tire is stopped, never raised.
+        public static float ClampCliffStep(float x,float tireBottom,float radius,float step)
+        {
+            if(step>0&&x>Lip&&x<Landing&&tireBottom<RoadDatum){
+                float remaining=Mathf.Max(0,Landing-radius-x);
+                return Mathf.Min(step,remaining);
+            }
+            if(step<0&&x> Lip&&x<Landing&&tireBottom<RampRise){
+                float remaining=Mathf.Max(0,x-Lip-radius);
+                return Mathf.Max(step,-remaining);
+            }
+            return step;
+        }
         public static bool Contains(float x)=>x>=Start&&x<=End;
         public static bool Supported(float x)=>x<=Lip||x>=Landing;
         // Both road banks have the ordinary mountain datum. Surface adds

@@ -42,8 +42,8 @@ jobs:
           buildsPath: build
           androidExportType: androidPackage
           versioning: Custom
-          version: 0.16.6
-          androidVersionCode: 47
+          version: 0.16.7
+          androidVersionCode: 48
           androidTargetSdkVersion: 35
       - name: Verify signed APK and exact-source identity
         run: |

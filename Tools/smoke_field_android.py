@@ -390,7 +390,7 @@ def qualify_canyon():
     if not retry:
         raise RuntimeError("Missing actual checkpoint and coin evidence")
     retry_count, checkpoint, before, after = map(int, retry[-1])
-    if retry_count != initial_retry + 1 or abs(checkpoint - 88000) > 100 or before != after:
+    if retry_count != initial_retry + 1 or abs(checkpoint - 82000) > 100 or before != after:
         raise RuntimeError("Incorrect retry checkpoint or lost coins")
     capture("09c-canyon-retry")
     previous = logs()
@@ -411,15 +411,15 @@ def qualify_canyon():
     if not clear:
         raise RuntimeError("Missing actual canyon reward evidence")
     balance, bonus, landing = map(int, clear[-1])
-    if bonus != 5 or landing < 107100 or balance < after + 5:
+    if bonus != 5 or landing < 121520 or balance < after + 5:
         raise RuntimeError("Incorrect landing or five-coin reward")
     capture("09d-canyon-cleared")
     state["canyon"] = {"retry_checkpoint_mm": checkpoint, "retry_coins_preserved": after, "reward": bonus, "landing_mm": landing, "balance": balance}
 
-def qualify_canyon_climbing():
+def qualify_canyon_no_climb():
     # Start at the normal map checkpoint with the existing selected vehicle. Control
-    # speed with real touch pulses, then hold GAS after the front wheel catches.
-    w, h = capture("11a-canyon-climb-start")
+    # speed with real touch pulses; no artificial lift is permitted.
+    w, h = capture("11a-canyon-wall-start")
     scale = min(w / 16, h / 9)
     gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
     bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
@@ -428,21 +428,19 @@ def qualify_canyon_climbing():
         cmd("shell", "input", "swipe", str(x), str(y), str(x), str(y), str(duration))
     for attempt, target in enumerate((7900, 8500, 7300, 9100)):
         if attempt:
-            transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-climb-map-" + str(attempt))
-            transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-climb-checkpoint-" + str(attempt))
+            transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-wall-map-" + str(attempt))
+            transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-wall-checkpoint-" + str(attempt))
         sample = canyon_sample()
         baseline, initial_retry, initial_clear = sample[0], sample[4], sample[5]
         deadline = time.monotonic() + 35
         before = logs()
-        with canyon_record("11-climb-attempt-" + str(attempt)):
+        with canyon_record("11-wall-attempt-" + str(attempt)):
             while time.monotonic() < deadline:
                 seq, distance, speed, coins, retries, clears = sample
                 if retries > initial_retry or clears > initial_clear:
                     break
                 current = logs()
-                if current.count("AHZA_FIELD_CANYON_CLIMB") > before.count("AHZA_FIELD_CANYON_CLIMB"):
-                    pedal(True, 500)
-                elif current.count("AHZA_FIELD_CANYON_LAUNCH") > before.count("AHZA_FIELD_CANYON_LAUNCH"):
+                if current.count("AHZA_FIELD_CANYON_LAUNCH") > before.count("AHZA_FIELD_CANYON_LAUNCH"):
                     time.sleep(.12)
                 elif speed < target - 350:
                     pedal(True, 120)
@@ -452,14 +450,14 @@ def qualify_canyon_climbing():
                     time.sleep(.12)
                 sample = canyon_sample(seq)
         rows = canyon_motion_rows(logs(), baseline)
-        climbing = [row for row in rows if row[2] == 2 and row[8] == 1 and row[9] == 0]
-        if climbing and sample[5] > initial_clear and sample[4] == initial_retry:
-            state["canyon_motion"]["climb_samples"] = climbing
-            state["canyon_motion"]["climb_attempt"] = attempt
-            capture("11-canyon-climb-cleared")
-            print("PASS Android climbing with front contact and both axles landed", flush=True)
+        if any(row[2] == 2 for row in rows) or logs().count("AHZA_FIELD_CANYON_CLIMB") > before.count("AHZA_FIELD_CANYON_CLIMB"):
+            raise RuntimeError("Forbidden canyon climbing observed")
+        if sample[5] > initial_clear or sample[4] > initial_retry:
+            state["canyon_motion"]["wall_attempt"] = attempt
+            capture("11-canyon-wall-outcome")
+            print("PASS Android near-edge outcome without climbing", flush=True)
             return
-    raise RuntimeError("No actual Android right-lip climb completed in four bounded touch attempts")
+    raise RuntimeError("No near-edge attempt completed")
 
 def transition(x, y, marker, name):
     previous = logs()
@@ -679,9 +677,9 @@ try:
             capture("10-android-actual-glasses-ride")
     transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-map-canyon")
     transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-direct-canyon")
-    if abs(canyon_sample()[1]-88000)>100:
+    if abs(canyon_sample()[1]-82000)>100:
         raise RuntimeError("Direct canyon must start at the actual retry checkpoint")
-    qualify_canyon_climbing()
+    qualify_canyon_no_climb()
     transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "12-fashion-map")
     transition(-3.05, -3.65, "AHZA_FIELD_STAGE Shop", "12-fashion-shop")
     balance = latest_shop_balance(logs())

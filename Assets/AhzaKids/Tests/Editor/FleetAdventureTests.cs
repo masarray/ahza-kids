@@ -462,20 +462,15 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(visible&&airborne,Is.True);Assert.That(a.CanyonClears,Is.EqualTo(1),"Successful jump lands both axles");
             Assert.That(a.CanyonRetries,Is.EqualTo(1));Assert.That(a.Coins,Is.GreaterThanOrEqualTo(retryCoins+FleetCanyonCourse.Reward));
             Assert.That(a.RegionDistanceTravelled,Is.GreaterThan(FleetCanyonCourse.Landing));
-            // A separate moderate-speed attempt deliberately targets the near-edge landing envelope.
-            // Use real pedal input and feedback, never inject solver state.
-            bool climbed=false;
-            foreach(float target in new[]{7.4f,7.7f,8f}){
-                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
-                int priorClears=a.CanyonClears,priorRetries=a.CanyonRetries;
-                for(int i=0;i<1000&&a.CanyonClears==priorClears&&a.CanyonRetries==priorRetries;i++){
-                    if(a.CanyonClimbing){a.SetPedals(1,0);if(!climbed){CanyonCapture("Canyon-climbing");climbed=true;}}
-                    else if(!a.Airborne)a.SetPedals(a.Speed<target-.10f?.65f:a.Speed<target+.10f?.055f:0,a.Speed>target+.10f?.20f:0);
-                    a.Advance(.02f);
-                }
-                if(climbed){Assert.That(a.CanyonClears,Is.GreaterThan(priorClears),"Front-wheel lip grip must finish the climb");break;}
-            }
-            Assert.That(climbed,Is.True,"At least one measured-speed near-edge attempt must show climbing");
+            // No near-edge traction or climbing rescue; every attempt either
+            // lands both tires from above or retries. Exercise both face directions.
+            Assert.That(FleetCanyonCourse.ClampCliffStep(FleetCanyonCourse.Landing-.5f,-.2f,.45f,.4f),Is.EqualTo(.05f).Within(.001f));
+            Assert.That(FleetCanyonCourse.ClampCliffStep(FleetCanyonCourse.Lip+.5f,.3f,.45f,-.4f),Is.EqualTo(-.05f).Within(.001f));
+            Assert.That(FleetCanyonCourse.ClampCliffStep(FleetCanyonCourse.Landing-.5f,.2f,.45f,.4f),Is.EqualTo(.4f));
+            Assert.That(FleetCanyonCourse.ObstacleAllowed(FleetCanyonCourse.Checkpoint-8f,2f),Is.False);
+            Assert.That(FleetCanyonCourse.ObstacleAllowed(FleetCanyonCourse.Landing+8f,2f),Is.False);
+            Assert.That(FleetCanyonCourse.ObstacleAllowed(FleetCanyonCourse.End+25f,2f),Is.True);
+            Assert.That(a.CanyonClimbEvents,Is.Zero);
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
     [Test, Timeout(360000)] public void FleetDrivingExpressionsAndApertureRaster()
