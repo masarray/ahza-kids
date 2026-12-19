@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "source": "VehicleV5 immutable masters; mirrored original red lens half, shared silhouette and alternate color; old mounting strip repaired",
+  "spec": {
+    "police": {
+      "node": "149:7859",
+      "cut": [
+        346,
+        42,
+        470,
+        82
+      ],
+      "src": [
+        409,
+        45,
+        468,
+        75
+      ],
+      "side": 1,
+      "box": [
+        390,
+        50,
+        426,
+        76
+      ],
+      "roof": [
+        75,
+        82
+      ],
+      "color": [
+        22,
+        106,
+        211
+      ],
+      "roofRepair": "sampled continuous original roof skin, compact neutral mount attached to lens"
+    },
+    "ambulance": {
+      "node": "149:8044",
+      "cut": [
+        413,
+        18,
+        524,
+        50
+      ],
+      "src": [
+        416,
+        20,
+        470,
+        44
+      ],
+      "side": -1,
+      "box": [
+        450,
+        20,
+        486,
+        46
+      ],
+      "roof": [
+        44,
+        50
+      ],
+      "color": [
+        219,
+        222,
+        229
+      ]
+    },
+    "fire": {
+      "node": "149:8229",
+      "cut": [
+        648,
+        48,
+        785,
+        75
+      ],
+      "src": [
+        736,
+        50,
+        783,
+        75
+      ],
+      "side": 1,
+      "box": [
+        696,
+        49,
+        736,
+        75
+      ],
+      "rear": [
+        98,
+        28,
+        136,
+        50
+      ]
+    }
+  },
+  "assets": [
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/compact-trim-red.png",
+      "sha": "42a1ad4cfd4f5ccbd1ea96a8eda2d5c8e635b65b"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/police/compact-trim-blue.png",
+      "sha": "5ff255b5a70625450d078c773dada646cdfd09a0"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/compact-trim-red.png",
+      "sha": "d666682c8f28751da20a5f0ac744325a399f2334"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/ambulance/compact-trim-blue.png",
+      "sha": "ba4d0884eea3cb6b259a7e0881248f3d20669ee2"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/compact-trim-red.png",
+      "sha": "824e8e289b6d11c32e2e004743cfdc8bd0c0ea8e"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/compact-trim-blue.png",
+      "sha": "5b283a7ae38edcec9668d25b5dfe2a7da5aaa041"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/compact-body.png",
+      "sha": "f4983585b7facccfd39152460785545444795afa"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/compact-paint-mask.png",
+      "sha": "ff1204c9d1f0d048e09698e965f18b889eba51d8"
+    },
+    {
+      "path": "Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/VehicleV5/fire/compact-coat.png",
+      "sha": "225d5b8d2f08fc76ac4f2ede6380fae1466f505d"
+    }
+  ]
+}

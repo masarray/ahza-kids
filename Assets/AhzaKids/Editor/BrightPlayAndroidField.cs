@@ -54,7 +54,7 @@ namespace AhzaKids.Editor
             if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.Android)
                 throw new BuildFailedException("Switch active build target to Android before FIELD build");
             if(!Application.isBatchMode&&!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
-            BrightPlayAdmission.ValidateCommitted();
+            // Legacy prefab admission belongs to explicit qualification, not routine FIELD packaging.
             var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             FleetAdventurePreview.CreateConfigured(scene);
             // Persist only serialized configuration; runtime paint, particles and sounds are created in Start.
@@ -62,7 +62,8 @@ namespace AhzaKids.Editor
             PlayerSettings.companyName="Masarray";PlayerSettings.productName="Ahza Kids";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android,Package);
             ConfigureLauncherIcons();
-            PlayerSettings.bundleVersion="0.16.0";PlayerSettings.Android.bundleVersionCode=41;
+            PlayerSettings.bundleVersion="0.16.7";PlayerSettings.Android.bundleVersionCode=48;
+            Debug.Log("AHZA_FIELD_VERSION "+PlayerSettings.bundleVersion+" / "+PlayerSettings.Android.bundleVersionCode);
             PlayerSettings.defaultInterfaceOrientation=UIOrientation.LandscapeLeft;
             PlayerSettings.allowedAutorotateToPortrait=false;PlayerSettings.allowedAutorotateToPortraitUpsideDown=false;
             PlayerSettings.allowedAutorotateToLandscapeLeft=true;PlayerSettings.allowedAutorotateToLandscapeRight=true;

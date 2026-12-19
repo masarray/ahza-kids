@@ -4,144 +4,159 @@
     {
       "id": "city",
       "wheelRadius": 67,
-      "driverWidth": 83,
+      "driverWidth": 89,
       "seat": {
-        "x": 432,
-        "y": 94
+        "x": 423,
+        "y": 91
       },
       "window": {
         "x": 356,
         "y": 52,
         "z": 574,
         "w": 137
-      }
+      },
+      "sill": 125
     },
     {
       "id": "rally",
       "wheelRadius": 76,
-      "driverWidth": 81,
+      "driverWidth": 86,
       "seat": {
-        "x": 424,
-        "y": 100
+        "x": 415,
+        "y": 99
       },
       "window": {
         "x": 362,
         "y": 57,
         "z": 510,
         "w": 140
-      }
+      },
+      "sill": 133
     },
     {
       "id": "speed",
-      "wheelRadius": 63,
-      "driverWidth": 64,
+      "wheelRadius": 64,
+      "driverWidth": 90,
       "seat": {
-        "x": 416,
-        "y": 128
+        "x": 417,
+        "y": 132
       },
       "window": {
         "x": 349,
         "y": 96,
         "z": 545,
         "w": 158
-      }
+      },
+      "sill": 152,
+      "rearX": 201,
+      "frontX": 678,
+      "axleY": 286
     },
     {
       "id": "pickup",
-      "wheelRadius": 69,
-      "driverWidth": 78,
+      "wheelRadius": 66,
+      "driverWidth": 89,
       "seat": {
-        "x": 475,
-        "y": 103
+        "x": 467,
+        "y": 102
       },
       "window": {
         "x": 412,
         "y": 63,
         "z": 585,
         "w": 150
-      }
+      },
+      "sill": 138,
+      "rearX": 217,
+      "frontX": 688,
+      "axleY": 289
     },
     {
       "id": "police",
       "wheelRadius": 64,
-      "driverWidth": 70,
+      "driverWidth": 75,
       "seat": {
-        "x": 453,
-        "y": 133
+        "x": 451,
+        "y": 136
       },
       "window": {
         "x": 405,
         "y": 99,
         "z": 555,
         "w": 170
-      }
+      },
+      "sill": 160
     },
     {
       "id": "ambulance",
       "wheelRadius": 62,
-      "driverWidth": 83,
+      "driverWidth": 85,
       "seat": {
-        "x": 543,
-        "y": 119
+        "x": 542,
+        "y": 122
       },
       "window": {
         "x": 486,
         "y": 78,
         "z": 642,
         "w": 166
-      }
+      },
+      "sill": 155
     },
     {
       "id": "fire",
       "wheelRadius": 64,
-      "driverWidth": 73,
+      "driverWidth": 68,
       "seat": {
-        "x": 710,
-        "y": 138
+        "x": 704,
+        "y": 139
       },
       "window": {
         "x": 668,
         "y": 99,
         "z": 780,
         "w": 183
-      }
+      },
+      "sill": 166
     },
     {
       "id": "garbage",
       "wheelRadius": 64,
-      "driverWidth": 72,
+      "driverWidth": 68,
       "seat": {
-        "x": 720,
-        "y": 124
+        "x": 716,
+        "y": 123
       },
       "window": {
         "x": 680,
         "y": 85,
         "z": 795,
         "w": 172
-      }
+      },
+      "sill": 151
     },
     {
       "id": "monster",
       "wheelRadius": 106,
-      "driverWidth": 72,
+      "driverWidth": 80,
       "seat": {
-        "x": 474,
-        "y": 140
+        "x": 462,
+        "y": 138
       },
       "window": {
         "x": 410,
         "y": 101,
         "z": 590,
         "w": 183
-      }
+      },
+      "sill": 170
     },
     {
       "id": "sports",
-      "wheelRadius": 66,
-      "driverWidth": 49,
+      "wheelRadius": 67,
+      "driverWidth": 86,
       "seat": {
-        "x": 455,
+        "x": 445,
         "y": 144
       },
       "window": {
@@ -149,7 +164,11 @@
         "y": 119,
         "z": 582,
         "w": 179
-      }
+      },
+      "sill": 164,
+      "rearX": 185,
+      "frontX": 671,
+      "axleY": 290
     }
   ]
 }

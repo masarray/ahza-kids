@@ -10,7 +10,7 @@ namespace AhzaKids
         readonly Sprite[] art;
         readonly AudioClip[] clips=new AudioClip[3];readonly bool[] owned=new bool[3];
         readonly AudioSource source,water,sponge;
-        readonly AudioClip spongeLoop;float scrubHold,scrubGain;
+        readonly AudioClip spongeLoop,automaticChime;float scrubHold,scrubGain;
         public bool ScrubActive=>scrubHold>0;
         readonly AudioClip waterLoop;float waterHold;
         readonly SpriteRenderer[] renderers=new SpriteRenderer[Capacity];
@@ -36,6 +36,7 @@ namespace AhzaKids
             source=root.AddComponent<AudioSource>();source.playOnAwake=false;source.spatialBlend=0;source.volume=.6f;
             water=root.AddComponent<AudioSource>();water.playOnAwake=false;water.spatialBlend=0;water.loop=true;water.volume=0;water.priority=64;waterLoop=MakeWaterLoop();water.clip=waterLoop;
             sponge=root.AddComponent<AudioSource>();sponge.playOnAwake=false;sponge.spatialBlend=0;sponge.loop=true;sponge.volume=0;sponge.priority=72;spongeLoop=MakeSpongeLoop();sponge.clip=spongeLoop;
+            automaticChime=MakeAutomaticChime();
             string[] names={"wash_sponge","wash_rinse","clean"};
             for(int i=0;i<clips.Length;i++){clips[i]=FleetAudio.Load("sfx_"+names[i]);if(!clips[i]){clips[i]=MakeSound(i);owned[i]=true;}}
             jet=Renderer("Aliran air",material,298);jet.sprite=stream;
@@ -60,6 +61,21 @@ namespace AhzaKids
             }
             var clip=AudioClip.Create("Ahza wash "+kind,n,1,rate,false);clip.SetData(data,0);return clip;
         }
+        static AudioClip MakeAutomaticChime()
+        {
+            const int rate=22050,n=rate*6/5;var data=new float[n];
+            float[] notes={1046.5f,1318.51f,1567.98f,2093f};
+            for(int i=0;i<n;i++){
+                float t=i/(float)rate,sum=0;
+                for(int j=0;j<notes.Length;j++){
+                    float u=t-j*.085f;if(u<0)continue;
+                    float a=Mathf.Min(1,u/.012f)*Mathf.Exp(-u*6.2f),phase=2*Mathf.PI*notes[j]*u;
+                    sum+=a*(.75f*Mathf.Sin(phase)+.16f*Mathf.Sin(phase*2.01f)*Mathf.Exp(-u*8)+.09f*Mathf.Sin(phase*3.01f)*Mathf.Exp(-u*15));
+                }
+                data[i]=.19f*sum*Mathf.Clamp01((1.2f-t)*12f);
+            }
+            var clip=AudioClip.Create("Automatic wash sparkling bells",n,1,rate,false);clip.SetData(data,0);return clip;
+        }
         static AudioClip MakeWaterLoop(){const int rate=22050;var x=new float[rate*2];uint seed=12391;float slow=0,fast=0;for(int i=0;i<x.Length;i++){seed=unchecked(seed*1664525+1013904223);float n=((seed>>16)&65535)/32767.5f-1;slow+=.045f*(n-slow);fast+=.30f*(n-fast);x[i]=.62f*(fast-slow)+.15f*(n-fast);}int fade=441;for(int i=0;i<fade;i++)x[i]=Mathf.Lerp(x[x.Length-fade+i],x[i],i/(float)(fade-1));x[0]=x[x.Length-1];var clip=AudioClip.Create("Continuous rinse water",x.Length,1,rate,false);clip.SetData(x,0);return clip;}
         static AudioClip MakeSpongeLoop()
         {
@@ -80,10 +96,10 @@ namespace AhzaKids
             r.transform.localRotation=Quaternion.Euler(0,0,(Random01()-.5f)*24);r.color=Color.white;r.enabled=true;
             life[i]=duration[i]=seconds;velocity[i]=v;kinds[i]=kind;
         }
-        public void Stroke(Vector3 point,bool rinse,bool removedFoam,float scrubMotion=1f)
+        public void Stroke(Vector3 point,bool rinse,bool removedFoam,float scrubMotion=1f,Vector3? nozzleOrigin=null)
         {
             if(rinse){
-                Vector3 origin=point+NozzleOffset+MouthOffset;
+                Vector3 origin=nozzleOrigin??(point+NozzleOffset+MouthOffset);
                 Vector3 ray=point-origin;
                 jet.transform.position=origin+ray*.5f;
                 jet.transform.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(ray.y,ray.x)*Mathf.Rad2Deg);
@@ -114,10 +130,11 @@ namespace AhzaKids
                 Spawn(point+new Vector3(x,y,0),j<2?1:0,.13f+.29f*Random01(),.65f+.4f*Random01(),new Vector3(x*.5f,.28f+Random01()*.48f,0));
             }
         }
-        public void Complete(Vector3 point)
+        public void Complete(Vector3 point,bool automatic=false)
         {
             EventCount++;cooldown=.43f;StopStream();water.Stop();sponge.Stop();water.volume=sponge.volume=0;
-            if(Application.isPlaying){source.Stop();source.priority=32;source.volume=.95f;source.clip=clips[2];source.Play();}
+            if(Application.isPlaying){source.Stop();source.priority=32;source.volume=.95f;source.clip=automatic?automaticChime:clips[2];source.Play();
+                if(automatic)Debug.Log("AHZA_FIELD_AUTOWASH_CHIME "+(source.isPlaying?1:0)+" "+source.clip.samples+" "+source.clip.frequency);}
             for(int j=0;j<10;j++){float a=j*Mathf.PI*.2f;Spawn(point,0,.30f+.14f*Random01(),.8f,new Vector3(Mathf.Cos(a)*1.4f,Mathf.Sin(a)*.75f+.8f,0));}
         }
         public void StopStream(){jetLife=0;jetClock=0;visualCooldown=0;jet.enabled=false;waterHold=0;scrubHold=0;}
@@ -137,6 +154,6 @@ namespace AhzaKids
             }
         }
         public void Clear(){source.Stop();water.Stop();sponge.Stop();sponge.volume=0;water.volume=0;cooldown=0;StopStream();for(int i=0;i<Capacity;i++){life[i]=0;renderers[i].enabled=false;}}
-        public void Dispose(){Clear();BrightPlayPaint.Release(waterLoop);BrightPlayPaint.Release(spongeLoop);for(int i=0;i<clips.Length;i++)if(owned[i])BrightPlayPaint.Release(clips[i]);BrightPlayPaint.Release(root);}
+        public void Dispose(){Clear();BrightPlayPaint.Release(waterLoop);BrightPlayPaint.Release(spongeLoop);BrightPlayPaint.Release(automaticChime);for(int i=0;i<clips.Length;i++)if(owned[i])BrightPlayPaint.Release(clips[i]);BrightPlayPaint.Release(root);}
     }
 }

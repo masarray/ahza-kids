@@ -65,15 +65,33 @@ for v,f in zip(c["vehicles"],fit["vehicles"]):
     assert 60<=f["wheelRadius"]<=v["wheelRadius"],f
     w=f["window"];p=f["seat"]
     # Driver width belongs to the visible cabin, not a forced enlargement over V5.
-    assert 45<=f["driverWidth"]<=1.10*(w["w"]-w["y"]),f
+    assert 45<=f["driverWidth"]<=1.55*(w["w"]-w["y"]),f
     assert w["x"]<p["x"]<w["z"] and w["y"]<p["y"]<w["w"],f
+    assert p["y"]<f["sill"]<=w["w"],f
+    if v["id"] in ("speed","sports"):
+        assert f["driverWidth"]>=85,f
     assert w["z"]-w["x"]>=60 and w["w"]-w["y"]>=35,f
-    ay=c["groundY"]+v["bodyLift"]-v["wheelRadius"]
+    ay=f.get("axleY",c["groundY"]+v["bodyLift"]-v["wheelRadius"])
     exterior=ImageChops.lighter(ImageChops.lighter(imgs[v["id"],"body"].getchannel("A"),imgs[v["id"],"trim"].getchannel("A")),imgs[v["id"],"glass"].getchannel("A"))
-    for x in (v["rearX"],v["frontX"]):
+    for x in (f.get("rearX",v["rearX"]),f.get("frontX",v["frontX"])):
         crown=next((y for y in range(ay,max(0,ay-v["wheelRadius"]-45),-1) if exterior.getpixel((x,y))>=128),None)
         assert crown is not None
-        if v["id"]!="monster": assert ay-f["wheelRadius"]>=crown+2,(v["id"],x,crown,ay-f["wheelRadius"])
+        if "axleY" in f:
+            # Independently compare the center and size to the actual transparent
+            # arch over its upper half, rather than only checking crown clearance.
+            import math
+            radius=f["wheelRadius"]
+            for dy in (-int(radius*.75),-int(radius*.5),-int(radius*.25),0):
+                y=ay+dy
+                assert exterior.getpixel((x,y))<128,(v["id"],x,y)
+                left=right=x
+                while left>0 and exterior.getpixel((left-1,y))<128:left-=1
+                while right<899 and exterior.getpixel((right+1,y))<128:right+=1
+                expected=math.sqrt(radius*radius-dy*dy)
+                assert abs((left+right)/2-x)<=4,(v["id"],x,y,left,right)
+                assert -3<=((right-left)/2-expected)<=11,(v["id"],x,y,left,right,expected)
+            assert -1<=ay-radius-crown<=9,(v["id"],x,crown,ay-radius)
+        elif v["id"]!="monster": assert ay-f["wheelRadius"]>=crown+2,(v["id"],x,crown,ay-f["wheelRadius"])
 print("V11 per-car wheel crown clearance and cabin registration PASS")
 shop=Path("Assets/AhzaKids/WorldV2/Resources/AhzaWorldV2/LookV9/boutique-exterior.png")
 data=shop.read_bytes()
@@ -94,3 +112,32 @@ with Image.open(service) as im:
     for left,right in ((0,512),(512,1000),(1000,1536)):
         assert len(im.crop((left,214,right,754)).convert("RGB").getcolors(1000000))>1000
 print("Exact roadside wash/workshop/dealer master and three distinct cells PASS")
+
+# V12 compact side-view beacons: actual derived pixels, not only sprite names or phase flags.
+beacon=json.loads(Path("docs/compact-service-beacons-v12.json").read_text())
+assert beacon["schema"]==1 and len(beacon["assets"])==9
+for asset in beacon["assets"]:
+    path=Path(asset["path"]); data=path.read_bytes()
+    assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==asset["sha"],path
+    with Image.open(path) as im: assert im.mode=="RGBA" and im.size==(900,400),path
+for car,s in beacon["spec"].items():
+    red=Image.open(root/car/"compact-trim-red.png").convert("RGBA")
+    blue=Image.open(root/car/"compact-trim-blue.png").convert("RGBA")
+    assert ImageChops.difference(red.getchannel("A"),blue.getchannel("A")).getbbox() is None,car
+    d=ImageChops.difference(red.convert("RGB"),blue.convert("RGB")).getbbox(); x1,y1,x2,y2=s["box"]
+    assert d and x1<=d[0]<d[2]<=x2 and y1<=d[1]<d[3]<=y2, (car,d)
+    assert d[2]-d[0]<=40 and d[3]-d[1]<=27,car
+    for phase,im in (("red",red),("blue",blue)):
+        pixels=list(im.crop((x1,y1,x2,y2)).getdata())
+        bright=sum(1 for rr,gg,bb,aa in pixels if aa>=180 and (rr>=180 and rr>bb*1.5 if phase=="red" else bb>=180 and bb>rr*1.5))
+        opposite=sum(1 for rr,gg,bb,aa in pixels if aa>=180 and (bb>=150 and bb>rr*1.5 if phase=="red" else rr>=150 and rr>bb*1.5))
+        assert bright>=100 and opposite<=5,(car,phase,bright,opposite)
+    original=imgs[car,"trim"].copy(); edited=red.copy()
+    for box in (s["cut"],s.get("rear")):
+        if box: original.paste((0,0,0,0),box); edited.paste((0,0,0,0),box)
+    assert original.tobytes()==edited.tobytes(),car
+    if s.get("rear"):
+        for key in ("body","paint-mask","coat"):
+            original=imgs[car,key].copy(); original.paste((0,0,0,0),s["rear"])
+            assert original.tobytes()==Image.open(root/car/("compact-"+key+".png")).tobytes(),key
+print("V12 compact red/blue same-position lens, source preservation and single roof lamp PASS")

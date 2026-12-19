@@ -1,0 +1,71 @@
+name: Ahza APK FIELD
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, m8-fleet-v1, bright-play-audio, 'art/premium-raster-v1', v12-immersive-adventure]
+    paths:
+      - '.github/workflows/field-apk.yml'
+      - 'Assets/**'
+      - '!Assets/**/Tests/**'
+      - 'Packages/**'
+      - 'ProjectSettings/**'
+      - 'Tools/verify_field_apk.py'
+      - 'Tools/check_packaged_launcher.py'
+concurrency:
+  group: ahza-field-apk-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Unity license configuration
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: test -n "$UNITY_LICENSE" && test -n "$UNITY_EMAIL" && test -n "$UNITY_PASSWORD"
+      - name: Build exact-source Android APK
+        uses: game-ci/unity-builder@v4.3.0
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.3.17f1
+          targetPlatform: Android
+          buildMethod: AhzaKids.Editor.BrightPlayAndroidField.Build
+          buildName: AhzaKids-FIELD
+          buildsPath: build
+          androidExportType: androidPackage
+          versioning: Custom
+          version: 0.16.7
+          androidVersionCode: 48
+          androidTargetSdkVersion: 35
+      - name: Verify signed APK and exact-source identity
+        run: |
+          sudo chown -R "$(id -u):$(id -g)" build
+          python3 -m pip install Pillow==11.3.0
+          python3 Tools/verify_field_apk.py
+      - name: Deliver FIELD APK for physical test
+        uses: actions/upload-artifact@v4
+        with:
+          name: AhzaKids-Android-FIELD-physical-test
+          path: |
+            build/Android/AhzaKids-FIELD.apk
+            build/Android/FIELD-evidence.json
+            build/Android/FIELD-badging.txt
+            build/Android/FIELD-launcher-evidence.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+      - name: Retain packaging diagnostics if verification fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FIELD-verification-diagnostics
+          path: build/Android/FIELD-badging.txt
+          if-no-files-found: ignore

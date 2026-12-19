@@ -16,7 +16,7 @@ namespace AhzaKids
         [SerializeField] Sprite[] paintIcons,wheelStyles,decals,upgrades;
         static readonly Color32[] Palette={new Color32(248,56,56,255),new Color32(248,136,40,255),new Color32(248,200,40,255),new Color32(168,248,72,255),new Color32(8,184,248,255),new Color32(168,120,248,255),new Color32(255,92,157,255),new Color32(255,178,209,255),new Color32(255,104,85,255),new Color32(255,163,89,255),new Color32(255,225,92,255),new Color32(40,196,118,255),new Color32(38,213,192,255),new Color32(50,144,252,255),new Color32(88,94,225,255),new Color32(179,73,226,255),new Color32(247,248,255,255),new Color32(255,205,152,255)};
         const float Tile=16,Period=72,CarX=-2.15f,Ground=-2.85f,MudAt=18,RampAt=32,RideScale=.70f;
-        const float SnowInterval=1.0f,RampWidth=2.55f,RampHeight=.73f;
+        const float SnowInterval=1.0f,RampWidth=4.2f,RampHeight=.78f;
         static readonly float[] Potholes={8,24,44,52,64};
         readonly SpriteRenderer[] potholes=new SpriteRenderer[Potholes.Length];
         readonly SpriteRenderer[] potholeLips=new SpriteRenderer[Potholes.Length];
@@ -73,7 +73,7 @@ namespace AhzaKids
         public string CaptureCustomization()
         {
             if(!ready)return "";
-            var data=new SavedGarage{schema=1,shopVersion=1,coins=coins,kittenOwned=ownedLooks[0],musangOwned=ownedLooks[1],coinProgress=coinProgress,vehicles=new SavedVehicle[states.Length]};
+            var data=new SavedGarage{schema=1,shopVersion=4,coins=coins,kittenOwned=ownedLooks[0],musangOwned=ownedLooks[1],coinProgress=coinProgress,vehicles=new SavedVehicle[states.Length]};
             for(int i=0;i<states.Length;i++){
                 var st=states[i];var v=new SavedVehicle{id=fleet.VehicleIdAt(i),paint=st.paint,wheel=st.wheel,sticker=st.sticker,upgrade=st.upgrade,character=st.character,look=st.look,outfit=(int[])st.outfit.Clone(),stickers=new SavedSticker[st.stickers.Count]};
                 for(int k=0;k<v.stickers.Length;k++){var t=st.stickers[k];v.stickers[k]=new SavedSticker{art=t.art,x=t.position.x,y=t.position.y};}
@@ -90,24 +90,25 @@ namespace AhzaKids
             SavedGarage data;
             try{data=JsonUtility.FromJson<SavedGarage>(json);}catch(ArgumentException){return false;}
             if(data==null||data.schema!=1||data.vehicles==null||data.vehicles.Length>states.Length)return false;
-            if(data.shopVersion!=0&&data.shopVersion!=1)return false;
-            if(data.shopVersion==1&&(data.coins<0||data.coins>999||!Finite(data.coinProgress)||data.coinProgress<0||data.coinProgress>=CoinInterval||data.kittenOwned<1||data.kittenOwned>7||(data.kittenOwned&1)==0||data.musangOwned<1||data.musangOwned>7||(data.musangOwned&1)==0))return false;
+            if(data.shopVersion<0||data.shopVersion>4)return false;
+            int ownedLimit=data.shopVersion==1?7:data.shopVersion==2?15:data.shopVersion==3?63:(1<<FleetLookArt.Count)-1;
+            if(data.shopVersion>0&&(data.coins<0||data.coins>999||!Finite(data.coinProgress)||data.coinProgress<0||data.coinProgress>=CoinInterval||data.kittenOwned<1||data.kittenOwned>ownedLimit||(data.kittenOwned&1)==0||data.musangOwned<1||data.musangOwned>ownedLimit||(data.musangOwned&1)==0))return false;
             var indices=new int[data.vehicles.Length];var seen=new bool[states.Length];
             for(int i=0;i<data.vehicles.Length;i++){
                 var v=data.vehicles[i];if(v==null||string.IsNullOrEmpty(v.id))return false;
                 int index=-1;for(int k=0;k<states.Length;k++)if(fleet.VehicleIdAt(k)==v.id){index=k;break;}
                 if(index<0||seen[index]||v.paint< -1||v.paint>=Palette.Length||v.wheel<0||v.wheel>=WheelOptionCount||v.sticker<0||v.sticker>StickerOptionCount||v.upgrade<0||v.upgrade>2||v.character<0||v.character>1||v.outfit==null||(v.outfit.Length!=6&&v.outfit.Length!=WardrobeSlotCount)||v.stickers==null||v.stickers.Length>StickerCapacity)return false;
-                if(v.look<0||v.look>=FleetLookArt.Count||data.shopVersion==1&&(((v.character==0?data.kittenOwned:data.musangOwned)&(1<<v.look))==0))return false;
+                if(v.look<0||v.look>=FleetLookArt.Count||data.shopVersion>0&&(((v.character==0?data.kittenOwned:data.musangOwned)&(1<<v.look))==0))return false;
                 foreach(int n in v.outfit)if(n<0||n>FleetWardrobeArt.Variants)return false;
                 foreach(var t in v.stickers)if(t==null||t.art<1||t.art>StickerOptionCount||!Finite(t.x)||!Finite(t.y)||Mathf.Abs(t.x)>5.5f||Mathf.Abs(t.y)>3f)return false;
                 indices[i]=index;seen[index]=true;
             }
-            if(data.shopVersion==1){coins=data.coins;ownedLooks[0]=data.kittenOwned;ownedLooks[1]=data.musangOwned;coinProgress=data.coinProgress;}
+            if(data.shopVersion>0){coins=data.coins;ownedLooks[0]=data.kittenOwned;ownedLooks[1]=data.musangOwned;coinProgress=data.coinProgress;}
             else{coins=12;ownedLooks[0]=ownedLooks[1]=1;coinProgress=0;}
             for(int i=0;i<data.vehicles.Length;i++){
                 var v=data.vehicles[i];var st=states[indices[i]];
                 st.paint=v.paint;st.wheel=v.wheel;st.sticker=v.sticker==1?0:v.sticker;
-                st.character=v.character;st.look=data.shopVersion==1?v.look:0;
+                st.character=v.character;st.look=data.shopVersion>0?v.look:0;
                 st.upgrade=0; // legacy rocket and spoiler are retired; preserve snapshot schema
                 Array.Clear(st.outfit,0,st.outfit.Length);Array.Copy(v.outfit,st.outfit,v.outfit.Length);st.stickers.Clear();
                 foreach(var t in v.stickers)if(t.art!=1)st.stickers.Add(new Sticker{art=t.art,position=new Vector3(t.x,t.y,0)});
@@ -164,7 +165,7 @@ namespace AhzaKids
         FleetStandingWardrobe wardrobePreview;
         SpriteRenderer wardrobeRoom;
         FleetLookArt lookArt;
-        SpriteRenderer shopStop,shopSign,lookCatalogPanel,shopGuidePlate,selectNext,dealerExit,garageWashShortcut,washWorkshopShortcut,previousCarControl,nextCarControl;
+        SpriteRenderer shopStop,shopSign,shopGuidePlate,selectNext,dealerExit,garageWashShortcut,washWorkshopShortcut,previousCarControl,nextCarControl;
         TextMesh shopStopText,coinText,shopTitle;
         Material boutiqueMaterial;
         TextMesh reverseCaption;
@@ -174,35 +175,125 @@ namespace AhzaKids
         public float SignedSpeed=>reversing?-speed:speed;
         public bool DriverCabinMasked=>driver!=null&&driver.CabinMasked;
         public bool BoutiqueVisible=>shopSign&&shopSign.enabled&&shopSign.gameObject.activeInHierarchy;
-        readonly SpriteRenderer[] lookCards=new SpriteRenderer[FleetLookArt.Count],lookStatus=new SpriteRenderer[FleetLookArt.Count];
-        readonly TextMesh[] lookLabels=new TextMesh[FleetLookArt.Count];
+        readonly SpriteRenderer[] lookCards=new SpriteRenderer[FleetLookArt.Count];
+        readonly int[] rackIds=new int[FleetLookArt.Count];
+        SpriteRenderer rackAction,rackLeft,rackRight;
+        Sprite rackGreen,rackAmber;
+        TextMesh rackName,rackActionText;
+        int rackCount,rackFocus=-1,rackTap=-1,rackTextFocus=-1;
+        float rackPosition,rackVelocity,rackStartX,rackLastX,rackLastMotion,openingTime;
+        bool rackPointer,rackMoved,rackSnap;
+        const float RackCenter=3.48f,RackStep=.48f,RackRadius=3.38f,RackDragScale=.72f,RackVisible=2.65f;
+        int RackIndex(int index)=>((index%rackCount)+rackCount)%rackCount;
+        int RackFocusedId=>rackCount>0?rackIds[RackIndex(Mathf.RoundToInt(rackPosition))]:-1;
+        bool RackEligible(int i)=>i!=FleetLookArt.Winter||OwnsLook(CharacterChoice,i)||(Mode==Stage.Shop&&WinterStock);
+        float RackDistance(int slot)=>Mathf.Repeat(slot-rackPosition+rackCount*.5f,rackCount)-rackCount*.5f;
+        void ResetRackPointer(){rackPointer=rackMoved=false;rackTap=-1;rackVelocity=0;rackSnap=false;}
         readonly int[] ownedLooks={1,1};
         int coins=12;float coinProgress;bool shopStopping,shopWasNearby;
+        SpriteRenderer invitationPanel,invitationIllustration,invitationNo,invitationYes,invitationClickFace;
+        TextMesh invitationClickText;
+        float invitationClickTime;
+        Color invitationClickInk;
+        const float InvitationClickSeconds=.16f;
+        TextMesh invitationTitle,invitationSubtitle,invitationNoText,invitationYesText;
+        readonly Sprite[] invitationIcons=new Sprite[4];
+        int invitationKind=-1,encounterRegion=-1,encounterKind=-1,lookPage;
+        float encounterAt;
+        public string InvitationId=>invitationKind>=0?PlaceId[invitationKind]:"";
+        public int LookCatalogPage=>lookPage;
+        static readonly string[] InvitationTitles={"Cuci mobil?","Mampir ke toko baju?","Mampir ke bengkel?","Lihat mobil baru?"};
+        static readonly string[] InvitationSubtitles={"Bikin mobil bersih dan mengilap!","Coba pakaian yang kamu suka!","Yuk, rawat dan hias mobil!","Pilih mobil favoritmu!"};
         const float CoinInterval=24f,ShopAt=58f,ShopApproach=12f,ShopExitReach=8f;
         const float ReverseDelay=.70f,MaxReverseSpeed=4.2f;
-        // A single registered city route owns discoverability, stopping and activity dispatch.
-        // Existing boutique coordinate is deliberately preserved for saved journeys and reverse.
-        static readonly float[] PlaceAt={18f,ShopAt,98f,138f};
+        // Stop kind identifies the activity; its route position identifies a visit.
+        // Keep the original city coordinates. All biomes have a boutique and two washes.
+        // No stops are placed in transition zones or the mountain jump safety approach.
+        readonly struct RouteStop {
+            public readonly int Kind; public readonly float At;
+            public RouteStop(int kind,float at){Kind=kind;At=at;}
+        }
+        static readonly RouteStop[][] RouteStops={
+            new[]{new RouteStop(0,18),new RouteStop(1,58),new RouteStop(2,98),new RouteStop(3,138),new RouteStop(0,169)},
+            new[]{new RouteStop(0,18),new RouteStop(1,ShopAt),new RouteStop(2,98),new RouteStop(3,138),new RouteStop(0,169)},
+            new[]{new RouteStop(0,18),new RouteStop(1,66),new RouteStop(0,153)},
+            new[]{new RouteStop(0,16),new RouteStop(1,52),new RouteStop(0,156)},
+            new[]{new RouteStop(0,18),new RouteStop(1,66),new RouteStop(0,151)},
+            new[]{new RouteStop(0,18),new RouteStop(1,66),new RouteStop(0,151)},
+            new[]{new RouteStop(0,18),new RouteStop(1,66),new RouteStop(0,151)}
+        };
+        static readonly string[] BoutiqueNames={"Baju desa","Butik kota","Baju pantai","Baju gunung","Baju musim dingin","Baju hujan","Baju petualang"};
+        const int PlaceKindCount=4;
+        public static int DestinationCount(int region,int kind){
+            if(region<0||region>=RouteStops.Length||kind<0||kind>=PlaceKindCount)return 0;
+            int count=0;foreach(var stop in RouteStops[region])if(stop.Kind==kind)count++;return count;
+        }
+        public string RegionalBoutiqueName=>BoutiqueNames[ActiveRegion];
+        string PlaceLabel(int kind)=>kind==1?RegionalBoutiqueName:PlaceName[kind];
         static readonly string[] PlaceId={"wash","boutique","workshop","dealer"};
         static readonly string[] PlaceName={"Cuci mobil","Toko baju","Bengkel","Dealer mobil"};
         static readonly Stage[] PlaceStage={Stage.Wash,Stage.Shop,Stage.Garage,Stage.Select};
         readonly SpriteRenderer[] placeSigns=new SpriteRenderer[4];
+        readonly SpriteRenderer[] placeBeacons=new SpriteRenderer[4],serviceInteriors=new SpriteRenderer[4];
+        Texture2D beaconTexture;Sprite beaconArt;
+        SpriteRenderer canyonHintPlate;TextMesh canyonHint;
+        readonly Sprite[] candyActions=new Sprite[12];
+        Material terrainMaterial;MaterialPropertyBlock terrainProperties;
+        FleetCanyonArt canyonArt;
+        readonly TextMesh[] mapActivityLabels=new TextMesh[5];
+         bool canyonAttempt,canyonForward,canyonRewarded;
+        float canyonMessageTime;
+        float canyonFallTime=-1,canyonFallMean,canyonFallVelocity,canyonFallPitch,canyonFallHorizontal,canyonFallAngular;
+        bool canyonClimbing;
+        public bool CanyonFalling=>canyonFallTime>=0;
+        public bool CanyonClimbing=>canyonClimbing;
+        public int CanyonClimbEvents{get;private set;}
+        float nextCanyonFieldSample;int canyonFieldSample;
+        public int CanyonRetries{get;private set;}
+        public int CanyonClears{get;private set;}
+        public bool CanyonVisible=>ready&&Mode==Stage.Ride&&ActiveRegion==3&&Mathf.Abs(rideX+FleetCanyonCourse.Center-regionDistance)<FleetCanyonCourse.Width*.5f+8.2f;
+        public bool TexturedTerrainActive=>terrainMaterial&&terrainMaterial.shader&&terrainMaterial.shader.name=="AhzaKids/ContinuousTerrain";
+        public float CanyonRoadHeight(float routeX)=>FleetCanyonCourse.Surface(routeX);
+        public bool CanyonArtworkActive=>canyonArt!=null&&canyonArt.Root.activeSelf;
+        public float CanyonFramingLift=>FleetCanyonCourse.FrameLift(ActiveRegion,regionDistance);
+        public int VisibleDestinationBeacons{get{int n=0;foreach(var b in placeBeacons)if(b&&b.enabled&&b.gameObject.activeInHierarchy)n++;return n;}}
+        public string ServiceInteriorId{get{for(int i=0;i<serviceInteriors.Length;i++)if(serviceInteriors[i]&&serviceInteriors[i].enabled&&serviceInteriors[i].gameObject.activeInHierarchy)return PlaceId[i];return "";}}
         readonly Sprite[] serviceArt=new Sprite[3];
-        int pendingPlace=-1,activeVisit=-1,announcedPlace=-1;
-        bool IsCityRide=>ready&&Mode==Stage.Ride&&ActiveRegion==1;
-        bool PlaceNear(int i)=>IsCityRide&&i>=0&&i<PlaceAt.Length&&PlaceAt[i]-regionDistance<=ShopApproach&&PlaceAt[i]-regionDistance>=-ShopExitReach;
-        int NearbyPlace{get{for(int i=0;i<PlaceAt.Length;i++)if(PlaceNear(i))return i;return -1;}}
+        int pendingPlace=-1,pendingRegion=-1,activeVisit=-1,announcedPlace=-1;
+        float pendingStopAt;
+        bool IsRegionalRide=>ready&&Mode==Stage.Ride;
+        bool FindStop(int kind,bool nearby,out RouteStop result){
+            result=default(RouteStop);float best=float.PositiveInfinity;bool found=false;
+            foreach(var stop in RouteStops[ActiveRegion]){
+                if(kind>=0&&stop.Kind!=kind)continue;
+                float delta=stop.At-regionDistance;
+                if(nearby&&(delta>ShopApproach||delta< -ShopExitReach))continue;
+                float score=Mathf.Abs(delta);
+                if(score>=best)continue;
+                best=score;result=stop;found=true;
+            }
+            return found;
+        }
+        bool PlaceNear(int i)=>IsRegionalRide&&i>=0&&i<PlaceKindCount&&FindStop(i,true,out _);
+        int NearbyPlace=>IsRegionalRide&&FindStop(-1,true,out var stop)?stop.Kind:-1;
         int GuidePlace{get{
-            if(!IsCityRide)return -1;
-            if(reversing){for(int i=PlaceAt.Length-1;i>=0;i--)if(PlaceAt[i]<=regionDistance)return i;}
-            else for(int i=0;i<PlaceAt.Length;i++)if(PlaceAt[i]>=regionDistance)return i;
+            if(!IsRegionalRide)return -1;
+            var stops=RouteStops[ActiveRegion];
+            if(reversing){for(int i=stops.Length-1;i>=0;i--)if(stops[i].At<=regionDistance)return stops[i].Kind;}
+            else foreach(var stop in stops)if(stop.At>=regionDistance)return stop.Kind;
             return -1;
         }}
         public string NearbyPlaceId=>NearbyPlace>=0?PlaceId[NearbyPlace]:"";
         public string ActiveVisitId=>activeVisit>=0?PlaceId[activeVisit]:"";
         public bool RequestNearbyPlaceStop()=>RequestPlaceStop(NearbyPlace);
-        static readonly int[] LookPrices={0,4,6};
-        static readonly string[,] LookNames={{"Santai","Bunga","Stylish"},{"Santai","Petualang","Sporty"}};
+        static readonly int[] LookPrices={0,4,6,6,4,5,2,3,3,3,3,2};
+        static readonly string[,] LookNames={{"Santai","Bunga","Stylish","Musim dingin","Mint ceria","Jaket peach","Biru laut","Jaket lemon","Pink manis","Jaket jingga","Ungu ceria","Jaket toska"},{"Santai","Petualang","Sporty","Musim dingin","Hijau ceria","Jaket aqua","Biru langit","Jaket madu","Pink ceria","Jaket koral","Ungu ceria","Jaket laut"}};
+        public bool WinterStock=>ActiveRegion==3||ActiveRegion==4||ActiveRegion==5;
+        // Legacy inspection API remains callable; the player has no pages.
+        public const int LookPageSize=4;
+        public int LookPageCount=>(FleetLookArt.Count+LookPageSize-1)/LookPageSize;
+        public int VisibleLookCount { get { if(!Dressing)return 0;int count=0;foreach(var sr in lookCards)if(sr&&sr.enabled)count++;return count; } }
+        public bool ChangeLookPage(){if(!ready||!Dressing||rackCount==0)return false;ShiftRack(LookPageSize);return true;}
         public int Coins=>coins;
         public int LookChoice=>ready?states[fleet.SelectedIndex].look:0;
         public bool OwnsLook(int character,int look)=>character>=0&&character<2&&look>=0&&look<FleetLookArt.Count&&(ownedLooks[character]&(1<<look))!=0;
@@ -276,8 +367,8 @@ namespace AhzaKids
             bool show=fire||Mode==Stage.Ride&&fleet.SelectedId=="fire"&&speed<=.35f&&!Airborne&&!GardenWaterActive&&routeBlend<.5f&&scenery.ActiveCount>0;
             string label=fire?(speed>.35f?"Rem lalu sentuh api":"Sentuh api"):"Siram pohon";
             if(gardenHintText.text!=label)SetShopText(gardenHintText,label,2.45f,.28f);
-            gardenHintPlate.enabled=gardenHintDrop.enabled=show;
-            if(gardenHintText.gameObject.activeSelf!=show)gardenHintText.gameObject.SetActive(show);
+            gardenHintPlate.enabled=false;gardenHintDrop.enabled=show;
+            if(gardenHintText.gameObject.activeSelf)gardenHintText.gameObject.SetActive(false);
         }
         public int CharacterTouchEvents{get;private set;}
         public int SceneryTouchEvents{get;private set;}
@@ -363,6 +454,22 @@ namespace AhzaKids
         FleetWashEffects washEffects;
         WashTool washTool;
         bool washWorked;
+        // 0 idle, 1 soap, 2 return, 3 rinse, 4 return, 5 shine, 6 finished.
+        int autoWashPhase,autoFrame=-1,autoWashResidual;
+        float autoWashClock,autoWashSample,autoWashLastX,autoWashLeft,autoWashRight;
+        // Original 1536x864 wash interior: floor contact at source y=648 (roller base).
+        const float AutoWashFloorY=4.5f-9f*(648f/864f),AutoStartX=5.52f,AutoRepeatX=2.32f;
+        const float AutoDock=6.25f,AutoSweep=4f,AutoReturn=.65f;
+        readonly Sprite[] autoRollerFrames=new Sprite[8],autoRepairFrames=new Sprite[2];
+        SpriteRenderer autoRoller,autoRepair,autoStart,autoContinue,autoGlow,washDrive;
+        Sprite autoStartArt,autoRepeatArt;
+        TextMesh autoStartText,autoContinueText;
+        public int AutoWashPhase=>autoWashPhase;
+        public bool AutoWashRunning=>autoWashPhase>0&&autoWashPhase<6;
+        public bool AutoWashAvailable=>ready&&Mode==Stage.Wash&&activeVisit==0;
+        public int AutoWashRollerFrame=>autoFrame;
+        public bool AutoWashRollerVisible=>autoRoller&&autoRoller.enabled;
+        public int AutoWashResidual=>autoWashResidual;
         int washCompletions;
         public WashTool SelectedWashTool=>washTool;
         public int WheelFoamPixels=>(rearFoam?.Count??0)+(frontFoam?.Count??0);
@@ -390,7 +497,7 @@ namespace AhzaKids
         public float ShiftGrowlRemaining=>shiftTime;
         public int LandingImpactEvents{get;private set;}
         public float LastLandingStrength{get;private set;}
-        public bool DriverSteeringRegistered=>driver!=null&&driver.SteeringRegistered;
+        public int DriverRendererCount=>driver?.RendererCount??0;
         public bool DriverUsesCabinSteering=>driver!=null&&driver.UsesCabinSteering;
         public int DirtCapacity=>ready?states[fleet.SelectedIndex].dirt?.Capacity??0:0;
         public int BodyFoamCapacity=>foam?.Capacity??0;
@@ -462,14 +569,14 @@ namespace AhzaKids
             var extraStickers=new[]{SceneArt("sticker-studio-star"),SceneArt("sticker-studio-cloud"),SceneArt("sticker-studio-bolt-coral"),SceneArt("sticker-studio-rainbow-pastel")};
             if(!Valid(extraStickers,4))return false;
             var expandedStickers=new Sprite[decals.Length+extraStickers.Length];Array.Copy(decals,expandedStickers,decals.Length);Array.Copy(extraStickers,0,expandedStickers,decals.Length,extraStickers.Length);decals=expandedStickers;
-            var sky=Art("sky");var far=PremiumTile("premium-meadow-far","far",true);var middle=PremiumTile("premium-meadow-middle","meadow-base");var road=PremiumTile("premium-road","road",true);var legacyRoad=Art("road");var mudArt=Art("mud");var rampArt=Art("ramp");var go=NewArt("joy-alloy-gas-open-base");var stop=NewArt("joy-alloy-brake-open-base");var gasPad=SceneArt("alloy-gas-face");var brakePad=SceneArt("alloy-brake-face");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=SceneArt("horn-centered");var centeredHome=SceneArt("home-centered");
+            var sky=Art("sky");var far=PremiumTile("premium-meadow-far","far",true);var middle=PremiumTile("premium-meadow-middle","meadow-base");var road=PremiumTile("premium-road","road",true); var mudArt=Art("mud");var rampArt=NewArt("TerrainV13/speed-hump-v17");var go=NewArt("joy-alloy-gas-open-base");var stop=NewArt("joy-alloy-brake-open-base");var gasPad=SceneArt("alloy-gas-face");var brakePad=SceneArt("alloy-brake-face");var pothole=NewArt("drive-pothole");var night=NewArt("drive-night");var beep=SceneArt("horn-centered");var centeredHome=SceneArt("home-centered");
             foreach(var s in new[]{sky,far,middle,road,mudArt,rampArt,go,stop,gasPad,brakePad,beep,pothole,night,centeredHome})if(!s)return false;
             var premiumHole=NewArt("SceneV4/premium-pothole");var premiumMud=NewArt("SceneV4/premium-mud");
             var holeArt=new[]{premiumHole?premiumHole:pothole,premiumHole?premiumHole:NewArt("drive-pothole-ragged"),premiumHole?premiumHole:NewArt("drive-pothole-long")};
             var mudArts=new[]{premiumMud?premiumMud:mudArt,premiumMud?premiumMud:NewArt("drive-mud-splash"),premiumMud?premiumMud:NewArt("drive-mud-stream")};if(!Valid(holeArt,3)||!Valid(mudArts,3))return false;
             view.orthographic=true;view.orthographicSize=4.5f;view.aspect=16f/9;view.transform.position=new Vector3(0,0,-10);
             outdoor=Group("Driving World");garage=Group("Fleet Garage");map=Group("Choose destination");
-            worlds=new[]{new[]{far,middle,road},new[]{PremiumTile("premium-city-far","city-far"),PremiumTile("premium-city-middle","city-middle"),road},new[]{PremiumTile("premium-coast-far","coast-far"),PremiumTile("premium-coast-middle","coast-base"),road},new[]{PremiumTile("premium-mountain-far","mountain-far"),PremiumTile("premium-mountain-middle","mountain-middle"),legacyRoad},new[]{PremiumTile("premium-snow-far","snow-far"),PremiumTile("premium-snow-middle","snow-middle"),NewArt("snow-road")},new[]{PremiumTile("premium-rain-far","rain-far"),PremiumTile("premium-rain-middle","rain-middle"),NewArt("rain-road")},new[]{PremiumTile("premium-desert-far","desert-far"),PremiumTile("premium-desert-middle","desert-middle"),NewArt("desert-road")}};
+            worlds=new[]{new[]{far,middle,road},new[]{PremiumTile("premium-city-far","city-far"),PremiumTile("premium-city-middle","city-middle"),road},new[]{PremiumTile("premium-coast-far","coast-far"),PremiumTile("premium-coast-middle","coast-base"),road},new[]{PremiumTile("premium-mountain-far","mountain-far"),PremiumTile("premium-mountain-middle","mountain-middle"),road},new[]{PremiumTile("premium-snow-far","snow-far"),PremiumTile("premium-snow-middle","snow-middle"),road},new[]{PremiumTile("premium-rain-far","rain-far"),PremiumTile("premium-rain-middle","rain-middle"),road},new[]{PremiumTile("premium-desert-far","desert-far"),PremiumTile("premium-desert-middle","desert-middle"),road}};
             foreach(var w in worlds)foreach(var s in w)if(!s)return false;
             var choices=new[]{SceneArt("joy-choose-meadow"),SceneArt("joy-choose-city"),SceneArt("joy-choose-coast"),SceneArt("joy-choose-mountain"),SceneArt("joy-choose-snow"),SceneArt("joy-choose-rain"),SceneArt("joy-choose-desert")};foreach(var s in choices)if(!s)return false;destinationCards=choices;
             var heading=NewArt("joy-destination-heading");if(!heading)return false;
@@ -487,9 +594,12 @@ namespace AhzaKids
             for(int i=0;i<3;i++){int order=strips[i].a.sortingOrder+2;incomingStrips[i]=new Strip{a=Layer(outdoor,"Incoming strip "+i+" A",tiles[i],order,Vector3.zero,Tile),b=Layer(outdoor,"Incoming strip "+i+" B",tiles[i],order,new Vector3(Tile,0,0),Tile),ratio=rates[i]};}
             incomingScenery=FleetSceneryMotion.Create(incomingStrips[1].a,incomingStrips[1].b);if(incomingScenery==null)return false;
             InitializeDepth();
+            if(!InitializeTerrain())return false;
+            canyonArt=FleetCanyonArt.Create(outdoor);if(canyonArt==null)return false;
             ResetRoute(0);
             for(int i=0;i<puddles.Length;i++){puddles[i]=Layer(outdoor,"Mud puddle "+i,mudArts[i],-20,Vector3.zero,MudWidths[i]);var s=puddles[i].transform.localScale;s.y*=i==1?.72f:i==2?1.17f:1f;puddles[i].transform.localScale=s;puddles[i].flipX=i==1;}mud=puddles[0];
-            ramp=Layer(outdoor,"Ramp",rampArt,-19,Vector3.zero,RampWidth);
+            ramp=Layer(outdoor,"Speed hump",rampArt,-19,Vector3.zero,RampWidth);
+            ramp.transform.localScale=new Vector3(RampWidth/rampArt.bounds.size.x,RampHeight/rampArt.bounds.size.y,1);
             for(int i=0;i<potholes.Length;i++){potholes[i]=Layer(outdoor,"Jalan berlubang "+i,holeArt[i%3],-21,Vector3.zero,HoleWidths[i]);var s=potholes[i].transform.localScale;s.y*=i%2==0?1f:.68f;potholes[i].transform.localScale=s;potholes[i].flipX=(i%2)==1;}
             // Reuse the exact lower half of each authored hole as its foreground rim.
             // Matching source pivot, scale and flip keep both halves registered during reverse.
@@ -505,6 +615,14 @@ namespace AhzaKids
             Layer(garage,"Garage wall",garageBackground,-100,Vector3.zero,16);
             var workshopArt=NewArt("premium-workshop");if(!workshopArt)workshopArt=NewArt("workshop-garage");if(!workshopArt)return false;
             workshopBackdrop=Layer(garage,"Colorful workshop backdrop",workshopArt,-99,Vector3.zero,16);
+            int[] serviceSlots={0,2,3};string[] rooms={"wash-interior","workshop-interior","dealer-interior"};
+            for(int i=0;i<serviceSlots.Length;i++){
+                var art=NewArt("LookV9/"+rooms[i]);if(!art||art.rect.size!=new Vector2(1536,864))return false;
+                var sr=Layer(garage,"Service interior "+PlaceId[serviceSlots[i]],art,-98,Vector3.zero,16);
+                sr.enabled=false;serviceInteriors[serviceSlots[i]]=sr;
+            }
+            // The same continuous material renders ordinary terrain and both canyon banks.
+            // No panoramic image can overlap the road, sky or background at the join.
             // The premium floor and registered chassis/tire contact shadows support the vehicle directly.
             fleet=Group("Current vehicle").gameObject.AddComponent<FleetVehicleView>();
             if(!fleet.Initialize())return false;
@@ -514,7 +632,9 @@ namespace AhzaKids
             if(!Valid(extraWheels,6))return false;
             var expandedWheels=new Sprite[wheelStyles.Length+extraWheels.Length];Array.Copy(wheelStyles,expandedWheels,wheelStyles.Length);Array.Copy(extraWheels,0,expandedWheels,wheelStyles.Length,extraWheels.Length);wheelStyles=expandedWheels;
             states=new State[fleet.Count];for(int i=0;i<states.Length;i++)states[i]=new State();
-            wardrobeArt=FleetWardrobeArt.Load();wardrobeEntry=NewArt("joy-driver-wardrobe-entry");if(wardrobeArt==null||!wardrobeEntry)return false;
+            var candyAtlas=NewArt("TerrainV13/picture-actions-v17");if(!candyAtlas||candyAtlas.texture.width!=960||candyAtlas.texture.height!=384)return false;
+            for(int i=0;i<candyActions.Length;i++){candyActions[i]=Sprite.Create(candyAtlas.texture,new Rect((i%4)*240,(2-i/4)*128,240,128),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);candyActions[i].name="V16 candy "+i;}
+            wardrobeArt=FleetWardrobeArt.Load();wardrobeEntry=candyActions[4];if(wardrobeArt==null||!wardrobeEntry)return false;
             lookArt=FleetLookArt.Load();if(lookArt==null)return false;
             driver=FleetDriverMotion.Create(fleet.Body.transform,lookArt);wardrobePreview=FleetStandingWardrobe.Create(transform,lookArt);if(driver==null||wardrobePreview==null)return false;
             wardrobePreview.Root.gameObject.SetActive(false);
@@ -554,15 +674,16 @@ namespace AhzaKids
             int select=Bit(Stage.Select),work=Bit(Stage.Garage),ride=Bit(Stage.Ride),wash=Bit(Stage.Wash),world=Bit(Stage.WorldSelect),wardrobe=Bit(Stage.Wardrobe),shop=Bit(Stage.Shop),dress=wardrobe|shop;
             var homeControl=Button("Home",centeredHome,-7.05f,3.56f,1.02f,work|ride|wash|world|wardrobe,()=>{if(activeVisit>=0&&Mode!=Stage.Wardrobe)Enter(Stage.Ride);else Enter(Mode==Stage.WorldSelect||Mode==Stage.Wardrobe?Stage.Garage:Stage.Select);});homeShadow=ButtonShadow(homeControl);
             selectNext=Button("Next",next,7.05f,3.56f,1.02f,select,Next);
-            var careGarage=NewArt("joy-care-garage-centered");var careWash=NewArt("joy-care-wash");var careHias=NewArt("joy-care-customize");var careDrive=NewArt("joy-care-drive");
+            var careGarage=candyActions[0];var careWash=candyActions[2];var careHias=candyActions[3];var careDrive=candyActions[1];
             foreach(var s in new[]{careGarage,careWash,careHias,careDrive})if(!s)return false;
             var garageControl=Button("Garasi",careGarage,6.52f,3.56f,2.40f,ride,ReturnToGarage);garageNavShadow=ButtonShadow(garageControl);
             garageWashShortcut=Button("Cuci",careWash,-4.90f,3.56f,2.40f,work,OpenWash);
             washWorkshopShortcut=Button("Hias",careHias,-4.90f,3.56f,2.40f,wash,OpenWorkshop);
-            Button("Jalan lagi",careDrive,6.52f,3.56f,2.40f,work|wash,Next);
+            washDrive=Button("Jalan lagi",careDrive,6.52f,3.56f,2.40f,work|wash,Next);
             dealerExit=Button("Keluar dealer",careDrive,6.52f,3.56f,2.40f,0,Next);
             soapButton=Button("Spons",soapArt,-1.45f,-3.46f,2.40f,wash,()=>SetWashTool(WashTool.Sponge));
             rinseButton=Button("Bilas",rinseArt,1.45f,-3.46f,2.40f,wash,()=>SetWashTool(WashTool.Rinse));
+            if(!BuildAutomaticWash())return false;
             previousCarControl=Button("Previous car",next,-6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+fleet.Count-1)%fleet.Count),true);
             nextCarControl=Button("Next car",next,6.1f,.3f,1.15f,select|work,()=>SelectVehicle((fleet.SelectedIndex+1)%fleet.Count));
             if(!BuildGarageTray(work))return false;
@@ -575,20 +696,25 @@ namespace AhzaKids
                 characterChoices[0]=Button("Kitten",wardrobeArt.Portrait(0),-5.65f,3.82f,1.20f,dress,()=>ChooseCharacter(0));
                 characterChoices[1]=Button("Musang",wardrobeArt.Portrait(1),-4.05f,3.82f,1.20f,dress,()=>ChooseCharacter(1));
             }
-            lookCatalogPanel=Layer(transform,"Boutique catalog panel",garagePanel,295,new Vector3(3.42f,.10f,0),7.65f);
-            lookCatalogPanel.transform.localScale=new Vector3(7.65f/garagePanel.bounds.size.x,4.9f/garagePanel.bounds.size.y,1);
-            lookCatalogPanel.color=new Color(1,1,1,.91f);
+            // Original transparent outfit cells, no catalog card, no pagination panel.
             shopTitle=ShopText(transform,"Boutique heading",new Vector3(0,3.56f,0),"Toko baju",3.6f,.50f,321);
-            coinText=ShopText(transform,"Coin balance",new Vector3(3.10f,2.20f,0),"12 koin",3.5f,.43f,321);
+            coinText=ShopText(transform,"Coin balance",new Vector3(RackCenter,2.66f,0),"12 koin",3.5f,.43f,321);
             for(int i=0;i<FleetLookArt.Count;i++){
-                int choice=i;float x=.80f+i*2.65f;
-                lookCards[i]=Button("Complete outfit "+i,lookArt.Standing(0,i),x,.45f,2.6f,dress,()=>SelectLook(choice));
-                lookStatus[i]=Layer(transform,"Outfit action plate "+i,garagePanel,309,new Vector3(x,-1.32f,0),2.48f);
-                lookStatus[i].transform.localScale=new Vector3(2.48f/garagePanel.bounds.size.x,.86f/garagePanel.bounds.size.y,1);
-                lookLabels[i]=ShopText(transform,"Look label "+i,new Vector3(x,-1.32f,0),"",2.50f,.36f,322);
+                lookCards[i]=Layer(transform,"Rotary outfit "+i,lookArt.Standing(0,i),310,Vector3.zero,2.6f);
+                lookCards[i].enabled=false;
             }
-            shopStop=Button("Roadside activity",garagePanel,-4.75f,3.56f,2.65f,0,()=>{if(Mode==Stage.Ride&&!IsCityRide)Enter(Stage.WorldSelect);else RequestNearbyPlaceStop();});
-            shopStop.transform.localScale=new Vector3(2.65f/garagePanel.bounds.size.x,.78f/garagePanel.bounds.size.y,1);
+            rackGreen=NewArt("LookV14/invitation-yes-candy");rackAmber=NewArt("LookV14/invitation-no-candy");
+            if(!rackGreen||!rackAmber)return false;
+            rackLeft=Button("Rotate rack left",next,.65f,-2.68f,1.05f,dress,()=>ShiftRack(-1),true);
+            rackRight=Button("Rotate rack right",next,6.31f,-2.68f,1.05f,dress,()=>ShiftRack(1));
+            rackAction=Button("Wear or buy focused outfit",rackGreen,RackCenter,-2.68f,2.90f,dress,()=>{int id=RackFocusedId;if(id>=0)SelectLook(id);});
+            rackName=ShopText(transform,"Focused outfit name",new Vector3(RackCenter,-1.86f,0),"",4.8f,.40f,322);
+            rackName.fontStyle=FontStyle.Bold;
+            rackActionText=ShopText(transform,"Focused outfit action",new Vector3(RackCenter,-2.61f,0),"",2.62f,.35f,323);
+            rackActionText.fontStyle=FontStyle.Bold;
+            if(!BuildInvitation())return false;
+            shopStop=Button("Roadside activity",candyActions[5],-4.75f,3.56f,2.65f,0,()=>{if(Mode!=Stage.Ride||shopStopping)return;if(NearbyPlace>=0)RequestNearbyPlaceStop();else Enter(Stage.WorldSelect);});
+            Fit(shopStop,2.40f);
             shopGuidePlate=Layer(transform,"Roadside approach guide",garagePanel,309,new Vector3(-4.75f,3.56f,0),2.65f);
             shopGuidePlate.transform.localScale=shopStop.transform.localScale;shopGuidePlate.enabled=false;
             shopStopText=ShopText(transform,"Shop stop instruction",new Vector3(-4.75f,3.56f,0),"Toko baju",2.35f,.34f,321);
@@ -596,7 +722,7 @@ namespace AhzaKids
             gardenHintDrop=Layer(transform,"Garden water icon",dropArt,300,new Vector3(-1.27f,2.38f,0),.27f);
             gardenHintText=ShopText(transform,"Garden activity text",new Vector3(.18f,2.38f,0),"Siram pohon",2.45f,.28f,321);RefreshGardenHint();
             var storefront=NewArt("LookV9/boutique-exterior");var boutiqueShader=Resources.Load<Shader>("AhzaWorldV2/BoutiqueKey");if(!storefront||!boutiqueShader||!boutiqueShader.isSupported)return false;
-            shopSign=Layer(outdoor,"City boutique storefront",storefront,-18,new Vector3(0,Ground+2.9f,0),5.4f);
+            shopSign=Layer(outdoor,"Regional boutique storefront",storefront,-18,new Vector3(0,Ground+2.9f,0),5.4f);
             boutiqueMaterial=new Material(boutiqueShader){name="Boutique luminous storefront"};shopSign.sharedMaterial=boutiqueMaterial;shopSign.enabled=false;placeSigns[1]=shopSign;
             // Raw Figma master is imported once; three registered rectangles share one texture.
             var serviceAtlas=NewArt("LookV9/roadside-services");if(!serviceAtlas||serviceAtlas.texture.width!=1536||serviceAtlas.texture.height!=1024)return false;
@@ -607,6 +733,10 @@ namespace AhzaKids
                 var sr=Layer(outdoor,sprite.name,sprite,-18,new Vector3(0,Ground+.64f,0),4.75f);
                 sr.sharedMaterial=boutiqueMaterial;sr.enabled=false;placeSigns[slots[i]]=sr;
             }
+            BuildDestinationBeacons();
+            canyonHintPlate=Layer(transform,"Canyon success icon",candyActions[8],299,new Vector3(0,2.45f,0),2.1f);
+            canyonHint=ShopText(transform,"Canyon hint",new Vector3(0,2.45f,0),"Tahan GAS untuk melompat",3.65f,.29f,321);
+            canyonHintPlate.enabled=false;canyonHint.gameObject.SetActive(false);
             brakePedal=Button("Brake pedal",stop,4.12f,-3.13f,2.16f,ride,()=>{});
             reverseCaption=ShopText(transform,"Brake reverse state",new Vector3(4.12f,-1.88f,0),"Mundur",1.45f,.26f,321);reverseCaption.gameObject.SetActive(false);
             gasPedal=Button("Gas pedal",go,6.56f,-3.13f,2.16f,ride,()=>{});
@@ -619,6 +749,13 @@ namespace AhzaKids
             pedalMaterial=new Material(pedalShader){name="Pedal perspective runtime"};pedalProperties=new MaterialPropertyBlock();gasFace.sharedMaterial=brakeFace.sharedMaterial=pedalMaterial;
             var hornControl=Button("Horn",beep,-6.69f,-3.42f,1.22f,ride,Honk);hornShadow=ButtonShadow(hornControl);
             for(int i=0;i<choices.Length;i++){int choice=i;float x=i<4?(i-1.5f)*3.55f:(i-5)*3.55f;float y=i<4?.88f:-1.70f;Button("Destination "+i,choices[i],x,y,3.28f,world,()=>ChooseWorld(choice));}
+            // One-tap activity routes are always available on the existing destination screen.
+            // Keep all seven world cards and the original roadside exploration path.
+            for(int i=0;i<5;i++){
+                int activity=i;float x=(i-2)*3.05f;string label=i<4?PlaceName[i]:"Lompat jurang";
+                var shortcut=Button("Map activity "+i,candyActions[new[]{2,4,3,6,7}[i]],x,-3.65f,2.40f,world,()=>OpenMapActivity(activity));
+                mapActivityLabels[i]=ShopText(map,"Map activity label "+i,new Vector3(x,-3.65f,0),label,2.50f,.38f,321);mapActivityLabels[i].gameObject.SetActive(false);
+            }
             worldButton=Button("Change destination",choices[0],0,3.55f,1.5f,ride,()=>Enter(Stage.WorldSelect));
             startupStep="music";
             if(Application.isPlaying){soundscape=new FleetAudio(transform);UpdateAudioSuspension();}
@@ -664,7 +801,7 @@ namespace AhzaKids
             showroomNameplate=Layer(transform,"Showroom vehicle nameplate",garagePanel,299,new Vector3(0,-2.48f,0),5.9f);
             showroomNameplate.color=new Color(1,1,1,.93f);showroomNameplate.enabled=false;
             string[] tabs={"joy-workshop-tab-color","joy-workshop-tab-wheel","joy-workshop-tab-sticker"};
-            for(int i=0;i<3;i++){int c=i;var art=NewArt(tabs[i]);if(!art)return false;art=PolishGarageTab(art);garageTabs[i]=Button("Garage category "+i,art,-4.95f+i*3.30f,-1.98f,2.48f,work,()=>SelectGarageCategory(c));}
+            for(int i=0;i<3;i++){int c=i;var art=candyActions[i==0?11:i==1?10:9];garageTabs[i]=Button("Garage category "+i,art,-4.95f+i*3.30f,-1.98f,2.48f,work,()=>SelectGarageCategory(c));}
             for(int i=0;i<Palette.Length;i++)AddGarageCell(0,i,garageColor,(i%9-4)*1.32f,i<9?-2.89f:-3.80f,.79f,Palette[i]);
             for(int i=0;i<WheelOptionCount;i++)AddGarageCell(1,i,i==0?fleet.DefaultWheel:wheelStyles[i-1],(i-5)*1.16f,-3.37f,1.00f,Color.white);
             // Keep stable sticker IDs for old saves. The rejected original yellow bolt is not offered.
@@ -706,16 +843,17 @@ namespace AhzaKids
         void RefreshGarageTray()
         {
             if(!ready||garageTrayBackground==null)return;
-            bool visible=Mode==Stage.Garage;garageTrayBackground.enabled=visible;
+            bool visible=Mode==Stage.Garage;garageTrayBackground.enabled=false;
             if(workshopBackdrop)workshopBackdrop.enabled=visible||Mode==Stage.Select||Mode==Stage.Wash;
-            if(showroomNameplate)showroomNameplate.enabled=Mode==Stage.Select;
-            for(int i=0;i<garageTabs.Length;i++){garageTabs[i].enabled=visible;garageTabs[i].color=i==garageCategory?Color.white:new Color(.82f,.82f,.82f,1);}
+            for(int i=0;i<serviceInteriors.Length;i++)if(serviceInteriors[i])serviceInteriors[i].enabled=activeVisit==i&&Mode==PlaceStage[i];
+            if(showroomNameplate)showroomNameplate.enabled=false;
+            for(int i=0;i<garageTabs.Length;i++){garageTabs[i].enabled=visible;garageTabs[i].color=i==garageCategory?Color.white:new Color(1,1,1,.86f);}
             var s=states[fleet.SelectedIndex];
             foreach(var c in garageCells){
                 bool show=visible&&c.category==garageCategory;c.hit.enabled=c.art.enabled=show;
                 if(c.category==1&&c.index==0){c.art.sprite=fleet.DefaultWheel;FitWardrobeIcon(c.art,.79f,.79f);}
                 bool selected=c.category==0?c.index==s.paint:c.category==1?c.index==s.wheel:c.index==s.sticker;
-                c.hit.color=selected?new Color32(255,229,132,255):new Color32(175,200,208,255);
+                c.hit.color=selected?new Color32(255,229,132,255):new Color32(255,237,196,210);
             }
         }
         void ActivateControl(SpriteRenderer sr){foreach(var c in controls)if(c.sprite==sr){c.pulse=.17f;ButtonPressEvents++;break;}feedback?.PlayClick();}
@@ -754,7 +892,7 @@ namespace AhzaKids
         void FitDriverAndAccessories()
         {
             var s=states[fleet.SelectedIndex];
-            driver.Fit(fleet.Seat-fleet.BodyRestPosition,fleet.DriverWidth,fleet.DriverAperture,fleet.CgiMaterialsActive);driver.SetCabinSteering(fleet.CgiMaterialsActive);
+            driver.Fit(fleet.Seat-fleet.BodyRestPosition,fleet.DriverWidth,fleet.DriverAperture,fleet.CgiMaterialsActive);
             RefreshWardrobe();
             carLabel.sprite=carTitles[fleet.SelectedIndex];
             var selectedWheel=s.wheel==0?fleet.DefaultWheel:wheelStyles[s.wheel-1];fleet.SetWheelStyle(selectedWheel);
@@ -766,7 +904,7 @@ namespace AhzaKids
         public bool SelectVehicle(int i)
         {
             if(!ready||(Mode!=Stage.Select&&Mode!=Stage.Garage)||!fleet.Select(i))return false;
-            ApplySavedPaint();FitDriverAndAccessories();bodyPulse=.42f;if(Application.isPlaying)Debug.Log("AHZA_FIELD_VEHICLE "+fleet.SelectedId,this);return true;
+            ApplySavedPaint();FitDriverAndAccessories();bodyPulse=.42f;if(Mode==Stage.Select){openingTime=0;fleet.transform.localPosition=new Vector3(0,-.88f,0);fleet.SetWheelAngle(0);driver.React();feedback.Emit(fleet.Body.bounds.center,new Color32(255,224,125,255),2,false);soundscape?.Play(FleetAudio.Effect.Dress);}if(Application.isPlaying)Debug.Log("AHZA_FIELD_VEHICLE "+fleet.SelectedId,this);return true;
         }
         public void Paint(int color){if(ready&&Mode==Stage.Garage&&color>=0&&color<Palette.Length){states[fleet.SelectedIndex].paint=color;fleet.SetPaint(Palette[color]);MarkCustomizationChanged();if(activeVisit==2&&Application.isPlaying)Debug.Log("AHZA_FIELD_WORKSHOP_PAINT "+color,this);bodyPulse=.42f;feedback.Emit(fleet.Body.bounds.center,Palette[color],0);RefreshGarageTray();}}
         public void CycleWheel()=>SelectWheel((WheelChoice+1)%Mathf.Max(1,WheelOptionCount));
@@ -824,11 +962,94 @@ namespace AhzaKids
             var size=tm.GetComponent<MeshRenderer>().bounds.size;
             tm.transform.localScale=Vector3.one*Mathf.Min(width/Mathf.Max(.01f,size.x),height/Mathf.Max(.01f,size.y));
         }
+        bool BuildInvitation(){
+            var panel=NewArt("LookV14/invitation-panel");var atlas=NewArt("LookV14/invitation-icons");
+            if(!panel||!atlas||panel.texture.width!=1536||panel.texture.height!=864||atlas.texture.width!=1536||atlas.texture.height!=1024)return false;
+            for(int i=0;i<4;i++)invitationIcons[i]=Sprite.Create(atlas.texture,new Rect((i%2)*768,(1-i/2)*512,768,512),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            invitationPanel=Layer(transform,"CGI roadside invitation",panel,380,new Vector3(0,1.10f,0),8.2f);
+            invitationIllustration=Layer(transform,"Roadside invitation illustration",invitationIcons[0],381,new Vector3(-2.14f,1.30f,0),2.10f);
+            invitationTitle=ShopText(transform,"Invitation title",new Vector3(.98f,1.83f,0),"",4.25f,.40f,383);
+            invitationSubtitle=ShopText(transform,"Invitation subtitle",new Vector3(.98f,1.25f,0),"",4.15f,.27f,383);
+            invitationTitle.color=new Color(.08f,.25f,.29f);invitationSubtitle.color=new Color(.15f,.36f,.40f);
+            // Authored 2x RGBA candy faces from the editable V14 Figma geometry.
+            var noArt=NewArt("LookV14/invitation-no-candy");var yesArt=NewArt("LookV14/invitation-yes-candy");
+            if(!noArt||!yesArt||noArt.texture.width!=440||noArt.texture.height!=152||yesArt.texture.width!=440||yesArt.texture.height!=152)return false;
+            invitationNo=Layer(transform,"Invitation no",noArt,382,new Vector3(-.14f,.46f,0),2f);
+            invitationYes=Layer(transform,"Invitation yes",yesArt,382,new Vector3(2f,.46f,0),2f);
+            invitationNoText=ShopText(transform,"Invitation decline label",invitationNo.transform.localPosition+Vector3.up*.05f,"Tidak, lanjut",1.82f,.29f,383);
+            invitationYesText=ShopText(transform,"Invitation accept label",invitationYes.transform.localPosition+Vector3.up*.05f,"Ya, masuk",1.82f,.29f,383);
+            invitationNoText.fontStyle=invitationYesText.fontStyle=FontStyle.Bold;
+            SetShopText(invitationNoText,"Tidak, lanjut",1.82f,.29f);SetShopText(invitationYesText,"Ya, masuk",1.82f,.29f);
+            invitationNoText.color=new Color32(113,58,19,255);invitationYesText.color=new Color32(36,82,27,255);
+            // One non-interactive, pooled press echo; navigation commits on touch-down.
+            invitationClickFace=Layer(transform,"Invitation tactile feedback",noArt,384,Vector3.zero,2f);
+            invitationClickText=ShopText(transform,"Invitation tactile label",Vector3.zero,"",1.82f,.29f,385);
+            invitationClickText.fontStyle=FontStyle.Bold;
+            ClearInvitationClick();SetInvitationVisible(false);return true;
+        }
+        void SetInvitationVisible(bool visible){
+            if(!invitationPanel)return;
+            if(visible)ClearInvitationClick();
+            invitationPanel.enabled=false;invitationIllustration.enabled=invitationNo.enabled=invitationYes.enabled=visible;
+            invitationTitle.gameObject.SetActive(visible);invitationSubtitle.gameObject.SetActive(visible);invitationNoText.gameObject.SetActive(visible);invitationYesText.gameObject.SetActive(visible);
+            if(!visible)invitationKind=-1;
+        }
+        void ClearInvitationClick(){
+            invitationClickTime=0;
+            if(invitationClickFace)invitationClickFace.enabled=false;
+            if(invitationClickText)invitationClickText.gameObject.SetActive(false);
+        }
+        void PlayInvitationClick(bool yes){
+            var face=yes?invitationYes:invitationNo;var label=yes?invitationYesText:invitationNoText;
+            invitationClickFace.sprite=face.sprite;invitationClickFace.transform.localPosition=face.transform.localPosition-Vector3.up*.045f;
+            var s=face.transform.localScale;invitationClickFace.transform.localScale=new Vector3(s.x*.96f,s.y*.82f,s.z);
+            invitationClickFace.color=Color.white;invitationClickFace.enabled=true;
+            invitationClickInk=label.color;invitationClickText.color=invitationClickInk;
+            invitationClickText.text=label.text;invitationClickText.transform.localScale=label.transform.localScale*.96f;
+            invitationClickText.transform.localPosition=invitationClickFace.transform.localPosition+Vector3.up*.025f;
+            invitationClickText.gameObject.SetActive(true);invitationClickTime=InvitationClickSeconds;
+        }
+        void AdvanceInvitationClick(float dt){
+            if(invitationClickTime<=0)return;
+            invitationClickTime=Mathf.Max(0,invitationClickTime-dt);
+            if(invitationClickTime<=0){ClearInvitationClick();return;}
+            float alpha=Mathf.Clamp01(invitationClickTime/.085f);
+            invitationClickFace.color=new Color(1,1,1,alpha);
+            var ink=invitationClickInk;ink.a=alpha;invitationClickText.color=ink;
+        }
+        void RememberEncounter(RouteStop stop){encounterRegion=ActiveRegion;encounterKind=stop.Kind;encounterAt=stop.At;}
+        void UpdateInvitation(){
+            if(!invitationPanel||!IsRegionalRide||shopStopping){SetInvitationVisible(false);return;}
+            if(!FindStop(-1,true,out var stop)){encounterRegion=encounterKind=-1;SetInvitationVisible(false);return;}
+            // Optional stops must yield to a reachable rescue or a water action already in progress.
+            // Forget only a displaced, unanswered offer; a declined encounter stays suppressed.
+            if(FireInReach||GardenWaterActive){
+                if(invitationKind>=0)encounterRegion=encounterKind=-1;
+                SetInvitationVisible(false);return;
+            }
+            bool same=encounterRegion==ActiveRegion&&encounterKind==stop.Kind&&Mathf.Approximately(encounterAt,stop.At);
+            if(same)return;
+            if(speed<=.1f||CanyonFalling||CanyonClimbing){SetInvitationVisible(false);return;}
+            RememberEncounter(stop);invitationKind=stop.Kind;
+            invitationIllustration.sprite=invitationIcons[stop.Kind];
+            SetShopText(invitationTitle,InvitationTitles[stop.Kind],4.25f,.40f);
+            SetShopText(invitationSubtitle,InvitationSubtitles[stop.Kind],4.15f,.27f);
+            SetInvitationVisible(true);
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_INVITE "+PlaceId[stop.Kind],this);
+        }
+        public bool RespondToInvitation(bool yes){
+            if(invitationKind<0||!IsRegionalRide)return false;
+            int kind=invitationKind;SetInvitationVisible(false);feedback.PlayClick();ButtonPressEvents++;
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_INVITE_CHOICE "+PlaceId[kind]+" "+(yes?"yes":"no"),this);
+            bool accepted=!yes||RequestPlaceStop(kind);
+            if(accepted)PlayInvitationClick(yes);
+            return accepted;
+        }
         public void OpenWardrobe(){if(ready&&Mode==Stage.Garage)Enter(Stage.Wardrobe);}
         public bool RequestShopStop()=>RequestPlaceStop(1);
         bool RequestPlaceStop(int place){
-            if(!PlaceNear(place)||shopStopping)return false;
-            pendingPlace=place;shopStopping=true;ResetPedals();
+            if(!IsRegionalRide||place<0||place>=PlaceKindCount||shopStopping||!FindStop(place,true,out var stop))return false;
+            RememberEncounter(stop);SetInvitationVisible(false);pendingPlace=place;pendingRegion=ActiveRegion;pendingStopAt=stop.At;shopStopping=true;ResetPedals();
             if(speed<=.035f&&!Airborne)BeginPlaceVisit(place);
             return true;
         }
@@ -837,12 +1058,13 @@ namespace AhzaKids
             activeVisit=place==1?-1:place;
             if(Application.isPlaying)Debug.Log("AHZA_FIELD_PLACE_ENTER "+PlaceId[place],this);
             Enter(PlaceStage[place]);
+            if(Application.isPlaying&&place!=1&&ServiceInteriorId==PlaceId[place])Debug.Log("AHZA_FIELD_INTERIOR "+ServiceInteriorId,this);
         }
         public bool SelectLook(int choice){
             if(!ready||!Dressing||choice<0||choice>=FleetLookArt.Count)return false;
             var st=states[fleet.SelectedIndex];
             if(!OwnsLook(st.character,choice)){
-                if(Mode!=Stage.Shop||coins<LookPrices[choice])return false;
+                if(Mode!=Stage.Shop||coins<LookPrices[choice]||choice==FleetLookArt.Winter&&!WinterStock)return false;
                 coins-=LookPrices[choice];ownedLooks[st.character]|=1<<choice;
             }
             st.look=choice;MarkCustomizationChanged();RefreshWardrobe();wardrobePreview.React();soundscape?.Play(FleetAudio.Effect.Dress);
@@ -851,20 +1073,100 @@ namespace AhzaKids
         }
         void RefreshShop(){
             bool show=Dressing;
-            if(lookCatalogPanel)lookCatalogPanel.enabled=show;
-            if(shopTitle){shopTitle.gameObject.SetActive(Mode==Stage.Shop);SetShopText(shopTitle,"Toko baju",3.6f,.5f);}
-            if(coinText){coinText.gameObject.SetActive(show);SetShopText(coinText,coins+" koin",3.5f,.43f);}
-            for(int i=0;i<lookCards.Length;i++){
-                var sr=lookCards[i];if(!sr)continue;sr.sprite=lookArt.Standing(CharacterChoice,i);
-                bool owned=OwnsLook(CharacterChoice,i);
-                sr.color=new Color(1,1,1,owned||Mode==Stage.Shop?1:.45f);
-                var plate=lookStatus[i];plate.enabled=show;plate.color=i==LookChoice?new Color(1.0f,.94f,.55f):owned||Mode==Stage.Shop&&coins>=LookPrices[i]?new Color(.86f,1f,1f):new Color(.68f,.75f,.79f);
-                var label=lookLabels[i];label.gameObject.SetActive(show);
-                string status=i==LookChoice?"Dipakai":owned?"Pakai":Mode==Stage.Shop?(coins>=LookPrices[i]?"Beli "+LookPrices[i]+" koin":"Butuh "+LookPrices[i]+" koin"):"Di toko";
-                SetShopText(label,LookNames[CharacterChoice,i]+"\n"+status,2.48f,.64f);
-                label.color=i==LookChoice?new Color(1,.88f,.35f):new Color(1,.98f,.86f);
+            if(!rackAction)return;
+            if(shopTitle){shopTitle.gameObject.SetActive(Mode==Stage.Shop);SetShopText(shopTitle,RegionalBoutiqueName,5.5f,.5f);}
+            coinText.gameObject.SetActive(show);SetShopText(coinText,coins+" koin",3.5f,.43f);
+            rackName.gameObject.SetActive(show);rackActionText.gameObject.SetActive(show);
+            rackLeft.enabled=rackRight.enabled=rackAction.enabled=show;
+            foreach(var sr in lookCards)if(sr)sr.enabled=false;
+            if(show){
+                int previous=rackFocus>=0?rackFocus:LookChoice,oldCount=rackCount;
+                rackCount=0;int focused=0;
+                for(int i=0;i<FleetLookArt.Count;i++)if(RackEligible(i)){
+                    if(i==previous)focused=rackCount;
+                    rackIds[rackCount++]=i;lookCards[i].sprite=lookArt.Standing(CharacterChoice,i);
+                }
+                if(rackCount!=oldCount||rackFocus<0||!RackEligible(previous)){rackPosition=focused;ResetRackPointer();}
+                rackTextFocus=-1;LayoutRack();
             }
-            UpdateShopStop();
+            AnimateControls(0);UpdateShopStop();
+        }
+        void LayoutRack(){
+            if(!Dressing||rackCount==0)return;
+            for(int slot=0;slot<rackCount;slot++){
+                int id=rackIds[slot];var sr=lookCards[id];float d=RackDistance(slot),a=d*RackStep,depth=Mathf.Cos(a);
+                bool visible=Mathf.Abs(d)<RackVisible;sr.enabled=visible;if(!visible)continue;
+                float front=Mathf.Clamp01((depth-.25f)/.75f);
+                float fade=Mathf.Clamp01((RackVisible-Mathf.Abs(d))/.46f);
+                Fit(sr,Mathf.Lerp(1.80f,3.65f,front));
+                sr.transform.localPosition=new Vector3(RackCenter+RackRadius*Mathf.Sin(a),.20f+.74f*(1-front),0);
+                sr.sortingOrder=310+Mathf.RoundToInt(front*55);
+                sr.color=new Color(1,1,1,fade*Mathf.Lerp(.64f,1,front)*(Mode==Stage.Wardrobe&&!OwnsLook(CharacterChoice,id)?.62f:1));
+            }
+            int focus=RackFocusedId;rackFocus=focus;lookPage=focus/LookPageSize;
+            if(focus==rackTextFocus)return;rackTextFocus=focus;
+            bool owned=OwnsLook(CharacterChoice,focus),equipped=focus==LookChoice;
+            rackName.color=new Color(1,.98f,.86f);SetShopText(rackName,LookNames[CharacterChoice,focus],4.8f,.40f);
+            rackAction.sprite=owned?rackGreen:rackAmber;
+            string label=equipped?"Dipakai":owned?"Pakai":Mode==Stage.Shop?(coins>=LookPrices[focus]?"Beli "+LookPrices[focus]+" koin":"Butuh "+LookPrices[focus]+" koin"):"Di toko";
+            rackActionText.color=owned?new Color32(36,82,27,255):new Color32(113,58,19,255);
+            SetShopText(rackActionText,label,2.62f,.35f);
+            rackAction.sortingOrder=370;rackName.GetComponent<MeshRenderer>().sortingOrder=371;rackActionText.GetComponent<MeshRenderer>().sortingOrder=372;
+        }
+        void ShiftRack(int delta){
+            if(rackCount==0)return;
+            ResetRackPointer();rackPosition=Mathf.Repeat(Mathf.Round(rackPosition)+delta,rackCount);LayoutRack();feedback.PlayClick();
+        }
+        bool BeginRack(Vector3 p){
+            if(!Dressing||p.x<.12f||p.x>7.42f||p.y< -1.65f||p.y>2.40f||rackCount==0)return false;
+            rackVelocity=0;rackSnap=false;rackPointer=true;rackMoved=false;rackStartX=rackLastX=p.x;rackLastMotion=Time.unscaledTime;rackTap=-1;
+            int top=-1;for(int i=0;i<lookCards.Length;i++){var sr=lookCards[i];if(sr.enabled&&sr.bounds.Contains(p)&&sr.sortingOrder>top){top=sr.sortingOrder;rackTap=i;}}
+            return true;
+        }
+        void MoveRack(Vector3 p){
+            float dx=p.x-rackLastX;
+            if(!rackMoved&&Mathf.Abs(p.x-rackStartX)>.12f){rackMoved=true;dx=p.x-rackStartX;}
+            rackLastX=p.x;
+            if(!rackMoved||Mathf.Abs(dx)<.0001f)return;
+            float dt=Mathf.Max(.012f,Time.unscaledTime-rackLastMotion);rackLastMotion=Time.unscaledTime;
+            float slots=-dx*RackDragScale;rackPosition=Mathf.Repeat(rackPosition+slots,rackCount);
+            rackVelocity=Mathf.Lerp(rackVelocity,Mathf.Clamp(slots/dt,-5f,5f),.55f);LayoutRack();
+        }
+        void EndRack(){
+            if(!rackPointer)return;
+            rackPointer=false;
+            if(!rackMoved){
+                for(int i=0;i<rackCount;i++)if(rackIds[i]==rackTap){rackPosition=i;feedback.PlayClick();break;}
+                rackVelocity=0;
+            }else if(Time.unscaledTime-rackLastMotion>.12f)rackVelocity=0;
+            rackSnap=true;rackTap=-1;LayoutRack();
+        }
+        void AdvanceRack(float dt){
+            if(!Dressing||rackPointer||!rackSnap||rackCount==0)return;
+            if(Mathf.Abs(rackVelocity)>.10f){rackPosition=Mathf.Repeat(rackPosition+rackVelocity*dt,rackCount);rackVelocity*=Mathf.Exp(-6f*dt);}
+            else{
+                float target=Mathf.Round(rackPosition),delta=target-rackPosition;
+                if(Mathf.Abs(delta)<.005f){rackPosition=Mathf.Repeat(target,rackCount);rackSnap=false;rackVelocity=0;}
+                else rackPosition=Mathf.Repeat(rackPosition+delta*(1-Mathf.Exp(-14f*dt)),rackCount);
+            }
+            LayoutRack();
+        }
+        void BuildDestinationBeacons(){
+            // One small shared radial texture, four bounded renderers; no per-frame allocations or realtime lights.
+            const int n=128;beaconTexture=new Texture2D(n,n,TextureFormat.RGBA32,false){name="Destination radial rays",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            var pixels=new Color32[n*n];
+            for(int y=0;y<n;y++)for(int x=0;x<n;x++){
+                float dx=(x+.5f)/n*2-1,dy=(y+.5f)/n*2-1,r=Mathf.Sqrt(dx*dx+dy*dy);
+                float theta=Mathf.Atan2(dy,dx),falloff=1-Mathf.SmoothStep(.12f,1f,r);
+                float spokes=Mathf.Pow(.5f+.5f*Mathf.Cos(theta*12f),7f);
+                float halo=falloff*falloff*.72f,rays=falloff*spokes*.63f;
+                float a=Mathf.Clamp01(halo+rays)*Mathf.SmoothStep(0,1,Mathf.Clamp01((dy+.45f)/.45f));
+                pixels[y*n+x]=new Color32(255,255,255,(byte)Mathf.RoundToInt(a*255));
+            }
+            beaconTexture.SetPixels32(pixels);beaconTexture.Apply(false,true);
+            beaconArt=Sprite.Create(beaconTexture,new Rect(0,0,n,n),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+            beaconArt.name="Soft destination beacon";
+            for(int i=0;i<placeBeacons.Length;i++){var b=Layer(outdoor,"Destination beacon "+PlaceId[i],beaconArt,-19,Vector3.zero,7.4f);b.enabled=false;placeBeacons[i]=b;}
         }
         void UpdateShopStop(){
             if(!shopStop)return;
@@ -873,19 +1175,30 @@ namespace AhzaKids
             shopWasNearby=nearby;
             int place=NearbyPlace;
             if(place!=announcedPlace&&place>=0&&Application.isPlaying)Debug.Log("AHZA_FIELD_PLACE_NEARBY "+PlaceId[place],this);
-            announcedPlace=place;
+            announcedPlace=place;UpdateInvitation();
             bool show=Mode==Stage.Ride;
-            bool actionable=show&&(!IsCityRide||place>=0||shopStopping);
-            shopStop.enabled=actionable;shopGuidePlate.enabled=show&&!actionable;shopStopText.gameObject.SetActive(show);
-            int guide=GuidePlace;
-            string text=shopStopping?"Berhenti...":place>=0?PlaceName[place]:!IsCityRide?"Ke kota: toko baju":guide>=0?PlaceName[guide]+" di depan":"Jelajahi kota";
-            if(shopStopText.text!=text)SetShopText(shopStopText,text,2.35f,.34f);
+            shopStop.enabled=show&&place>=0;shopGuidePlate.enabled=false;shopStopText.gameObject.SetActive(false);
+            if(place>=0){int icon=place==0?2:place==1?4:place==2?3:6;shopStop.sprite=candyActions[icon];}
             for(int i=0;i<placeSigns.Length;i++){
                 var sign=placeSigns[i];if(!sign)continue;
-                float x=rideX+PlaceAt[i]-regionDistance;
+                bool exists=FindStop(i,false,out var stop);
+                float x=exists?rideX+stop.At-regionDistance:30f;
                 sign.transform.localPosition=new Vector3(x,Ground+(i==1?2.9f:.64f),0);
-                sign.enabled=show&&ActiveRegion==1&&Mathf.Abs(x)<11f;
-                float light=1f-.30f*nightAmount;sign.color=new Color(light,light,light,1);
+                sign.enabled=show&&exists&&Mathf.Abs(x)<11f;
+                float light=1f-.10f*nightAmount;sign.color=new Color(light,light,light,1);
+                var beacon=placeBeacons[i];if(beacon){
+                    bool becameVisible=sign.enabled&&!beacon.enabled;
+                    beacon.enabled=sign.enabled;
+                    if(becameVisible&&Application.isPlaying)Debug.Log("AHZA_FIELD_BEACON "+PlaceId[i],this);
+                    if(beacon.enabled){
+                        // The source sign remains unchanged. Radiance follows the actual building roof.
+                        var roof=sign.bounds;Vector3 center=outdoor.InverseTransformPoint(new Vector3(roof.center.x,roof.max.y-.45f,roof.center.z));
+                        beacon.transform.localPosition=center;
+                        float pulse=.5f+.5f*Mathf.Sin(motionClock*1.65f+i*.7f);
+                        var tint=i==0?new Color(.61f,.96f,1):i==1?new Color(1,.73f,.94f):i==2?new Color(1,.85f,.48f):new Color(1,.94f,.62f);
+                        tint.a=Mathf.Lerp(.64f,.84f,pulse);beacon.color=tint;
+                    }
+                }
             }
             if(reverseCaption&&reverseCaption.gameObject.activeSelf!=(Mode==Stage.Ride&&reversing))reverseCaption.gameObject.SetActive(Mode==Stage.Ride&&reversing);
         }
@@ -919,21 +1232,51 @@ namespace AhzaKids
         public bool ChooseWorld(int i)
         {
             if(!ready||Mode!=Stage.WorldSelect||i<0||i>=WorldCount)return false;
-            selectedWorld=i;worldButton.sprite=destinationCards[i];phase=0;ResetRoute(i);
-            for(int j=0;j<strips.Length;j++)strips[j].offset=0;
-            Enter(Stage.Ride);return true;
+            StartRoute(i,0);return true;
+        }
+        void StartRoute(int world,float start)
+        {
+            selectedWorld=world;worldButton.sprite=destinationCards[world];Fit(worldButton,1.5f);
+            ResetRoute(world);phase=Mathf.Repeat(start,Period);AdvanceRoute(start);
+            foreach(var strip in strips)strip.offset=Mathf.Repeat(start*strip.ratio,Tile);
+            // Map travel is not earned driving distance; retain customization and actual balance.
+            Enter(Stage.Ride);
+        }
+        public bool OpenMapActivity(int activity)
+        {
+            if(!ready||Mode!=Stage.WorldSelect||activity<0||activity>PlaceKindCount)return false;
+            if(activity==PlaceKindCount){
+                StartRoute(3,FleetCanyonCourse.Checkpoint);
+                if(Application.isPlaying)Debug.Log("AHZA_FIELD_MAP_CANYON",this);
+                return true;
+            }
+            // Prefer the current biome's closest wash or boutique. Workshop/dealer
+            // intentionally exist only in the village and city.
+            int region=ActiveRegion;
+            if(DestinationCount(region,activity)==0)region=1;
+            var stops=RouteStops[region];float at=-1,best=float.PositiveInfinity;
+            foreach(var stop in stops)if(stop.Kind==activity){
+                float score=Mathf.Abs(stop.At-(region==ActiveRegion?regionDistance:0f));
+                if(score<best){best=score;at=stop.At;}
+            }
+            if(at<0)return false;
+            StartRoute(region,Mathf.Max(0,at-4f));
+            if(!RequestPlaceStop(activity))return false;
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_MAP_ACTIVITY "+PlaceId[activity],this);
+            return true;
         }
         public void Enter(Stage stage)
         {
             if(!ready||(int)stage<0||(int)stage>6)return;
-            if(stage==Stage.Ride)activeVisit=-1;
-            pendingPlace=-1;announcedPlace=-1;
+            if(stage==Stage.Ride||stage==Stage.WorldSelect)activeVisit=-1;
+            pendingPlace=pendingRegion=-1;announcedPlace=-1;lookPage=0;rackFocus=-1;ResetRackPointer();openingTime=0;SetInvitationVisible(false);
             pendingControl=null;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();wardrobePreview?.Reset();
+            ResetAutomaticWash();
             if(foam!=null){foam.SetVisible(false);foam.Dispose();foam=null;}DisposeWheelFoam();
             washEffects.Clear();shine.Clear();driveEffects.Clear();stickerDrag=-1;paletteDrag=false;shopStopping=false;washWorked=false;
-            shopWasNearby=false;reversing=false;reverseHold=0;allowReverse=false;Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
+            canyonFallTime=-1;canyonClimbing=false;shopWasNearby=false;reversing=false;reverseHold=0;allowReverse=false;Mode=stage;garageCategory=0;if(stickerGhost)stickerGhost.enabled=false;soundscape?.SetStage(stage);ResetPedals();speed=0;rearAirborne=frontAirborne=false;rearVerticalSpeed=frontVerticalSpeed=0;rearTravel=frontTravel=bodyTravel=pitch=0;rearSpring=frontSpring=default(AxleSpring);rearGroundPrevious=frontGroundPrevious=0;enginePitch=.65f;hornCooldown=0;honkMotion=bodyPulse=0;washing=false;finger=-1;spongeHeld.enabled=false;feedback.Clear();if(motor.isPlaying)motor.Stop();if(horn.isPlaying)horn.Stop();StopRoadAudio();
             bool ride=stage==Stage.Ride,selectWorld=stage==Stage.WorldSelect;outdoor.gameObject.SetActive(ride);garage.gameObject.SetActive(!ride&&!selectWorld&&!Dressing);wardrobeRoom.enabled=Dressing;map.gameObject.SetActive(selectWorld);fleet.gameObject.SetActive(!selectWorld&&!Dressing);wardrobePreview.Root.gameObject.SetActive(Dressing);
-            rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,-.88f,0);
+            rideX=CarX;airDroop=cameraFollowSpeed=cameraLeadVelocity=0;fleet.transform.localPosition=ride?new Vector3(rideX,Ground,0):new Vector3(0,stage==Stage.Wash&&activeVisit==0?AutoWashFloorY:-.88f,0);
             fleet.transform.localScale=Vector3.one*(ride?RideScale:.92f);
             fleet.transform.localRotation=Quaternion.identity;fleet.SetSuspension(0,0,0,0);fleet.SetWheelAngle(0);
             FitDriverAndAccessories();foreach(var b in controls){b.pulse=0;b.sprite.enabled=(b.modes&Bit(stage))!=0;}
@@ -955,8 +1298,15 @@ namespace AhzaKids
                 bodyTravel=(rearTravel+frontTravel)*.5f;
                 pitch=FleetVehicleView.AxleBodyPitch((fleet.FrontAxleX-fleet.RearAxleX)*RideScale,frontTravel-rearTravel,0);
                 fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,0,0,rearTravel/RideScale,frontTravel/RideScale);}
-            RefreshGardenHint();
-            if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);if(stage==Stage.Shop)Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);if(stage==Stage.Wardrobe)Debug.Log("AHZA_FIELD_WARDROBE_BALANCE "+coins,this);}
+            if(stage==Stage.Select&&activeVisit!=3){openingTime=1.05f;fleet.transform.localPosition=new Vector3(-1.10f,-.88f,0);driver.React();if(Application.isPlaying)soundscape?.Play(FleetAudio.Effect.Dress);}
+            RefreshGardenHint();UpdateCanyonVisual();RefreshAutomaticWashUI();AnimateControls(0);
+            if(Application.isPlaying){Debug.Log("AHZA_FIELD_STAGE "+stage,this);
+                // Read-only selection target derived from the real registered driver and camera.
+                if(stage==Stage.Select){
+                    Vector3 target=view.WorldToViewportPoint(driver.Root.position);
+                    Debug.Log("AHZA_FIELD_DRIVER_TARGET "+Mathf.RoundToInt((target.x-.5f)*16000)+" "+Mathf.RoundToInt((target.y-.5f)*9000),this);
+                }
+                if(stage==Stage.Shop){Debug.Log("AHZA_FIELD_SHOP_BALANCE "+coins,this);Debug.Log("AHZA_FIELD_SHOP_LAYOUT "+CharacterChoice+" "+VisibleLookCount,this);}if(stage==Stage.Wardrobe)Debug.Log("AHZA_FIELD_WARDROBE_BALANCE "+coins,this);}
         }
         void EnsureMask()
         {
@@ -1008,7 +1358,8 @@ namespace AhzaKids
         {for(int i=0;i<3;i++)target[i].a.sprite=target[i].b.sprite=worlds[world][i];trees.Select(world);}
         void ResetRoute(int world)
         {
-            routeIndex=Array.IndexOf(RouteOrder,world);regionDistance=routeBlend=0;routeTransition=false;routeTravel=routeHighWater=0;fireExtinguished=false;
+            encounterRegion=encounterKind=-1;SetInvitationVisible(false);routeIndex=Array.IndexOf(RouteOrder,world);regionDistance=routeBlend=0;routeTransition=false;routeTravel=routeHighWater=0;fireExtinguished=false;
+            canyonAttempt=canyonForward=canyonRewarded=canyonClimbing=false;canyonFallTime=-1;canyonMessageTime=0;
             BindRegion(strips,scenery,world);incomingScenery.Select(-1);
             foreach(var strip in incomingStrips)strip.a.enabled=strip.b.enabled=false;
         }
@@ -1033,31 +1384,114 @@ namespace AhzaKids
         static void TintStrip(Strip strip,Color color){strip.a.color=strip.b.color=color;}
         void UpdateWorld()
         {
+            // Presentation-only vertical framing reveals the real cliff faces. All
+            // physics and route coordinates remain unchanged; HUD stays fixed.
+            float framing=CanyonFramingLift;
+            outdoor.localPosition=new Vector3(0,framing,0);
+            fleet.transform.localPosition=new Vector3(rideX,Ground+framing,0);
+            canyonArt?.Update(ActiveRegion==3,regionDistance,rideX,Ground);
             foreach(var strip in strips){
                 strip.a.transform.localPosition=new Vector3(-strip.offset,0,0);
                 strip.b.transform.localPosition=new Vector3(Tile-strip.offset,0,0);
             }
             for(int i=0;i<3;i++){incomingStrips[i].a.transform.localPosition=strips[i].a.transform.localPosition;incomingStrips[i].b.transform.localPosition=strips[i].b.transform.localPosition;}
-            for(int i=0;i<puddles.Length;i++)puddles[i].transform.localPosition=new Vector3(rideX+Relative(MudPositions[i],phase),Ground+.10f,0);
-            ramp.transform.localPosition=new Vector3(rideX+Relative(RampAt,phase),Ground+.39f,0);
+            for(int i=0;i<puddles.Length;i++){puddles[i].transform.localPosition=new Vector3(rideX+Relative(MudPositions[i],phase),Ground+.10f,0);puddles[i].enabled=ObstacleAllowed(MudPositions[i],MudWidths[i]*.5f);}
+            ramp.transform.localPosition=new Vector3(rideX+Relative(RampAt,phase),Ground+RampHeight*.5f,0);ramp.enabled=ObstacleAllowed(RampAt,RampWidth*.5f);
             for(int i=0;i<potholes.Length;i++){
                 var pos=new Vector3(rideX+Relative(Potholes[i],phase),Ground+.025f,0);
                 potholes[i].transform.localPosition=potholeLips[i].transform.localPosition=pos;
+                potholes[i].enabled=potholeLips[i].enabled=ObstacleAllowed(Potholes[i],HoleWidths[i]*.5f);
             }
-            UpdateFireEncounter();
+            UpdateTerrain();UpdateCanyonVisual();UpdateFireEncounter();
         }
         // Analytic surface and launch profile: sample at each axle, not at the vehicle center.
+        static readonly float[] HumpProfile={0,.252f,.379f,.524f,.670f,.801f,.908f,.981f,1,.981f,.913f,.806f,.675f,.529f,.383f,.252f,0};
         static float RampSurface(float x)
         {
             float half=RampWidth*.5f;
             if(x< -half||x>half)return 0;
-            float t=(x+half)/RampWidth;return RampHeight*(2*t-t*t);
+            float t=(x+half)/RampWidth;
+            // Measured silhouette of the Figma raster (top y, 17 equal intervals).
+            float u=t*16f;int i=Mathf.Min(15,Mathf.FloorToInt(u));
+            return RampHeight*Mathf.Lerp(HumpProfile[i],HumpProfile[i+1],u-i);
         }
         // Account for circular tire footprint, rather than waiting for the axle center to reach a slope.
-        static float WheelTrack(float position,float radius)
+        bool CanyonAt(float x)=>ActiveRegion==3&&FleetCanyonCourse.Contains(x);
+        bool ObstacleAllowed(float position,float halfWidth)=>ActiveRegion!=3||FleetCanyonCourse.ObstacleAllowed(RouteCoordinate(position),halfWidth);
+        public bool CanyonOrdinaryObstacleAllowed(float routeX,float halfWidth)=>FleetCanyonCourse.ObstacleAllowed(routeX,halfWidth);
+        float RouteCoordinate(float position)=>regionDistance+Relative(position,phase);
+        bool TrackSupported(float position)=>!CanyonAt(RouteCoordinate(position))||FleetCanyonCourse.Supported(RouteCoordinate(position));
+        float WheelTrack(float position,float radius)
+        {
+            float x=RouteCoordinate(position);
+            if(CanyonAt(x))return FleetCanyonCourse.WheelHeight(x,radius);
+            return NormalWheelTrack(position,radius);
+        }
+        void UpdateCanyonVisual(){
+            bool ride=Mode==Stage.Ride&&ActiveRegion==3;
+            if(!canyonHint)return;
+            // The existing gas pedal conveys the action; no repeated instruction or retry banner.
+            bool success=ride&&canyonRewarded&&canyonMessageTime>0;
+            canyonHintPlate.enabled=success;canyonHint.gameObject.SetActive(false);
+            if(success){float scale=2.1f*(1+.04f*Mathf.Sin(canyonMessageTime*8f));Fit(canyonHintPlate,scale);}
+
+        }
+        // Falling is a bounded continuation of the actual axle pose, not an instant teleport.
+        void BeginCanyonFall(float span)
+        {
+            canyonClimbing=false;canyonFallTime=0;
+            canyonFallMean=(rearTravel+frontTravel)*.5f;
+            canyonFallPitch=Mathf.Asin(Mathf.Clamp((frontTravel-rearTravel)/span,-.95f,.95f))*Mathf.Rad2Deg;
+            canyonFallVelocity=Mathf.Min(-.8f,(rearVerticalSpeed+frontVerticalSpeed)*.5f);
+            canyonFallHorizontal=SignedSpeed;
+            canyonFallAngular=Mathf.Clamp((frontVerticalSpeed-rearVerticalSpeed)/Mathf.Max(.1f,span)*Mathf.Rad2Deg,-100f,100f);
+            rearAirborne=frontAirborne=true;driver.React();
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_FALL",this);
+        }
+        void AdvanceCanyonFall(float dt)
+        {
+            canyonFallTime+=dt;canyonFallMean+=canyonFallVelocity*dt-.5f*Gravity*dt*dt;canyonFallVelocity-=Gravity*dt;
+            float span=(fleet.FrontAxleX-fleet.RearAxleX)*RideScale;
+            // Preserve momentum during the failed flight; no horizontal freeze or prescribed angle.
+            float step=canyonFallHorizontal*dt;
+            float r=fleet.WheelRadius*RideScale,mid=(fleet.FrontAxleX+fleet.RearAxleX)*RideScale*.5f;
+            float half=FleetCanyonCourse.ProjectedHalfSpan(span,frontTravel-rearTravel);
+            float limited=FleetCanyonCourse.ClampCliffStep(regionDistance+mid-half,rearTravel,r,step);
+            limited=FleetCanyonCourse.ClampCliffStep(regionDistance+mid+half,frontTravel,r,limited);
+            if(Mathf.Abs(limited-step)>.00001f)canyonFallHorizontal=0;
+            step=limited;phase=Mathf.Repeat(phase+step,Period);AdvanceRoute(step);
+            routeTravel+=step;
+            foreach(var strip in strips)strip.offset=Mathf.Repeat(strip.offset+step*strip.ratio,Tile);
+            canyonFallAngular=Mathf.MoveTowards(canyonFallAngular,-90f,dt*100f);
+            canyonFallPitch=Mathf.Clamp(canyonFallPitch+canyonFallAngular*dt,-75f,65f);
+            float fallPitch=canyonFallPitch;
+            float delta=span*Mathf.Sin(fallPitch*Mathf.Deg2Rad);
+            rearTravel=canyonFallMean-delta*.5f;frontTravel=canyonFallMean+delta*.5f;
+            rearVerticalSpeed=frontVerticalSpeed=canyonFallVelocity;
+            rearSpring.Advance(canyonFallVelocity,0,dt,RideScale);frontSpring.Advance(canyonFallVelocity,0,dt,RideScale);
+            bodyTravel=canyonFallMean+(rearSpring.Offset+frontSpring.Offset)*.5f;pitch=fallPitch;
+            fleet.SetAxleSuspension(rearTravel/RideScale,frontTravel/RideScale,rearSpring.Offset/RideScale,frontSpring.Offset/RideScale,-6f/RideScale,-6f/RideScale);
+            motor.volume=Mathf.MoveTowards(motor.volume,.06f,dt*4f);skid.volume=Mathf.MoveTowards(skid.volume,0,dt*6f);
+            UpdateWorld();
+            if(canyonFallMean<-7.5f||canyonFallTime>=1.10f)RetryCanyon();
+        }
+        void RetryCanyon(){
+            int beforeCoins=coins;
+            CanyonRetries++;canyonAttempt=canyonForward=false;canyonMessageTime=2.4f;
+            float rewind=regionDistance-FleetCanyonCourse.Checkpoint;
+            float oldPhase=phase;phase=Mathf.Repeat(phase-rewind,Period);
+            int wraps=Mathf.FloorToInt((oldPhase-rewind)/Period);laps=Mathf.Max(0,laps+wraps);
+            // Rewind only route/camera position; earned distance high-water and customization survive.
+            AdvanceRoute(-rewind);routeTravel-=rewind;
+            float lead=rideX-CarX;
+            foreach(var strip in strips)strip.offset=Mathf.Repeat(strip.offset+(-rewind+lead)*strip.ratio,Tile);
+            Enter(Stage.Ride);
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_RETRY "+CanyonRetries+" "+Mathf.RoundToInt(regionDistance*1000)+" "+beforeCoins+" "+coins,this);
+        }
+        float NormalWheelTrack(float position,float radius)
         {
             float x=Relative(position,RampAt),half=RampWidth*.5f;
-            if(x>=-half-radius&&x<=half+radius){
+            if(ObstacleAllowed(RampAt,half)&&x>=-half-radius&&x<=half+radius){
                 float height=RampSurface(x);
                 for(int i=-8;i<=8;i++){
                     float dx=radius*i/8f;
@@ -1066,21 +1500,60 @@ namespace AhzaKids
                 }
                 return height;
             }
-            for(int i=0;i<Potholes.Length;i++){float d=Mathf.Abs(Relative(position,Potholes[i])),halfHole=HoleWidths[i]*.5f;if(d<halfHole){float c=Mathf.Cos(d/halfHole*Mathf.PI*.5f);return -HoleDepths[i]*c*c;}}
+            for(int i=0;i<Potholes.Length;i++){float d=Mathf.Abs(Relative(position,Potholes[i])),halfHole=HoleWidths[i]*.5f;if(ObstacleAllowed(Potholes[i],halfHole)&&d<halfHole){float c=Mathf.Cos(d/halfHole*Mathf.PI*.5f);return -HoleDepths[i]*c*c;}}
             return 0;
         }
         // The track is geometry only. Each axle integrates gravity in elapsed time after takeoff.
         // Braking changes horizontal velocity but cannot pause the vertical trajectory.
-        static float AdvanceAxle(float position,float radius,float dt,bool launch,float takeoffSpeed,ref float height,ref float verticalSpeed,ref bool airborne)
+        float AdvanceAxle(float position,float radius,float dt,bool launch,float takeoffSpeed,ref float height,ref float verticalSpeed,ref bool airborne)
         {
-            float ground=WheelTrack(position,radius);
-            if(launch&&!airborne){airborne=true;height=Mathf.Max(height,ground);verticalSpeed=takeoffSpeed*.32f;}
+            float ground=WheelTrack(position,radius),route=RouteCoordinate(position);
+            bool canyon=CanyonAt(route),supported=TrackSupported(position);
+            if(launch&&!airborne){airborne=true;if(canyon)height=Mathf.Max(height,FleetCanyonCourse.RampRise);else if(supported)height=Mathf.Max(height,ground);verticalSpeed=takeoffSpeed*(canyon?FleetCanyonCourse.LaunchSlope:.36f);}
+            if(!supported&&!airborne){airborne=true;verticalSpeed=0;}
             if(!airborne){height=ground;verticalSpeed=0;return ground;}
+            float previousHeight=height;
             height+=verticalSpeed*dt-.5f*Gravity*dt*dt;
             verticalSpeed-=Gravity*dt;
-            if(height<=ground&&verticalSpeed<=0){height=ground;verticalSpeed=0;airborne=false;}
-            else height=Mathf.Max(height,ground);
+            // Canyon contact is descending from above the actual road only. No corner
+            // capture, upward snap or support on the vertical cliff face.
+            bool strict=ActiveRegion==3&&canyonAttempt;
+            if(supported&&height<=ground&&verticalSpeed<=0&&(!strict||previousHeight>=ground)){height=ground;verticalSpeed=0;airborne=false;}
+            else if(supported&&!strict&&!canyon)height=Mathf.Max(height,ground);
             return ground;
+        }
+        bool InitializeTerrain(){
+            var shader=Resources.Load<Shader>("AhzaWorldV2/ContinuousTerrain");
+            var atlas=Resources.Load<Texture2D>("AhzaWorldV2/TerrainV13/material-atlas");
+            var roadMaster=Resources.Load<Sprite>("AhzaWorldV2/TerrainV13/canyon-road-cliff-cap");
+            if(!shader||!shader.isSupported||!atlas||atlas.width!=768||atlas.height!=512||!roadMaster||roadMaster.texture.width!=1536||roadMaster.texture.height!=1024)return false;
+            terrainMaterial=new Material(shader){name="Continuous CGI road / verge / canyon"};
+            terrainMaterial.SetTexture("_TerrainAtlas",atlas);
+            terrainMaterial.SetTexture("_RoadMaster",roadMaster.texture);
+            terrainMaterial.SetVector("_Course",new Vector4(FleetCanyonCourse.RampStart,FleetCanyonCourse.Lip,FleetCanyonCourse.Landing,FleetCanyonCourse.RampRise));
+            terrainProperties=new MaterialPropertyBlock();
+            strips[2].a.sharedMaterial=strips[2].b.sharedMaterial=incomingStrips[2].a.sharedMaterial=incomingStrips[2].b.sharedMaterial=terrainMaterial;
+            foreach(var sr in new[]{strips[2].a,strips[2].b,incomingStrips[2].a,incomingStrips[2].b}){
+                var scale=sr.transform.localScale;scale.y*=1.35f;sr.transform.localScale=scale;
+            }
+            return true;
+        }
+        void UpdateTerrain(){
+            if(!terrainMaterial)return;
+            // A shared world-coordinate sample is identical on the two tile edges,
+            // independent of parallax, camera lead, reverse, or sprite UV registration.
+            float origin=regionDistance-outdoor.TransformPoint(new Vector3(rideX,0,0)).x;
+            float ground=outdoor.TransformPoint(new Vector3(0,Ground,0)).y;
+            void Bind(Strip strip,int region,float offset){
+                terrainProperties.Clear();
+                terrainProperties.SetFloat("_Region",region);
+                terrainProperties.SetFloat("_RouteOrigin",offset);
+                terrainProperties.SetFloat("_GroundY",ground);
+                strip.a.SetPropertyBlock(terrainProperties);strip.b.SetPropertyBlock(terrainProperties);
+            }
+            Bind(strips[2],ActiveRegion,origin);
+            Bind(incomingStrips[2],IncomingRegion,origin-RegionDistance);
+
         }
         void InitializeDepth()
         {
@@ -1155,13 +1628,13 @@ namespace AhzaKids
             float premiumCoverage=Mathf.Lerp(fromPremium?1f:0f,toPremium?1f:0f,routeBlend);
             premiumNightSky.enabled=premiumNightMaterial&&premiumCoverage*nightAmount>.001f;
             premiumNightSky.color=new Color(1,1,1,premiumCoverage*nightAmount);
-            TintStrip(strips[2],tone);TintStrip(incomingStrips[2],incoming);
+            TintStrip(strips[2],tone);TintStrip(incomingStrips[2],incoming);canyonArt?.SetTint(tone);
             scenery.SetTint(outgoing);incomingScenery.SetTint(incoming);
         }
         public void Advance(float dt)
         {
             if(!ready||dt<=0||float.IsNaN(dt)||float.IsInfinity(dt))return;dt=Mathf.Min(.1f,dt);
-            AnimateControls(dt);if(pendingControl!=null){pendingControlTime-=dt;if(pendingControlTime<=0){var c=pendingControl;pendingControl=null;if(c.sprite.enabled)c.action();}}
+            AdvanceInvitationClick(dt);AnimateControls(dt);if(pendingControl!=null){pendingControlTime-=dt;if(pendingControlTime<=0){var c=pendingControl;pendingControl=null;if(c.sprite.enabled)c.action();}}
             // Bound physics integration at 60 Hz even on a slower Android render frame.
             int steps=Mode==Stage.Ride?Mathf.Max(1,Mathf.CeilToInt(dt*60f)):1;float step=dt/steps;
             for(int i=0;i<steps;i++)AdvanceStep(step);
@@ -1173,11 +1646,17 @@ namespace AhzaKids
             fleet.SetServicePhase(Mathf.Repeat(motionClock,1.4f)>=.7f);
             honkMotion=Mathf.Max(0,honkMotion-dt);float reaction=Mathf.Sin(Mathf.PI*honkMotion/.36f);
             driver.Pose(motionClock,dt,Mathf.Clamp01(speed/MaxSpeed),gasInput,reaction,brakeInput,Airborne,blinkClock>3.43f);
-            if(Dressing)wardrobePreview.Pose(motionClock,dt,blinkClock>3.43f);
+            if(Dressing){wardrobePreview.Pose(motionClock,dt,blinkClock>3.43f);AdvanceRack(dt);}
             feedback.Advance(dt);soundscape?.Advance(dt);
-            if(Mode==Stage.Wash){states[fleet.SelectedIndex].dirt?.Flush();foam?.Flush();rearFoam?.Flush();frontFoam?.Flush();washEffects.Advance(dt);shine.Advance(dt);}
+            if(Mode==Stage.Wash){AdvanceAutomaticWash(dt);states[fleet.SelectedIndex].dirt?.Flush();foam?.Flush();rearFoam?.Flush();frontFoam?.Flush();washEffects.Advance(dt);shine.Advance(dt);RefreshAutomaticWashUI();}
             if(Mode!=Stage.Ride){
-                if(bodyPulse>0){bodyPulse=Mathf.Max(0,bodyPulse-dt);float pulseLift=.07f*Mathf.Sin(Mathf.PI*bodyPulse/.42f);fleet.SetSuspension(0,0,pulseLift,0);}
+                if(Mode==Stage.Select&&openingTime>0){
+                    openingTime=Mathf.Max(0,openingTime-dt);float t=1-openingTime/1.05f;
+                    float ease=1-Mathf.Pow(1-t,3);
+                    fleet.transform.localPosition=new Vector3(-1.10f*(1-ease),-.88f,0);
+                    fleet.SetWheelAngle(-80f*ease);fleet.SetSuspension(0,0,.11f*Mathf.Sin(Mathf.PI*t),0);
+                    if(openingTime==0){fleet.SetSuspension(0,0,0,0);feedback.Emit(fleet.HornWorldPosition,new Color32(255,231,145,255),2,false);}
+                }else if(bodyPulse>0){bodyPulse=Mathf.Max(0,bodyPulse-dt);float pulseLift=.07f*Mathf.Sin(Mathf.PI*bodyPulse/.42f);fleet.SetSuspension(0,0,pulseLift,0);}
                 return;
             }
             float response=1-Mathf.Exp(-32*dt);
@@ -1186,6 +1665,7 @@ namespace AhzaKids
             scenery.Advance(motionClock,dt);incomingScenery.Advance(motionClock,dt);
             hornCooldown=Mathf.Max(0,hornCooldown-dt);
             rideClock=Mathf.Repeat(rideClock+dt,LightingPeriod);
+            if(CanyonFalling){AdvanceCanyonFall(dt);return;}
             float priorSpeed=speed,priorSigned=SignedSpeed;
             float traction=rearAirborne&&frontAirborne?0f:1f;
             if(reversing){
@@ -1200,15 +1680,27 @@ namespace AhzaKids
                 reverseHold=reverseIntent?reverseHold+dt:0;
                 if(reverseHold>=ReverseDelay){reversing=true;reverseHold=0;speed=Mathf.Min(MaxReverseSpeed,6f*brakeInput*dt);if(Application.isPlaying)Debug.Log("AHZA_FIELD_REVERSE",this);}
             }
-            float step=(priorSigned+SignedSpeed)*.5f*dt,old=phase;distance+=Mathf.Abs(step);phase+=step;
+            float step=(priorSigned+SignedSpeed)*.5f*dt,old=phase;
+            bool cliffImpact=false;
+            if(ActiveRegion==3&&canyonAttempt){
+                float radiusWall=fleet.WheelRadius*RideScale;
+                float spanWall=(fleet.FrontAxleX-fleet.RearAxleX)*RideScale;
+                float midWall=(fleet.FrontAxleX+fleet.RearAxleX)*RideScale*.5f;
+                float halfWall=FleetCanyonCourse.ProjectedHalfSpan(spanWall,frontTravel-rearTravel);
+                float limit=FleetCanyonCourse.ClampCliffStep(regionDistance+midWall-halfWall,rearTravel,radiusWall,step);
+                limit=FleetCanyonCourse.ClampCliffStep(regionDistance+midWall+halfWall,frontTravel,radiusWall,limit);
+                cliffImpact=Mathf.Abs(limit-step)>.00001f;step=limit;
+                if(cliffImpact)speed=0;
+            }
+            distance+=Mathf.Abs(step);phase+=step;
             if(phase>=Period){phase-=Period;laps++;}else if(phase<0){phase+=Period;laps=Mathf.Max(0,laps-1);}
             AdvanceRoute(step);ApplyLighting();
             routeTravel+=step;double earned=Math.Max(0,routeTravel-routeHighWater);routeHighWater=Math.Max(routeHighWater,routeTravel);
             coinProgress+=(float)earned;if(coinProgress>=CoinInterval){coinProgress-=CoinInterval;if(coins<999)coins++;MarkCustomizationChanged();}
             if(shopStopping&&speed<=.035f&&!Airborne){
                 int place=pendingPlace;
-                if(IsCityRide&&place>=0&&Mathf.Abs(PlaceAt[place]-regionDistance)<=ShopApproach+ShopExitReach){BeginPlaceVisit(place);return;}
-                pendingPlace=-1;shopStopping=false;
+                if(IsRegionalRide&&place>=0&&pendingRegion==ActiveRegion&&Mathf.Abs(pendingStopAt-regionDistance)<=ShopApproach+ShopExitReach){BeginPlaceVisit(place);return;}
+                pendingPlace=pendingRegion=-1;shopStopping=false;
             }
             var care=states[fleet.SelectedIndex];
             // Only snowfall can accumulate while parked; dry/wet asphalt never creates dirt by distance.
@@ -1222,8 +1714,20 @@ namespace AhzaKids
                 }
             }else care.snowExposure=0;
             
+            canyonMessageTime=Mathf.Max(0,canyonMessageTime-dt);
             float frontOffset=fleet.FrontAxleX*RideScale,rearOffset=fleet.RearAxleX*RideScale;
-            bool frontLaunch=step>0&&priorSpeed>2f&&Crosses(old+frontOffset,step,RampAt+RampWidth*.5f),rearLaunch=step>0&&priorSpeed>2f&&Crosses(old+rearOffset,step,RampAt+RampWidth*.5f);
+            // The renderer preserves a rigid wheelbase and contracts its horizontal projection when pitched.
+            // Use that same projection for support/crossing throughout the canyon, not the flat rest sockets.
+            float canyonSpan=frontOffset-rearOffset,canyonMid=(frontOffset+rearOffset)*.5f;
+            bool canyonZone=ActiveRegion==3&&regionDistance>=FleetCanyonCourse.Start-canyonSpan&&regionDistance<=FleetCanyonCourse.End+canyonSpan;
+            if(canyonZone){float half=FleetCanyonCourse.ProjectedHalfSpan(canyonSpan,frontTravel-rearTravel);rearOffset=canyonMid-half;frontOffset=canyonMid+half;}
+            float frontRoute=regionDistance+frontOffset,rearRoute=regionDistance+rearOffset;
+            bool frontCanyon=canyonZone&&step>0&&!frontAirborne&&frontRoute>FleetCanyonCourse.Lip&&frontRoute<FleetCanyonCourse.Landing&&frontRoute-step<=FleetCanyonCourse.Lip+.08f;
+            bool rearCanyon=canyonZone&&step>0&&!rearAirborne&&rearRoute>FleetCanyonCourse.Lip&&rearRoute<FleetCanyonCourse.Landing&&rearRoute-step<=FleetCanyonCourse.Lip+.08f;
+            bool frontLaunch=frontCanyon&&priorSpeed>0||ObstacleAllowed(RampAt,RampWidth*.5f)&&Mathf.Abs(step)>0&&priorSpeed>5f&&Crosses(old+frontOffset,step,RampAt-Mathf.Sign(step)*RampWidth*.18f);
+            bool rearLaunch=rearCanyon&&priorSpeed>0||ObstacleAllowed(RampAt,RampWidth*.5f)&&Mathf.Abs(step)>0&&priorSpeed>5f&&Crosses(old+rearOffset,step,RampAt-Mathf.Sign(step)*RampWidth*.18f);
+            if(frontCanyon){canyonAttempt=canyonForward=true;if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_LAUNCH",this);}
+            if(ActiveRegion==3&&(!TrackSupported(phase+frontOffset)||!TrackSupported(phase+rearOffset)))canyonAttempt=true;
             if(frontLaunch){jumps++;driver.React();feedback.Emit(fleet.FrontWheel.position,new Color32(255,233,161,255),3,false);soundscape?.Play(FleetAudio.Effect.Jump);}
             angle=Mathf.Repeat(angle-step/(fleet.WheelRadius*RideScale)*Mathf.Rad2Deg,360);fleet.SetWheelAngle(angle);
             float effort=Mathf.Clamp01(speed/MaxSpeed);
@@ -1232,6 +1736,28 @@ namespace AhzaKids
             float rearFall=rearVerticalSpeed,frontFall=frontVerticalSpeed;
             float rearGround=AdvanceAxle(phase+rearOffset,radius,dt,rearLaunch,priorSpeed,ref rearTravel,ref rearVerticalSpeed,ref rearAirborne);
             float frontGround=AdvanceAxle(phase+frontOffset,radius,dt,frontLaunch,priorSpeed,ref frontTravel,ref frontVerticalSpeed,ref frontAirborne);
+            if(ActiveRegion==3&&canyonAttempt){
+                // Insufficient flight or a physical wall impact fails; never hoist either axle.
+                if(cliffImpact||frontTravel<FleetCanyonCourse.DropThreshold||rearTravel<FleetCanyonCourse.DropThreshold){BeginCanyonFall(canyonSpan);AdvanceCanyonFall(dt);return;}
+                if(canyonForward&&!rearAirborne&&!frontAirborne&&rearRoute>=FleetCanyonCourse.Landing&&frontRoute>=FleetCanyonCourse.Landing){
+                    canyonAttempt=canyonForward=canyonClimbing=false;CanyonClears++;
+                    if(!canyonRewarded){int beforeCoins=coins;canyonRewarded=true;coins=Mathf.Min(999,coins+FleetCanyonCourse.Reward);MarkCustomizationChanged();canyonMessageTime=2.4f;
+                        driver.React();feedback.Emit(fleet.Body.bounds.center,new Color32(255,222,79,255),3,false);feedback.PlayClick();
+                        if(Application.isPlaying)Debug.Log("AHZA_FIELD_CANYON_CLEAR "+coins+" "+(coins-beforeCoins)+" "+Mathf.RoundToInt(regionDistance*1000),this);
+                    }
+                }else if(!rearAirborne&&!frontAirborne&&frontRoute<FleetCanyonCourse.Lip&&step<0){canyonAttempt=canyonForward=false;}
+            }
+            // Fixed-count geometry reconciliation after axle integration. Correct both supported tires
+            // against their rendered positions; airborne trajectories remain independent.
+            if(canyonZone){
+                for(int i=0;i<5;i++){
+                    float half=FleetCanyonCourse.ProjectedHalfSpan(canyonSpan,frontTravel-rearTravel);
+                    rearOffset=canyonMid-half;frontOffset=canyonMid+half;
+                    rearRoute=regionDistance+rearOffset;frontRoute=regionDistance+frontOffset;
+                    if(!rearAirborne&&CanyonAt(rearRoute)){if(FleetCanyonCourse.Supported(rearRoute))rearTravel=rearGround=FleetCanyonCourse.WheelHeight(rearRoute,radius);else rearAirborne=true;}
+                    if(!frontAirborne&&CanyonAt(frontRoute)){if(FleetCanyonCourse.Supported(frontRoute))frontTravel=frontGround=FleetCanyonCourse.WheelHeight(frontRoute,radius);else frontAirborne=true;}
+                }
+            }
             float landingSpeed=Mathf.Max(wasRearAirborne&&!rearAirborne?Mathf.Max(0,-rearFall+Gravity*dt):0,wasFrontAirborne&&!frontAirborne?Mathf.Max(0,-frontFall+Gravity*dt):0);
             // Touchdown is an audio event, not a second source of mechanical impulse.
             // The wheel's transition from falling velocity to road velocity excites only its own spring.
@@ -1242,7 +1768,7 @@ namespace AhzaKids
             float transfer=Mathf.Clamp((SignedSpeed-priorSigned)/dt*.0025f,-.04f,.04f);
             rearSpring.Advance(rearWheelVelocity,-transfer,dt,RideScale);
             frontSpring.Advance(frontWheelVelocity,transfer,dt,RideScale);
-            float mean=(rearTravel+frontTravel)*.5f,span=frontOffset-rearOffset;
+            float mean=(rearTravel+frontTravel)*.5f,span=canyonZone?canyonSpan:frontOffset-rearOffset;
             bodyTravel=mean+(rearSpring.Offset+frontSpring.Offset)*.5f;
             pitch=FleetVehicleView.AxleBodyPitch(span,frontTravel-rearTravel,frontSpring.Offset-rearSpring.Offset);
             // Keep the established chassis clearance on ramp crests. Apply a bounded
@@ -1252,7 +1778,9 @@ namespace AhzaKids
             for(int i=0;i<=8;i++){
                 float offset=Mathf.Lerp(rearOffset,frontOffset,i/8f);
                 float x=Relative(phase+offset,RampAt);
-                if(x>=-RampWidth*.5f&&x<=RampWidth*.5f)support=Mathf.Max(support,RampSurface(x)-clearance-(offset-midOffset)*slope);
+                float route=regionDistance+offset;
+                if(CanyonAt(route)&&FleetCanyonCourse.Supported(route))support=Mathf.Max(support,FleetCanyonCourse.Surface(route)-clearance-(offset-midOffset)*slope);
+                else if(!CanyonAt(route)&&ObstacleAllowed(RampAt,RampWidth*.5f)&&x>=-RampWidth*.5f&&x<=RampWidth*.5f)support=Mathf.Max(support,RampSurface(x)-clearance-(offset-midOffset)*slope);
             }
             float lift=Mathf.Min(support-bodyTravel,FleetVehicleView.SuspensionTravel*RideScale-Mathf.Max(rearSpring.Offset,frontSpring.Offset));
             if(lift>0){rearSpring.Support(lift,RideScale);frontSpring.Support(lift,RideScale);bodyTravel+=lift;}
@@ -1274,13 +1802,13 @@ namespace AhzaKids
             // Trigger at actual axle contact after gravity and suspension are resolved.
             for(int i=0;i<MudPositions.Length;i++){
                 float edge=MudPositions[i]-(step>=0?1:-1)*MudWidths[i]*.5f;
-                if(!frontAirborne&&Crosses(old+frontOffset,step,edge)){var point=fleet.FrontWheel.position-Vector3.up*radius;mudHits++;DepositContact(point,true);driveEffects.Splash(point,speed,true);}
-                if(!rearAirborne&&Crosses(old+rearOffset,step,edge)){var point=fleet.RearWheel.position-Vector3.up*radius;DepositContact(point,true);driveEffects.Splash(point,speed,true);}
+                if(!frontAirborne&&!CanyonAt(frontRoute)&&ObstacleAllowed(MudPositions[i],MudWidths[i]*.5f)&&Crosses(old+frontOffset,step,edge)){var point=fleet.FrontWheel.position-Vector3.up*radius;mudHits++;DepositContact(point,true);driveEffects.Splash(point,speed,true);}
+                if(!rearAirborne&&!CanyonAt(rearRoute)&&ObstacleAllowed(MudPositions[i],MudWidths[i]*.5f)&&Crosses(old+rearOffset,step,edge)){var point=fleet.RearWheel.position-Vector3.up*radius;DepositContact(point,true);driveEffects.Splash(point,speed,true);}
             }
             impactCooldown=Mathf.Max(0,impactCooldown-dt);
             for(int i=0;i<Potholes.Length;i++){float edge=Potholes[i]-(step>=0?1:-1)*HoleWidths[i]*.36f;
-                if(!frontAirborne&&Crosses(old+frontOffset,step,edge))PotholeContact(fleet.FrontWheel.position-Vector3.up*radius);
-                if(!rearAirborne&&Crosses(old+rearOffset,step,edge))PotholeContact(fleet.RearWheel.position-Vector3.up*radius);
+                if(!frontAirborne&&!CanyonAt(frontRoute)&&ObstacleAllowed(Potholes[i],HoleWidths[i]*.5f)&&Crosses(old+frontOffset,step,edge))PotholeContact(fleet.FrontWheel.position-Vector3.up*radius);
+                if(!rearAirborne&&!CanyonAt(rearRoute)&&ObstacleAllowed(Potholes[i],HoleWidths[i]*.5f)&&Crosses(old+rearOffset,step,edge))PotholeContact(fleet.RearWheel.position-Vector3.up*radius);
             }
             float slip=(!reversing?brakeInput:gasInput)*Mathf.Clamp01(priorSpeed/5f)*(traction>0?1:0);
             brakeSmokeClock-=dt;if(slip>.16f&&brakeSmokeClock<=0){brakeSmokeClock=.075f;if(!rearAirborne)driveEffects.BrakeSmoke(fleet.RearWheel.position-Vector3.up*radius,speed,slip);if(!frontAirborne)driveEffects.BrakeSmoke(fleet.FrontWheel.position-Vector3.up*radius,speed,slip*.80f);}
@@ -1363,9 +1891,151 @@ namespace AhzaKids
         static AudioClip MakeRoadSound(bool squeal){const int rate=22050;int n=squeal?rate:3969;var data=new float[n];uint seed=117u;float low=0;for(int i=0;i<n;i++){float t=i/(float)rate;seed=unchecked(seed*1664525+1013904223);float noise=((seed>>16)&65535)/32767.5f-1;low+=.12f*(noise-low);float env=Mathf.Min(1,t/.007f)*Mathf.Exp(-t*25);data[i]=squeal?.28f*(.65f*Mathf.Sin(2*Mathf.PI*660*t+.7f*Mathf.Sin(2*Mathf.PI*12*t))+.25f*Mathf.Sin(2*Mathf.PI*1320*t)+.18f*(noise-low)):.58f*env*(.62f*Mathf.Sin(2*Mathf.PI*(105*t-135*t*t))+.30f*low);}
             if(squeal){int fade=220;for(int i=0;i<fade;i++){float a=i/(float)(fade-1);data[i]=Mathf.Lerp(data[n-fade+i],data[i],a);}data[0]=data[n-1];}else data[n-1]=0;
             var c=AudioClip.Create(squeal?"Tire scrub loop":"Tire pothole thump",n,1,rate,false);c.SetData(data,0);return c;}
+        bool BuildAutomaticWash()
+        {
+            var atlas=NewArt("LookV15/automatic-roller-frames");var patch=NewArt("LookV15/automatic-park-repair");
+            var candy=NewArt("LookV14/invitation-yes-candy");var repeat=NewArt("LookV14/invitation-no-candy");
+            if(!atlas||!patch||!candy||!repeat||repeat.rect.size!=candy.rect.size||atlas.texture.width!=576||atlas.texture.height!=800||patch.texture.width!=480||patch.texture.height!=650)return false;
+            autoStartArt=candy;autoRepeatArt=repeat;
+            for(int i=0;i<8;i++){
+                autoRollerFrames[i]=Sprite.Create(atlas.texture,new Rect(i%4*144,(1-i/4)*400,144,400),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+                autoRollerFrames[i].name="Original CGI spinning roller "+i;
+            }
+            for(int i=0;i<2;i++){
+                autoRepairFrames[i]=Sprite.Create(patch.texture,new Rect(i*240,0,240,650),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect);
+                autoRepairFrames[i].name="Parked roller wall repair "+i;
+            }
+            autoRepair=Layer(garage,"Automatic wash background repair",autoRepairFrames[0],-97,new Vector3(-AutoDock,1.03125f,0),2.5f);
+            autoRoller=Layer(transform,"Automatic wash travelling roller",autoRollerFrames[0],285,new Vector3(-AutoDock,1,0),2.25f);
+            autoRoller.transform.localScale=new Vector3(2.25f/autoRoller.sprite.bounds.size.x,6.50f/autoRoller.sprite.bounds.size.y,1);
+            autoStart=Button("Automatic wash START",candy,AutoStartX,-3.46f,2.85f,0,()=>StartAutomaticWash());
+            autoContinue=Button("Automatic wash Jalan lagi",candy,AutoStartX,-3.46f,2.85f,0,Next);
+            autoGlow=Layer(transform,"Automatic wash illuminated candy rim",candy,308,autoStart.transform.localPosition,3.02f);
+            autoStartText=ShopText(transform,"Automatic wash start label",autoStart.transform.localPosition,"START",2.65f,.38f,321);
+            autoContinueText=ShopText(transform,"Automatic wash continue label",autoContinue.transform.localPosition,"Jalan lagi",2.65f,.36f,321);
+            autoStartText.fontStyle=autoContinueText.fontStyle=FontStyle.Bold;
+            SetShopText(autoStartText,"START",2.65f,.38f);SetShopText(autoContinueText,"Jalan lagi",2.65f,.36f);
+            autoStartText.color=autoContinueText.color=new Color32(36,82,27,255);
+            autoStart.enabled=autoContinue.enabled=autoGlow.enabled=autoRepair.enabled=autoRoller.enabled=false;
+            autoStartText.gameObject.SetActive(false);autoContinueText.gameObject.SetActive(false);
+            return true;
+        }
+        void ResetAutomaticWash()
+        {
+            autoWashPhase=0;autoWashClock=autoWashSample=0;autoFrame=-1;
+            if(autoRoller)autoRoller.enabled=false;if(autoRepair)autoRepair.enabled=false;
+            if(autoGlow)autoGlow.enabled=false;
+        }
+        void RefreshAutomaticWashUI()
+        {
+            if(!autoStart)return;
+            bool available=AutoWashAvailable,finished=available&&autoWashPhase==6;
+            bool layoutChanged=autoStart.enabled!=available||autoContinue.enabled!=finished;
+            autoStart.enabled=available;autoContinue.enabled=finished;autoGlow.enabled=available&&AutoWashRunning;
+            if(autoStartText.gameObject.activeSelf!=available)autoStartText.gameObject.SetActive(available);
+            if(autoContinueText.gameObject.activeSelf!=finished)autoContinueText.gameObject.SetActive(finished);
+            if(Mode==Stage.Wash){
+                bool manual=!available||autoWashPhase==0;
+                layoutChanged|=soapButton.enabled!=manual||rinseButton.enabled!=manual||washDrive.enabled==finished;
+                soapButton.enabled=rinseButton.enabled=manual;washDrive.enabled=!finished;
+            }
+            var face=finished?autoRepeatArt:autoStartArt;
+            if(autoStart.sprite!=face){autoStart.sprite=face;layoutChanged=true;}
+            Vector3 rest=new Vector3(finished?AutoRepeatX:AutoStartX,-3.46f,0);
+            foreach(var b in controls)if(b.sprite==autoStart&&b.rest!=rest){b.rest=rest;autoStart.transform.localPosition=rest;layoutChanged=true;break;}
+            // SpriteRenderer.enabled does not hide child shadow renderers. Commit the entire
+            // control presentation on the transition, including pointer-down and phase completion.
+            if(layoutChanged)AnimateControls(0);
+            autoStartText.color=finished?new Color32(113,58,19,255):new Color32(36,82,27,255);
+            string label=finished?"Cuci lagi":autoWashPhase==1||autoWashPhase==2?"SIKAT":autoWashPhase==3||autoWashPhase==4?"BILAS":autoWashPhase==5?"BERSIH!":"START";
+            if(autoStartText.text!=label)SetShopText(autoStartText,label,2.65f,.38f);
+            autoStartText.transform.localPosition=autoStart.transform.localPosition+Vector3.up*.055f;
+            autoContinueText.transform.localPosition=autoContinue.transform.localPosition+Vector3.up*.055f;
+            autoGlow.transform.localPosition=autoStart.transform.localPosition;
+            autoGlow.color=new Color(.84f,1f,.36f,.56f+.16f*Mathf.Sin(autoWashClock*5f));
+            autoStart.color=AutoWashRunning?new Color(1f,1f,.87f,1):Color.white;
+        }
+        public bool StartAutomaticWash()
+        {
+            if(!AutoWashAvailable||AutoWashRunning||foam==null)return false;
+            pendingControl=null;Release();washEffects.Clear();shine.Clear();bodyPulse=0;fleet.SetSuspension(0,0,0,0);
+            var body=fleet.Body.bounds;var rear=fleet.RearWheel.GetComponent<SpriteRenderer>().bounds;var front=fleet.FrontWheel.GetComponent<SpriteRenderer>().bounds;
+            autoWashLeft=Mathf.Min(-4.9f,Mathf.Min(body.min.x,Mathf.Min(rear.min.x,front.min.x))-.15f);
+            autoWashRight=Mathf.Max(4.9f,Mathf.Max(body.max.x,Mathf.Max(rear.max.x,front.max.x))+.15f);
+            autoWashLastX=Mathf.Min(-AutoDock,autoWashLeft);autoWashResidual=0;
+            SetAutomaticWashPhase(1);PoseAutomaticRoller(-AutoDock,false);
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_AUTOWASH_START "+coins,this);
+            RefreshAutomaticWashUI();return true;
+        }
+        void SetAutomaticWashPhase(int phase)
+        {
+            autoWashPhase=phase;autoWashClock=autoWashSample=0;autoFrame=-1;
+            if(phase==3)autoWashLastX=Mathf.Max(AutoDock,autoWashRight);
+            if(phase==2||phase==4||phase>=5)washEffects.StopStream();
+            if(phase>=5){autoRoller.enabled=false;autoRepair.enabled=false;}
+            if(Application.isPlaying)Debug.Log("AHZA_FIELD_AUTOWASH_PHASE "+phase,this);
+        }
+        void PoseAutomaticRoller(float x,bool rinse)
+        {
+            int side=rinse?1:0,frame=Mathf.FloorToInt(autoWashClock*18f)%8;
+            if(autoFrame!=frame){autoRoller.sprite=autoRollerFrames[frame];autoFrame=frame;}
+            autoRepair.sprite=autoRepairFrames[side];autoRepair.transform.localPosition=new Vector3(rinse?AutoDock:-AutoDock,1.03125f,0);
+            autoRepair.enabled=autoRoller.enabled=true;autoRoller.flipX=rinse;
+            autoRoller.transform.localPosition=new Vector3(x,1f,0);
+        }
+        void ApplyAutomaticBand(float x,bool rinse)
+        {
+            var state=states[fleet.SelectedIndex];
+            bool changed=foam.AutomaticBand(autoWashLastX,x,!rinse,rinse?null:state.dirt);
+            changed|=rearFoam.AutomaticBand(autoWashLastX,x,!rinse);
+            changed|=frontFoam.AutomaticBand(autoWashLastX,x,!rinse);
+            if(rinse){
+                state.dirt.AutomaticBand(autoWashLastX,x,false);
+                fleet.SetWheelDirt(state.dirt.DirtLoad,state.dirt.SnowFraction);
+            }
+            autoWashLastX=x;
+            if(x>=autoWashLeft-.15f&&x<=autoWashRight+.15f){
+                var b=fleet.Body.bounds;
+                float y=Mathf.Lerp(b.min.y+.28f,b.max.y-.22f,.52f+.23f*Mathf.Sin(autoWashClock*5f));
+                var point=new Vector3(x,y,0);
+                washEffects.Stroke(point,rinse,changed,1f,rinse?new Vector3(x,3.15f,0):(Vector3?)null);
+            }
+        }
+        void AdvanceAutomaticWash(float dt)
+        {
+            if(!AutoWashRunning)return;
+            autoWashClock+=dt;autoWashSample+=dt;
+            bool rinse=autoWashPhase==3||autoWashPhase==4;
+            if(autoWashPhase==1||autoWashPhase==3){
+                float dock=rinse?AutoDock:-AutoDock,end=rinse?autoWashLeft:autoWashRight;
+                float travel=autoWashPhase==1?Mathf.Max(0,autoWashClock-.22f):autoWashClock;
+                float u=Mathf.Clamp01(travel/AutoSweep);
+                float x=Mathf.Lerp(dock,end,u);PoseAutomaticRoller(x,rinse);
+                if(autoWashSample>=1f/15f||u>=1f){autoWashSample=0;ApplyAutomaticBand(x,rinse);}
+                if(u>=1f)SetAutomaticWashPhase(rinse?4:2);
+                return;
+            }
+            if(autoWashPhase==2||autoWashPhase==4){
+                float u=Mathf.Clamp01(autoWashClock/AutoReturn);
+                PoseAutomaticRoller(Mathf.SmoothStep(rinse?autoWashLeft:autoWashRight,rinse?AutoDock:-AutoDock,u),rinse);
+                if(u<1)return;
+                if(!rinse){SetAutomaticWashPhase(3);PoseAutomaticRoller(AutoDock,true);return;}
+                // Verify coverage independently; a corner case must not trap the player.
+                autoWashResidual=DirtPixels+FoamPixels;
+                if(autoWashResidual!=0&&Application.isPlaying)Debug.LogWarning("AHZA_FIELD_AUTOWASH_RESIDUAL "+autoWashResidual,this);
+                var st=states[fleet.SelectedIndex];
+                st.dirt.Clear();foam.Clear();rearFoam.Clear();frontFoam.Clear();
+                fleet.SetWheelDirt(0,0);SetAutomaticWashPhase(5);
+                CelebrateWash(fleet.Body.bounds.center,true);return;
+            }
+            if(autoWashPhase==5&&autoWashClock>=2.05f){
+                SetAutomaticWashPhase(6);
+                if(Application.isPlaying)Debug.Log("AHZA_FIELD_AUTOWASH_DONE "+DirtPixels+" "+FoamPixels+" "+washCompletions+" "+coins+" "+autoWashResidual,this);
+            }
+        }
         public bool SetWashTool(WashTool tool)
         {
-            if(!ready||Mode!=Stage.Wash||(int)tool<0||(int)tool>1)return false;
+            if(!ready||Mode!=Stage.Wash||AutoWashRunning||(int)tool<0||(int)tool>1)return false;
             Release();washTool=tool;bool rinse=tool==WashTool.Rinse;
             soapButton.color=rinse?new Color(.78f,.84f,.84f,1):Color.white;
             rinseButton.color=rinse?Color.white:new Color(.78f,.84f,.84f,1);
@@ -1377,23 +2047,23 @@ namespace AhzaKids
             if(!(rinse?s.dirt.RinseDirt(from,to,foam):s.dirt.Scrub(from,to)))return false;
             if(s.dirt.Count==0||s.dirt.FinishableDirt||(!rinse&&s.dirt.Count<=Mathf.Max(1,s.seeded/50))){s.dirt.Clear();s.seeded=0;s.snowExposure=0;s.dirtContacts=0;}fleet.SetWheelDirt(s.dirt.DirtLoad,s.dirt.SnowFraction);return true;
         }
-        void CelebrateWash(Vector3 point)
+        void CelebrateWash(Vector3 point,bool automatic=false)
         {
             var state=states[fleet.SelectedIndex];state.snowExposure=0;state.dirtContacts=0;state.seeded=0;
             washCompletions++;washWorked=false;bodyPulse=.42f;
             feedback.Emit(fleet.Body.bounds.center,new Color32(235,255,250,255),3,false);
-            washEffects.Complete(point);shine.Begin(states[fleet.SelectedIndex].dirt,fleet.Body.transform);
+            washEffects.Complete(point,automatic);shine.Begin(states[fleet.SelectedIndex].dirt,fleet.Body.transform,automatic);
         }
         // Direct scrub remains an accessible alternative and preserves the existing native contract.
         public bool Scrub(Vector3 from,Vector3 to)
         {
-            if(!ready||Mode!=Stage.Wash||!RemoveDirt(from,to,false))return false;
+            if(!ready||Mode!=Stage.Wash||AutoWashRunning||!RemoveDirt(from,to,false))return false;
             if(!Dirty&&FoamPixels==0)CelebrateWash(to);
             else feedback.Emit(to,new Color32(180,239,255,255),0);return true;
         }
         public bool WashStroke(Vector3 from,Vector3 to)
         {
-            if(!ready||Mode!=Stage.Wash||foam==null)return false;
+            if(!ready||Mode!=Stage.Wash||AutoWashRunning||foam==null)return false;
             bool rinse=washTool==WashTool.Rinse;
             bool dirtChanged=rinse&&RemoveDirt(from,to,true);
             bool foamChanged=rinse?foam.Rinse(from,to):foam.FoamStroke(from,to,states[fleet.SelectedIndex].dirt);
@@ -1422,25 +2092,35 @@ namespace AhzaKids
         }
         bool ControlContains(Control b,Vector3 point){
             if(b.sprite.bounds.Contains(point))return true;
-            if(Dressing)for(int i=0;i<lookCards.Length;i++)if(b.sprite==lookCards[i]&&lookStatus[i]&&lookStatus[i].enabled&&lookStatus[i].bounds.Contains(point))return true;
             return false;
         }
         bool Press(Vector2 screen)
         {
             if(!ready||!WorldPoint(screen,out var p))return false;
+            if(invitationKind>=0){if(invitationYes.bounds.Contains(p))return RespondToInvitation(true);if(invitationNo.bounds.Contains(p))return RespondToInvitation(false);if(invitationIllustration.bounds.Contains(p))return true;}
             if(Mode==Stage.Garage&&garageCategory==2){foreach(var c in garageCells)if(c.category==2&&c.hit.enabled&&c.hit.bounds.Contains(p)){SelectSticker(c.index);ActivateControl(c.hit);paletteDrag=true;stickerDrag=-1;return true;}}
             // Tool buttons capture the same gesture immediately. Tap selects; drag continues onto the car.
-            if(Mode==Stage.Wash&&(soapButton.bounds.Contains(p)||rinseButton.bounds.Contains(p))){
+            if(AutoWashAvailable&&autoStart.enabled&&autoStart.bounds.Contains(p)){if(!AutoWashRunning){ActivateControl(autoStart);StartAutomaticWash();}return true;}
+            if(Mode==Stage.Wash&&!AutoWashRunning&&((soapButton.enabled&&soapButton.bounds.Contains(p))||(rinseButton.enabled&&rinseButton.bounds.Contains(p)))){
                 pendingControl=null;var tool=rinseButton.bounds.Contains(p)?WashTool.Rinse:WashTool.Sponge;
                 SetWashTool(tool);ActivateControl(tool==WashTool.Rinse?rinseButton:soapButton);
                 washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);return true;
             }
+            if(Dressing&&rackAction.enabled&&rackAction.bounds.Contains(p)){
+                int id=RackFocusedId;ResetRackPointer();rackPosition=Mathf.Repeat(Mathf.Round(rackPosition),rackCount);LayoutRack();ActivateControl(rackAction);if(id>=0)SelectLook(id);return true;
+            }
+            if(BeginRack(p))return true;
             foreach(var b in controls)if(b.sprite!=gasPedal&&b.sprite!=brakePedal&&b.sprite.enabled&&ControlContains(b,p)){if(pendingControl==null){ActivateControl(b.sprite);pendingControl=b;pendingControlTime=.065f;}return true;}
             if(Dressing&&wardrobePreview.Hit(p)){
                 if(wardrobePreview.React()){CharacterTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_CHARACTER_TOUCH",this);}return true;
             }
             if((Mode==Stage.Select||Mode==Stage.Garage||Mode==Stage.Ride)&&driver.Hit(p)){
                 if(driver.React()){CharacterTouchEvents++;feedback.PlayClick();if(Application.isPlaying)Debug.Log("AHZA_FIELD_DRIVER_TOUCH",this);}return true;
+            }
+            if(Mode==Stage.Select&&(fleet.Body.bounds.Contains(p)||fleet.RearWheel.GetComponent<SpriteRenderer>().bounds.Contains(p)||fleet.FrontWheel.GetComponent<SpriteRenderer>().bounds.Contains(p))){
+                openingTime=0;fleet.transform.localPosition=new Vector3(0,-.88f,0);fleet.SetWheelAngle(0);bodyPulse=.42f;driver.React();honkMotion=.36f;
+                if(Application.isPlaying){horn.Stop();horn.PlayOneShot(hornClip,.52f);}
+                feedback.Emit(p,new Color32(255,224,125,255),3,false);return true;
             }
             if(Mode==Stage.Ride){
                 if(FireInReach&&((fireFlame.bounds.Contains(p)&&!fleet.Body.bounds.Contains(p))||
@@ -1462,7 +2142,7 @@ namespace AhzaKids
                     }
                 }
             }
-            if(Mode==Stage.Wash){washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);WashStroke(p,p);return true;}
+            if(Mode==Stage.Wash){if(AutoWashRunning||autoWashPhase==6)return true;washing=true;lastWash=p;spongeHeld.enabled=true;PositionWashTool(p);WashStroke(p,p);return true;}
             if(Mode==Stage.Garage){
                 for(int i=PlacedStickerCount-1;i>=0;i--)if(stickerLayers[i].bounds.Contains(p)&&states[fleet.SelectedIndex].mask!=null&&states[fleet.SelectedIndex].mask.Contains(p)){stickerDrag=i;return true;}
                 if(garageCategory==2&&StickerChoice>=2&&PlaceSticker(p)){stickerDrag=PlacedStickerCount-1;return true;}
@@ -1472,6 +2152,7 @@ namespace AhzaKids
         void Move(Vector2 screen)
         {
             if(!WorldPoint(screen,out var p)){if(washing){washing=false;spongeHeld.enabled=false;washEffects.StopStream();}if(stickerGhost)stickerGhost.enabled=false;return;}
+            if(rackPointer){MoveRack(p);return;}
             if(Mode==Stage.Garage){
                 if(paletteDrag&&stickerDrag<0){stickerGhost.sprite=decals[StickerChoice-1];FitWardrobeIcon(stickerGhost,.90f,.90f);stickerGhost.transform.position=p;stickerGhost.color=new Color(1,1,1,.85f);stickerGhost.enabled=true;}
                 else if(stickerDrag>=0)MoveSticker(stickerDrag,p);
@@ -1479,9 +2160,11 @@ namespace AhzaKids
             }
             if(washing){PositionWashTool(p);WashStroke(lastWash,p);lastWash=p;}
         }
-        void Release(){washing=false;stickerDrag=-1;paletteDrag=false;if(stickerGhost)stickerGhost.enabled=false;if(spongeHeld)spongeHeld.enabled=false;washEffects?.StopStream();}
+        void Release(){if(rackPointer){ResetRackPointer();if(Dressing&&rackCount>0)rackSnap=true;}washing=false;stickerDrag=-1;paletteDrag=false;if(stickerGhost)stickerGhost.enabled=false;if(spongeHeld)spongeHeld.enabled=false;washEffects?.StopStream();}
         void ReleasePointer(Vector2 screen)
         {
+            if(rackPointer){if(WorldPoint(screen,out var rackPoint))MoveRack(rackPoint);EndRack();return;}
+            if(AutoWashRunning&&!washing)return;
             if(Mode==Stage.Wash&&washing){if(WorldPoint(screen,out var washPoint))WashStroke(lastWash,washPoint);Release();return;}
             if(Mode==Stage.Garage){
                 if(paletteDrag&&stickerDrag<0){if(WorldPoint(screen,out var p))PlaceSticker(p);}
@@ -1492,9 +2175,9 @@ namespace AhzaKids
         int HitPedal(Vector2 screen){if(!WorldPoint(screen,out var p))return 0;return gasPedal.bounds.Contains(p)?1:brakePedal.bounds.Contains(p)?2:0;}
         void SuspendInteraction()
         {
-            if(!ready)return;pendingControl=null;reversing=false;reverseHold=0;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();driver?.Reset();wardrobePreview?.Reset();ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();feedback?.Clear();
+            if(!ready)return;ResetRackPointer();if(openingTime>0&&Mode==Stage.Select){fleet.transform.localPosition=new Vector3(0,-.88f,0);fleet.SetSuspension(0,0,0,0);}openingTime=0;ClearInvitationClick();pendingControl=null;reversing=false;reverseHold=0;treeWater?.Cancel();scenery?.ClearReactions();incomingScenery?.ClearReactions();driver?.Reset();wardrobePreview?.Reset();ResetPedals();speed=0;finger=-1;Release();washEffects?.Clear();driveEffects?.Clear();feedback?.Clear();
             if(motor&&motor.isPlaying)motor.Stop();if(horn&&horn.isPlaying)horn.Stop();StopRoadAudio();
-            SaveCustomization();
+            ResetAutomaticWash();RefreshAutomaticWashUI();AnimateControls(0);SaveCustomization();
         }
         void OnApplicationFocus(bool focus){audioUnfocused=!focus;if(!focus)SuspendInteraction();UpdateAudioSuspension();}
         void OnApplicationPause(bool paused){audioPaused=paused;if(paused)SuspendInteraction();UpdateAudioSuspension();}
@@ -1541,11 +2224,28 @@ namespace AhzaKids
             else {if(Input.GetMouseButtonDown(0))Press(Input.mousePosition);else if(Input.GetMouseButton(0))Move(Input.mousePosition);if(Input.GetMouseButtonUp(0))ReleasePointer(Input.mousePosition);}
 #endif
             Advance(Time.deltaTime);
+            // Read-only, bounded telemetry for actual FIELD touch qualification. Never drives game state.
+            if(Application.isPlaying&&Mode==Stage.Ride&&ActiveRegion==3&&Time.unscaledTime>=nextCanyonFieldSample){
+                bool motion=CanyonFalling||CanyonClimbing||regionDistance>=FleetCanyonCourse.RampStart-4&&regionDistance<=FleetCanyonCourse.Landing+5;
+                nextCanyonFieldSample=Time.unscaledTime+(motion?.10f:.35f);
+                Debug.Log("AHZA_FIELD_CANYON_STATE "+(++canyonFieldSample)+" "+Mathf.RoundToInt(regionDistance*1000)+" "+Mathf.RoundToInt(SignedSpeed*1000)+" "+coins+" "+CanyonRetries+" "+CanyonClears,this);
+                if(motion){
+                    float radius=fleet.WheelRadius*RideScale;
+                    int Error(Transform wheel,bool airborne){
+                        float x=regionDistance+wheel.position.x-fleet.transform.position.x;
+                        if(airborne||x<=FleetCanyonCourse.RampStart+.15f||x>=FleetCanyonCourse.Lip-.20f)return -1;
+                        float bottom=wheel.position.y-fleet.transform.position.y-radius;
+                        return Mathf.RoundToInt(1000f*Mathf.Abs(bottom-FleetCanyonCourse.WheelHeight(x,radius)));
+                    }
+                    Debug.Log("AHZA_FIELD_CANYON_MOTION "+canyonFieldSample+" "+Mathf.RoundToInt(regionDistance*1000)+" "+(CanyonFalling?1:CanyonClimbing?2:0)+" "+Mathf.RoundToInt(pitch*1000)+" "+Mathf.RoundToInt(bodyTravel*1000)+" "+Mathf.RoundToInt(canyonFallTime*1000)+" "+Error(fleet.RearWheel,rearAirborne)+" "+Error(fleet.FrontWheel,frontAirborne)+" "+(rearAirborne?1:0)+" "+(frontAirborne?1:0),this);
+                }
+            }
         }
         void OnDestroy()
         {
-            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();foreach(var sprite in serviceArt)BrightPlayPaint.Release(sprite);BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);foreach(var lip in potholeLipArt)BrightPlayPaint.Release(lip);BrightPlayPaint.Release(fireArt);BrightPlayPaint.Release(fireTexture);
+            soundscape?.Dispose();SaveCustomization();BrightPlayPaint.Release(garageTile);BrightPlayPaint.Release(garageTileTexture);BrightPlayPaint.Release(garagePanel);BrightPlayPaint.Release(garagePanelTexture);BrightPlayPaint.Release(garageColor);BrightPlayPaint.Release(garageColorTexture);foreach(var art in garageTabArt){BrightPlayPaint.Release(art.texture);BrightPlayPaint.Release(art);}shine?.Dispose();driveEffects?.Dispose();wardrobeArt?.Dispose();driver?.Dispose();lookArt?.Dispose();foreach(var sprite in serviceArt)BrightPlayPaint.Release(sprite);foreach(var sprite in invitationIcons)BrightPlayPaint.Release(sprite);BrightPlayPaint.Release(boutiqueMaterial);BrightPlayPaint.Release(pedalMaterial);BrightPlayPaint.Release(farDepthMaterial);BrightPlayPaint.Release(middleDepthMaterial);BrightPlayPaint.Release(premiumNightMaterial);BrightPlayPaint.Release(weatherDot);BrightPlayPaint.Release(weatherTexture);foreach(var lip in potholeLipArt)BrightPlayPaint.Release(lip);BrightPlayPaint.Release(fireArt);BrightPlayPaint.Release(fireTexture);BrightPlayPaint.Release(beaconArt);BrightPlayPaint.Release(beaconTexture);BrightPlayPaint.Release(terrainMaterial);foreach(var art in candyActions)BrightPlayPaint.Release(art);canyonArt?.Dispose();
             if(states!=null)foreach(var s in states){s.dirt?.Dispose();s.mask?.Dispose();}
+            foreach(var sprite in autoRollerFrames)BrightPlayPaint.Release(sprite);foreach(var sprite in autoRepairFrames)BrightPlayPaint.Release(sprite);
             foam?.Dispose();DisposeWheelFoam();washEffects?.Dispose();BrightPlayPaint.Release(impactClip);BrightPlayPaint.Release(landingClip);BrightPlayPaint.Release(skidClip);feedback?.Dispose();BrightPlayPaint.Release(motorClip);BrightPlayPaint.Release(hornClip);
         }
     }

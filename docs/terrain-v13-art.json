@@ -1,0 +1,138 @@
+{
+  "figma": "https://www.figma.com/design/0tragGxvcEVEny6odT6Gml",
+  "terrainNode": "207:7116",
+  "scarfNode": "208:7116",
+  "materialAtlas": "7c8c2aa4903251a12ab159506462deb27576d43e",
+  "winter": [
+    {
+      "name": "winter-kitten-standing.png",
+      "sha": "0f6f14c9e32b8e8c1e482d5c53fdc2909b4f8a72"
+    },
+    {
+      "name": "winter-musang-standing.png",
+      "sha": "ebb60be8307aabee08997fd774774d31927611da"
+    },
+    {
+      "name": "winter-kitten-driver.png",
+      "sha": "3c6d93dd64e2b103392401ee33314faad4734ec5"
+    },
+    {
+      "name": "winter-musang-driver.png",
+      "sha": "7137fe62c547f8fa523837ad0205f81b4ac29fa1"
+    }
+  ],
+  "scarfMaster": "935a32a9d654928ee174cfe911d7f964fc6c381c",
+  "registration": "Baked scarf on original LookV9 jacket. All four V11 expressions retained, source matte imported RGBA32.",
+  "stock": [
+    3,
+    4,
+    5
+  ],
+  "canyonRoadCliff": {
+    "figmaMaster": "230:7116",
+    "figmaAssembly": "230:7117",
+    "sha": "6cdf9ff278bdbc8158687703ce6b3d2586c6bf63",
+    "source": "Native-resolution Figma PNG export, measured RGBA transparency",
+    "width": 1536,
+    "height": 1024,
+    "roadEdgesTopOrigin": [
+      220,
+      360
+    ],
+    "contactTopOrigin": [
+      1039,
+      312
+    ],
+    "mirroredLanding": true
+  },
+  "canyonRamp": {
+    "figmaMaster": "233:7171",
+    "figmaAssembly": "233:7118",
+    "sha": "ab6765e65f358f059cbfdfb8a041b04732ccde49",
+    "source": "Native-resolution Figma RGBA node render, unchanged raster",
+    "width": 1536,
+    "height": 864,
+    "entryTopOrigin": [
+      46,
+      640
+    ],
+    "lipTopOrigin": [
+      1484,
+      310
+    ],
+    "cropBottomOrigin": [
+      0,
+      192,
+      1536,
+      480
+    ],
+    "physics": "Measured 16-point near-deck rail, circular tire envelope, projected wheelbase; original launch impulse and road datums retained. Endpoints authored, interior samples measured from rail highlight. Actual Unity raster required.",
+    "railSamplesTopOrigin": [
+      [
+        46,
+        640
+      ],
+      [
+        120,
+        639
+      ],
+      [
+        225,
+        617
+      ],
+      [
+        350,
+        607
+      ],
+      [
+        450,
+        596
+      ],
+      [
+        550,
+        585
+      ],
+      [
+        650,
+        570
+      ],
+      [
+        750,
+        553
+      ],
+      [
+        850,
+        533
+      ],
+      [
+        950,
+        509
+      ],
+      [
+        1050,
+        480
+      ],
+      [
+        1150,
+        447
+      ],
+      [
+        1250,
+        409
+      ],
+      [
+        1350,
+        365
+      ],
+      [
+        1430,
+        325
+      ],
+      [
+        1484,
+        310
+      ]
+    ],
+    "registrationReview": "235:7116"
+  }
+}

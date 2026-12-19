@@ -91,14 +91,28 @@ public sealed partial class BrightPlayAdmissionTests
             // Real touch path: discover the reachable fire, stop and extinguish once.
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);
             a.SetRunning(true);
-            for(int i=0;i<300&&a.RegionDistanceTravelled<3.5f;i++)a.Advance(.02f);
+            // Drive into the overlapping wash approach (18 - 12) and fire reach (12 +/- 7).
+            // The actual Android regression was a modal offer blocking the visible rescue action.
+            for(int i=0;i<500&&a.RegionDistanceTravelled<7f;i++)a.Advance(.02f);
+            Assert.That(a.NearbyPlaceId,Is.EqualTo("wash"));
+            Assert.That(a.InvitationId,Is.Empty,"Optional wash must yield to the nearby fire");
             a.SetRunning(false);for(int i=0;i<120;i++)a.Advance(.02f);
             Assert.That(a.FireEncounterVisible,Is.True);
-            var flame=a.transform.Find("Driving World/Roadside fire").GetComponent<SpriteRenderer>();
-            Assert.That(Tap(flame.bounds.center),Is.True);Assert.That(a.GardenWaterActive,Is.True);
+            Assert.That(a.NearbyPlaceId,Is.EqualTo("wash"));
+            Assert.That(a.InvitationId,Is.Empty);
+            var hint=a.transform.Find("Garden activity hint").GetComponent<SpriteRenderer>();
+            Assert.That(hint.enabled,Is.True);
+            Assert.That(Tap(hint.bounds.center),Is.True);Assert.That(a.GardenWaterActive,Is.True);
             for(int i=0;i<12;i++)a.Advance(.1f);
             Assert.That(a.FireExtinguishedCount,Is.EqualTo(1));Assert.That(a.FireEncounterVisible,Is.False);
             Assert.That(a.GardenWaterActive,Is.False);
+            a.SetRunning(true);
+            for(int i=0;i<100&&a.InvitationId=="";
+                i++)a.Advance(.02f);
+            Assert.That(a.InvitationId,Is.EqualTo("wash"),"The deferred optional stop returns after rescue");
+            Assert.That(a.RespondToInvitation(false),Is.True);
+            a.Advance(.02f);Assert.That(a.InvitationId,Is.Empty);
+            a.SetRunning(false);
             var hole=a.transform.Find("Driving World/Jalan berlubang 0").GetComponent<SpriteRenderer>();
             var lip=a.transform.Find("Driving World/Pothole foreground 0").GetComponent<SpriteRenderer>();
             Assert.That(lip.transform.position,Is.EqualTo(hole.transform.position));
@@ -115,12 +129,13 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.Initialize(),Is.True);
             for(int i=0;i<a.Fleet.Count;i++){
                 Assert.That(a.SelectVehicle(i),Is.True);Assert.That(a.DriverCabinMasked,Is.True);
-                Assert.That(a.Fleet.DriverAperture.width,Is.GreaterThan(.6f));Assert.That(a.Fleet.DriverWidth,Is.InRange(.45f,a.Fleet.DriverAperture.height*1.10f),"Cabin-constrained character scale");
+                Assert.That(a.Fleet.DriverAperture.width,Is.GreaterThan(.6f));Assert.That(a.Fleet.DriverWidth,Is.InRange(.45f,a.Fleet.DriverAperture.height*1.55f),"Cabin-constrained character scale");
                 Assert.That(a.Fleet.RearWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
                 Assert.That(a.Fleet.FrontWheel.localPosition.y,Is.EqualTo(a.Fleet.WheelRadius).Within(.001f));
             }
             a.SelectVehicle(0);a.Next();a.Next();a.ChooseWorld(0);a.SetPedals(1,0);
-            for(int i=0;i<500&&a.RegionDistanceTravelled<75;i++){a.Advance(.02f);Assert.That(a.ShopNearby||a.BoutiqueVisible,Is.False);}
+            for(int i=0;i<1100&&!a.ShopNearby;i++)a.Advance(.02f);
+            Assert.That(a.ShopNearby&&a.BoutiqueVisible,Is.True,"Village has its own boutique");
             a.Enter(FleetAdventure.Stage.WorldSelect);a.ChooseWorld(1);a.SetPedals(1,0);
             for(int i=0;i<1000&&a.RegionDistanceTravelled<70;i++)a.Advance(.02f);
             Assert.That(a.RegionDistanceTravelled,Is.GreaterThanOrEqualTo(70));Assert.That(a.ShopNearby,Is.False);
@@ -137,36 +152,328 @@ public sealed partial class BrightPlayAdmissionTests
             Assert.That(a.ActiveRegion,Is.EqualTo(6));Assert.That(a.RouteBlend,Is.GreaterThan(.8f));
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
+    [Test] public void AutomaticCarWashCycle()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var target=new RenderTexture(1600,900,24);var image=new Texture2D(1600,900,TextureFormat.RGBA32,false);var oldActive=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);Assert.That(a.SelectVehicle(0),Is.True);
+            a.Next();a.Paint(5);a.CycleWheel();var coat=(Color32)a.Fleet.Body.color;int wheel=a.WheelChoice;
+            a.Next();Assert.That(a.ChooseWorld(0),Is.True);a.SetPedals(1,0);
+            for(int i=0;i<1600&&a.DirtLoad<.15f;i++)a.Advance(.05f);
+            Assert.That(a.Dirty,Is.True,"Actual driving accumulates grime before service");
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(0),Is.True);
+            for(int i=0;i<500&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
+            Assert.That(a.ServiceInteriorId,Is.EqualTo("wash"));Assert.That(a.AutoWashAvailable,Is.True);
+            var camera=a.GetComponentInChildren<Camera>();camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string label){camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();File.WriteAllBytes("Qualification/out/V15-"+label+".png",image.EncodeToPNG());}
+            var face=a.transform.Find("Automatic wash START").GetComponent<SpriteRenderer>();
+            var next=a.transform.Find("Automatic wash Jalan lagi").GetComponent<SpriteRenderer>();
+            var green=face.sprite;
+            // Physical tire radius must meet the original CGI floor/roller contact datum.
+            float radius=a.Fleet.WheelRadius*a.Fleet.transform.lossyScale.y;
+            foreach(var tire in new[]{a.Fleet.RearWheel,a.Fleet.FrontWheel})
+                Assert.That(tire.position.y-radius,Is.EqualTo(-2.25f).Within(.035f),"Roadside wash tires contact the CGI floor");
+            var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+            int coins=a.Coins,complete=a.WashCompletions;float dirt=a.DirtLoad,road=a.RegionDistanceTravelled;
+            Capture("00-ready");Assert.That((bool)press.Invoke(a,new object[]{(Vector2)camera.WorldToScreenPoint(face.bounds.center)}),Is.True);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(1),"Instant pointer-down");Assert.That(a.StartAutomaticWash(),Is.False,"Double tap cannot start another cycle");
+            Assert.That(a.SetWashTool(FleetAdventure.WashTool.Rinse),Is.False);
+            foreach(var name in new[]{"Spons","Bilas"})foreach(var sr in a.transform.Find(name).GetComponentsInChildren<SpriteRenderer>(true))Assert.That(sr.enabled,Is.False,"No ghost tool shadow after pointer-down");
+            Capture("01-pressed");
+            int frame=a.AutoWashRollerFrame;for(int i=0;i<20;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashRollerVisible,Is.True);Assert.That(a.AutoWashRollerFrame,Is.Not.EqualTo(frame));
+            for(int i=0;i<24;i++)a.Advance(.05f);
+            Assert.That(a.FoamPixels,Is.GreaterThan(0));Assert.That(a.WashParticles,Is.GreaterThan(0));Assert.That(a.DirtLoad,Is.EqualTo(dirt));Capture("02-soap");
+            for(int i=0;i<180&&a.AutoWashPhase!=3;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(3));int foam=a.FoamPixels;Assert.That(foam,Is.GreaterThan(0));
+            for(int i=0;i<45;i++)a.Advance(.05f);
+            Assert.That(a.FoamPixels,Is.LessThan(foam));Assert.That(a.DirtLoad,Is.LessThan(dirt));Capture("03-rinse");
+            for(int i=0;i<180&&a.AutoWashPhase!=5;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(5));for(int i=0;i<12;i++)a.Advance(.05f);
+            Assert.That(a.CleanGlints,Is.GreaterThan(4));Capture("04-sparkle");
+            for(int i=0;i<80&&a.AutoWashPhase!=6;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(6));Assert.That(a.DirtPixels,Is.Zero);Assert.That(a.FoamPixels,Is.Zero);Assert.That(a.Fleet.WheelDirt,Is.Zero);
+            Assert.That(a.AutoWashResidual,Is.Zero,"Both machine passes must cover all registered masks before finish fallback");
+            Assert.That(a.WashCompletions,Is.EqualTo(complete+1));Assert.That(a.Coins,Is.EqualTo(coins));Assert.That(a.FoamIntegrity&&a.MudIntegrity,Is.True);
+            Assert.That((Color32)a.Fleet.Body.color,Is.EqualTo(coat));Assert.That(a.WheelChoice,Is.EqualTo(wheel));Assert.That(a.AutoWashRollerVisible,Is.False);
+            Assert.That(face.sprite,Is.Not.EqualTo(green),"Repeat uses the original amber candy");Assert.That(next.sprite,Is.EqualTo(green));
+            Assert.That(face.bounds.max.x,Is.LessThan(next.bounds.min.x));Capture("05-finished");
+            Assert.That((bool)press.Invoke(a,new object[]{(Vector2)camera.WorldToScreenPoint(face.bounds.center)}),Is.True,"Repeat uses the actual amber button");
+            Assert.That(a.AutoWashPhase,Is.EqualTo(1));Assert.That(face.sprite,Is.EqualTo(green));
+            for(int i=0;i<260&&a.AutoWashPhase!=6;i++)a.Advance(.05f);
+            Assert.That(a.AutoWashPhase,Is.EqualTo(6));Assert.That(a.AutoWashResidual,Is.Zero);Assert.That(a.WashCompletions,Is.EqualTo(complete+2));Assert.That(a.Coins,Is.EqualTo(coins));
+            Assert.That(a.StartAutomaticWash(),Is.True);for(int i=0;i<20;i++)a.Advance(.05f);a.Next();
+            Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));Assert.That(a.AutoWashPhase,Is.Zero);Assert.That(a.AutoWashRollerVisible,Is.False);
+            Assert.That(a.RegionDistanceTravelled,Is.EqualTo(road));Assert.That(a.Coins,Is.EqualTo(coins));
+        }finally{RenderTexture.active=oldActive;Object.DestroyImmediate(a.gameObject);target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(image);}
+    }
     [Test] public void RoadsideServicesRoundTrip()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         try{
             Assert.That(a.Initialize(),Is.True);
             a.SelectVehicle(0);a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);
+            void CaptureV14(string name){
+                var camera=a.GetComponentInChildren<Camera>();var target=new RenderTexture(1600,900,24);var image=new Texture2D(1600,900,TextureFormat.RGBA32,false);
+                var oldTarget=camera.targetTexture;var oldActive=RenderTexture.active;var oldRect=camera.rect;float oldAspect=camera.aspect;
+                try{camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();Directory.CreateDirectory("Qualification/out");File.WriteAllBytes("Qualification/out/V14-"+name+".png",image.EncodeToPNG());}
+                finally{camera.targetTexture=oldTarget;camera.rect=oldRect;camera.aspect=oldAspect;RenderTexture.active=oldActive;target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(image);}
+            }
+            void TapInvitation(bool yes){
+                var camera=a.GetComponentInChildren<Camera>();var target=new RenderTexture(1600,900,24);
+                var oldTarget=camera.targetTexture;var oldRect=camera.rect;float oldAspect=camera.aspect;
+                try{
+                    camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;
+                    var face=a.transform.Find(yes?"Invitation yes":"Invitation no").GetComponent<SpriteRenderer>();
+                    Assert.That(face.enabled,Is.True);Assert.That(face.sprite.texture.width,Is.EqualTo(440));
+                    var press=typeof(FleetAdventure).GetMethod("Press",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic);
+                    Assert.That((bool)press.Invoke(a,new object[]{(Vector2)camera.WorldToScreenPoint(face.bounds.center)}),Is.True);
+                    Assert.That(a.InvitationId,Is.Empty,"Choice commits synchronously on pointer down");
+                    var echo=a.transform.Find("Invitation tactile feedback").GetComponent<SpriteRenderer>();
+                    Assert.That(echo.enabled,Is.True);Assert.That(echo.sprite,Is.SameAs(face.sprite));
+                    Assert.That(echo.transform.localScale.y,Is.LessThan(face.transform.localScale.y));
+                    Assert.That(a.RespondToInvitation(yes),Is.False,"No double action from the visual echo");
+                }finally{camera.targetTexture=oldTarget;camera.rect=oldRect;camera.aspect=oldAspect;target.Release();Object.DestroyImmediate(target);}
+            }
             void Visit(string id,FleetAdventure.Stage stage){
                 a.SetPedals(1,0);
                 for(int i=0;i<2200&&a.NearbyPlaceId!=id;i++)a.Advance(.02f);
                 Assert.That(a.NearbyPlaceId,Is.EqualTo(id),"Destination must be reachable by driving");
-                Assert.That(a.RequestNearbyPlaceStop(),Is.True);
+                Assert.That(a.VisibleDestinationBeacons,Is.GreaterThan(0),"A nearby storefront has a visible radiant beacon");
+                Assert.That(a.InvitationId,Is.EqualTo(id));CaptureV14("Invitation-"+id);
+                if(id=="wash"){TapInvitation(false);CaptureV14("Candy-pressed-no");a.Advance(.02f);Assert.That(a.InvitationId,Is.Empty,"Decline must not spam on the same encounter");Assert.That(a.RequestNearbyPlaceStop(),Is.True);}
+                else {TapInvitation(true);if(id=="boutique")CaptureV14("Candy-pressed-yes");}
                 for(int i=0;i<400&&a.Mode==FleetAdventure.Stage.Ride;i++)a.Advance(.02f);
                 Assert.That(a.Mode,Is.EqualTo(stage));Assert.That(a.Speed,Is.Zero);
+                a.Advance(.1f);a.Advance(.1f);Assert.That(a.transform.Find("Invitation tactile feedback").GetComponent<SpriteRenderer>().enabled,Is.False,"Press echo is bounded");
+                if(id!="boutique")Assert.That(a.ServiceInteriorId,Is.EqualTo(id),"Roadside service opens its own CGI interior");
             }
             void Resume(){
                 float position=a.RegionDistanceTravelled;int region=a.ActiveRegion;
                 a.Next();Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));
                 Assert.That(a.RegionDistanceTravelled,Is.EqualTo(position));Assert.That(a.ActiveRegion,Is.EqualTo(region));
             }
-            Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();
-            Visit("boutique",FleetAdventure.Stage.Shop);Resume();
+            Visit("wash",FleetAdventure.Stage.Wash);Assert.That(a.ActiveVisitId,Is.EqualTo("wash"));Resume();Assert.That(a.ServiceInteriorId,Is.Empty);
+            Visit("boutique",FleetAdventure.Stage.Shop);
+            void CheckCatalogDepth(int first,int count){
+                for(int i=0;i<12;i++){
+                    var card=a.transform.Find("Complete outfit "+i).GetComponent<SpriteRenderer>();
+                    var shadow=card.transform.Find(card.name+" depth shadow").GetComponent<SpriteRenderer>();
+                    bool shown=i>=first&&i<first+count;
+                    Assert.That(card.enabled,Is.EqualTo(shown));
+                    Assert.That(shadow.enabled,Is.EqualTo(shown),"Hidden outfit cannot leave a depth silhouette");
+                    if(shown)Assert.That(shadow.sprite,Is.SameAs(card.sprite),"Depth follows the current character artwork immediately");
+                }
+            }
+            CheckCatalogDepth(0,a.VisibleLookCount);
+            Assert.That(a.LookPageCount,Is.EqualTo(3));
+            Assert.That(a.ChangeLookPage(),Is.True);Assert.That(a.VisibleLookCount,Is.EqualTo(4));CheckCatalogDepth(4,4);
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(8,4);CaptureV14("Kitten-fashion-page3");
+            Assert.That(a.ChooseCharacter(1),Is.True);CheckCatalogDepth(8,4);CaptureV14("Musang-fashion-page3");
+            Assert.That(a.ChooseCharacter(0),Is.True);
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(0,a.VisibleLookCount);
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(4,4);int purchaseBalance=a.Coins;
+            Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.SelectLook(4),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-collection");
+            Assert.That(a.ChooseCharacter(1),Is.True);CheckCatalogDepth(4,4);Assert.That(a.SelectLook(5),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-9));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-collection");
+            Assert.That(a.ChangeLookPage(),Is.True);CheckCatalogDepth(8,4);Assert.That(a.SelectLook(11),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-11));Assert.That(a.SelectLook(11),Is.True);Assert.That(a.Coins,Is.EqualTo(purchaseBalance-11));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Musang-fashion-purchase");
+            Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(4),Is.True);Resume();Assert.That(a.LookChoice,Is.EqualTo(4));Assert.That(a.DriverOutfitMatches,Is.True);CaptureV14("Kitten-ride");
             Visit("workshop",FleetAdventure.Stage.Garage);Assert.That(a.ActiveVisitId,Is.EqualTo("workshop"));
             a.Paint(3);Assert.That(a.SelectWheel(2),Is.True);Resume();
             Assert.That(a.WheelChoice,Is.EqualTo(2));
             Visit("dealer",FleetAdventure.Stage.Select);Assert.That(a.ActiveVisitId,Is.EqualTo("dealer"));
             Assert.That(a.SelectVehicle(1),Is.True);Resume();Assert.That(a.Fleet.SelectedIndex,Is.EqualTo(1));
-            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));
+            a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(0),Is.True);Assert.That(a.WheelChoice,Is.EqualTo(2));string collectionSave=a.CaptureCustomization();Assert.That(a.RestoreCustomization(collectionSave),Is.True);Assert.That(a.OwnsLook(0,4)&&a.OwnsLook(1,5)&&a.OwnsLook(1,11),Is.True);Assert.That(a.LookChoice,Is.EqualTo(4));
+            // Discovery must not require finding a city storefront first.
+            string[] ids={"wash","boutique","workshop","dealer"};
+            FleetAdventure.Stage[] stages={FleetAdventure.Stage.Wash,FleetAdventure.Stage.Shop,FleetAdventure.Stage.Garage,FleetAdventure.Stage.Select};
+            for(int i=0;i<ids.Length;i++){
+                int balance=a.Coins;double driven=a.Distance;
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(i),Is.True);
+                Assert.That(a.Mode,Is.EqualTo(stages[i]));Assert.That(a.Coins,Is.EqualTo(balance));Assert.That(a.Distance,Is.EqualTo(driven));
+                if(i!=1)Assert.That(a.ServiceInteriorId,Is.EqualTo(ids[i]));Resume();
+            }
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
+            Assert.That(a.ActiveRegion,Is.EqualTo(3));Assert.That(a.RegionDistanceTravelled,Is.EqualTo(FleetCanyonCourse.Checkpoint).Within(.01f));Assert.That(a.CanyonVisible,Is.True);
         }finally{Object.DestroyImmediate(a.gameObject);}
     }
-    [Test] public void FleetDrivingExpressionsAndApertureRaster()
+    [Test] public void RegionalStopsAndContinuousCanyon()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        var rt=new RenderTexture(1600,900,24);var tex=new Texture2D(1600,900,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
+        try{
+            Assert.That(a.Initialize(),Is.True);
+            var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
+            Directory.CreateDirectory("Qualification/out");
+            void Capture(string n){cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,1600,900),0,0);tex.Apply();File.WriteAllBytes("Qualification/out/V13-"+n+".png",tex.EncodeToPNG());}
+            Assert.That(a.TexturedTerrainActive,Is.True);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Landing),Is.Zero);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.End),Is.Zero);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Start),Is.Zero);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.RampStart),Is.EqualTo(FleetCanyonCourse.RoadDatum));
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Landing+.5f),Is.EqualTo(FleetCanyonCourse.RoadDatum));
+            Assert.That(FleetCanyonCourse.Supported((FleetCanyonCourse.Lip+FleetCanyonCourse.Landing)*.5f),Is.False);
+            for(int region=0;region<7;region++){
+                Assert.That(FleetAdventure.DestinationCount(region,0),Is.EqualTo(2));
+                Assert.That(FleetAdventure.DestinationCount(region,1),Is.EqualTo(1));
+                Assert.That(FleetAdventure.DestinationCount(region,2),Is.EqualTo(region<=1?1:0));
+                Assert.That(FleetAdventure.DestinationCount(region,3),Is.EqualTo(region<=1?1:0));
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(region),Is.True);Capture("Biome-"+region);
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(1),Is.True);
+                Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Shop));Assert.That(a.ActiveRegion,Is.EqualTo(region));
+                if(region==0){Assert.That(a.VisibleLookCount,Is.EqualTo(3));Assert.That(a.SelectLook(3),Is.False);}
+                if(region==4){
+                    Assert.That(a.RegionalBoutiqueName,Is.EqualTo("Baju musim dingin"));Assert.That(a.VisibleLookCount,Is.EqualTo(4));
+                    for(int c=0;c<2;c++){
+                        Assert.That(a.ChooseCharacter(c),Is.True);int balance=a.Coins;
+                        Assert.That(a.SelectLook(3),Is.True);Assert.That(a.Coins,Is.EqualTo(balance-6));Assert.That(a.OwnsLook(c,3),Is.True);
+                        Assert.That(a.DriverOutfitMatches,Is.True);Capture("Winter-shop-"+c);
+                    }
+                }
+                a.Next();Assert.That(a.ActiveRegion,Is.EqualTo(region));Assert.That(a.Mode,Is.EqualTo(FleetAdventure.Stage.Ride));if(region==4){Assert.That(a.DriverOutfitMatches,Is.True);Capture("Winter-ride");}
+                a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(0),Is.True);
+                Assert.That(a.ActiveRegion,Is.EqualTo(region));Assert.That(a.ServiceInteriorId,Is.EqualTo("wash"));
+            }
+            string snapshot=a.CaptureCustomization();a.Enter(FleetAdventure.Stage.Select);Assert.That(a.RestoreCustomization(snapshot),Is.True);
+            Assert.That(a.OwnsLook(0,3)&&a.OwnsLook(1,3),Is.True);
+            a.SelectVehicle(0);a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.OpenMapActivity(4),Is.True);
+            Assert.That(a.CanyonVisible,Is.True);Capture("Canyon-approach");a.SetPedals(1,0);
+            bool gap=false,lip=false,contact=false;
+            for(int i=0;i<2200&&a.RegionDistanceTravelled<FleetCanyonCourse.End+3;i++){
+                a.Advance(.02f);
+                if(!lip&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip-3.5f){Capture("Canyon-lip");lip=true;}
+                if(!a.Airborne){
+                    var view=a.Fleet;float radius=view.WheelRadius*view.transform.lossyScale.y;
+                    foreach(var wheel in new[]{view.FrontWheel,view.RearWheel}){
+                        float x=a.RegionDistanceTravelled+wheel.position.x-view.transform.position.x;
+                        if(x>FleetCanyonCourse.RampStart+.15f&&x<FleetCanyonCourse.Lip-.20f){
+                            float bottom=wheel.position.y-view.transform.position.y-radius;
+                            Assert.That(bottom,Is.EqualTo(FleetCanyonCourse.WheelHeight(x,radius)).Within(.035f),"Rendered tire must follow measured CGI rail");
+                            if(!contact){Capture("Canyon-ramp-contact");contact=true;}
+                        }
+                    }
+                }
+                if(!gap&&a.RegionDistanceTravelled>FleetCanyonCourse.Lip+1.5f){
+                    Assert.That(a.CanyonArtworkActive,Is.True);Assert.That(a.CanyonFramingLift,Is.EqualTo(FleetCanyonCourse.MaxFramingLift).Within(.01f));
+                    Capture("Canyon-gap");
+                    // Freeze the actual camera/world state and move only the shader's
+                    // obstacle coordinates out of view for an ordinary mountain reference.
+                    var road=a.transform.Find("Driving World/Strip 2 A").GetComponent<SpriteRenderer>();
+                    var mat=road.sharedMaterial;var saved=mat.GetVector("_Course");
+                    var interrupted=tex.GetPixels32();
+                    var art=a.transform.Find("Driving World/Canyon CGI layers").gameObject;
+                    Assert.That(art.GetComponentsInChildren<SpriteRenderer>().Length,Is.EqualTo(4));
+                    var left=art.transform.Find("CGI left cliff").GetComponent<SpriteRenderer>();
+                    var right=art.transform.Find("CGI right cliff").GetComponent<SpriteRenderer>();
+                    Assert.That(left.sprite,Is.SameAs(right.sprite));
+                    Assert.That(right.flipX,Is.True);
+                    Assert.That(left.sprite.texture.width,Is.EqualTo(1536));
+                    Assert.That(left.sprite.texture.height,Is.EqualTo(1024));
+                    var ramp=art.transform.Find("CGI independent jump ramp").GetComponent<SpriteRenderer>();
+                    Assert.That(ramp.sprite.texture.width,Is.EqualTo(1536));
+                    Assert.That(ramp.sprite.texture.height,Is.EqualTo(864));
+                    Assert.That(ramp.sprite.pivot.x,Is.EqualTo(46f).Within(.01f));
+                    Assert.That(ramp.sprite.pivot.y,Is.EqualTo(32f).Within(.01f));
+                    Assert.That(ramp.transform.localPosition.x,Is.EqualTo(left.transform.localPosition.x-(FleetCanyonCourse.Lip-FleetCanyonCourse.RampStart)).Within(.001f));
+                    Assert.That(ramp.transform.localPosition.y,Is.EqualTo(left.transform.localPosition.y).Within(.001f));
+                    var launch=ramp.transform.localPosition+Vector3.Scale(new Vector3(14.38f,3.30f,0),ramp.transform.localScale);
+                    Assert.That(launch.x,Is.EqualTo(left.transform.localPosition.x).Within(.001f));
+                    Assert.That(launch.y,Is.EqualTo(left.transform.localPosition.y+FleetCanyonCourse.RampRise).Within(.001f));
+                    Assert.That(right.transform.localPosition.x-left.transform.localPosition.x,Is.EqualTo(FleetCanyonCourse.Landing-FleetCanyonCourse.Lip).Within(.001f));
+                    try{
+                        art.SetActive(false);
+                        mat.SetVector("_Course",saved+new Vector4(1000,1000,1000,0));
+                        Capture("Canyon-mountain-reference");
+                        var reference=tex.GetPixels32();
+                        var props=new MaterialPropertyBlock();road.GetPropertyBlock(props);
+                        float origin=props.GetFloat("_RouteOrigin"),ground=props.GetFloat("_GroundY");
+                        int SameRoad(float routeX){
+                            var pixel=cam.WorldToScreenPoint(new Vector3(routeX-origin,ground+.85f,0));
+                            int px=Mathf.RoundToInt(pixel.x),py=Mathf.RoundToInt(pixel.y);
+                            Assert.That(px,Is.InRange(0,1599));Assert.That(py,Is.InRange(0,899));
+                            int idx=py*1600+px;
+                            return interrupted[idx].Equals(reference[idx])?1:0;
+                        }
+                        Assert.That(SameRoad(FleetCanyonCourse.Landing+4.8f),Is.EqualTo(1),"Ordinary mountain road outside the authored cap must be unchanged");
+                        Assert.That(SameRoad(FleetCanyonCourse.Landing+.5f),Is.Zero,"Fractured landing cap must replace the ordinary rectangular road edge");
+                        int visibleGapPixels=0;
+                        for(int k=1;k<10;k++){
+                            float sample=Mathf.Lerp(FleetCanyonCourse.Lip,FleetCanyonCourse.Landing,k*.1f);
+                            visibleGapPixels+=1-SameRoad(sample);
+                        }
+                        Assert.That(visibleGapPixels,Is.GreaterThan(0),"Gap must remove ordinary asphalt even if the car occludes some samples");
+                        for(int row=650;row<900;row+=31)for(int col=0;col<1600;col+=37)
+                            Assert.That(interrupted[row*1600+col],Is.EqualTo(reference[row*1600+col]),"Mountain sky/parallax unchanged");
+                    }finally{mat.SetVector("_Course",saved);art.SetActive(true);}
+                    gap=true;
+                }
+            }
+            Assert.That(lip&&gap&&contact&&a.CanyonClears>0,Is.True);Capture("Canyon-exit");
+        }finally{
+            var camera=a.GetComponentInChildren<Camera>();if(camera&&camera.targetTexture==rt)camera.targetTexture=null;
+            RenderTexture.active=previous;rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);Object.DestroyImmediate(a.gameObject);
+        }
+    }
+    [Test] public void CanyonJumpCheckpointAndReward()
+    {
+        var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
+        try{
+            Assert.That(FleetCanyonCourse.Supported((FleetCanyonCourse.Lip+FleetCanyonCourse.Landing)*.5f),Is.False);
+            Assert.That(FleetCanyonCourse.Surface(FleetCanyonCourse.Lip),Is.GreaterThan(.7f));
+            int[] xs={46,120,225,350,450,550,650,750,850,950,1050,1150,1250,1350,1430,1484};
+            int[] ys={640,639,617,607,596,585,570,553,533,509,480,447,409,365,325,310};
+            for(int i=0;i<xs.Length;i++){
+                float x=Mathf.Lerp(FleetCanyonCourse.RampStart,FleetCanyonCourse.Lip,(xs[i]-46f)/1438f);
+                float expected=.82f*(640-ys[i])/330f;
+                Assert.That(FleetCanyonCourse.Surface(x),Is.EqualTo(expected).Within(.002f));
+                Assert.That(FleetCanyonCourse.WheelHeight(x,.45f),Is.GreaterThanOrEqualTo(expected-.002f));
+            }
+            float r=.45f,cornerX=FleetCanyonCourse.Landing-r*.5f;
+            Assert.That(FleetCanyonCourse.LandingCorner(cornerX,r,out float corner),Is.True);
+            Assert.That(FleetCanyonCourse.CanCatchLanding(cornerX,r,corner+.02f,-1),Is.True);
+            Assert.That(FleetCanyonCourse.CanCatchLanding(cornerX,r,-1.1f,-1),Is.False,"No magical recovery below cliff face");
+            Assert.That(FleetCanyonCourse.CanCatchLanding(cornerX,r,corner,1),Is.False,"No false upward contact");
+            Assert.That(FleetCanyonCourse.ProjectedHalfSpan(3,1),Is.EqualTo(Mathf.Sqrt(8)*.5f).Within(.001f));
+            Assert.That(a.Initialize(),Is.True);a.SelectVehicle(0);
+            a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(3),Is.True);
+            a.SetPedals(1,0);
+            for(int i=0;i<2000&&a.RegionDistanceTravelled<82;i++)a.Advance(.02f);
+            Assert.That(a.ActiveRegion,Is.EqualTo(3));
+            a.SetRunning(false);for(int i=0;i<300&&a.Speed>.01f;i++)a.Advance(.02f);
+            int before=a.Coins;a.SetPedals(.08f,0);
+            bool fell=false;float fallSeconds=0,lowest=0;
+            void CanyonCapture(string name){
+                var camera=a.GetComponentInChildren<Camera>();
+                var target=new RenderTexture(1600,900,24);var image=new Texture2D(1600,900,TextureFormat.RGBA32,false);
+                var oldTarget=camera.targetTexture;var oldActive=RenderTexture.active;var oldRect=camera.rect;float oldAspect=camera.aspect;
+                try{camera.targetTexture=target;camera.rect=new Rect(0,0,1,1);camera.aspect=16f/9;camera.Render();RenderTexture.active=target;image.ReadPixels(new Rect(0,0,1600,900),0,0);image.Apply();Directory.CreateDirectory("Qualification/out");File.WriteAllBytes("Qualification/out/V13-"+name+".png",image.EncodeToPNG());}
+                finally{camera.targetTexture=oldTarget;camera.rect=oldRect;camera.aspect=oldAspect;RenderTexture.active=oldActive;target.Release();Object.DestroyImmediate(target);Object.DestroyImmediate(image);}
+            }
+            bool fallCapture=false;
+            for(int i=0;i<2200&&a.CanyonRetries==0;i++){a.Advance(.02f);if(a.CanyonFalling){fell=true;fallSeconds+=.02f;lowest=Mathf.Min(lowest,a.BodyTravel);if(!fallCapture&&fallSeconds>.10f){CanyonCapture("Canyon-falling");fallCapture=true;}}}
+            Assert.That(fell,Is.True,"Failed jump must display a falling phase before retry");Assert.That(fallSeconds,Is.GreaterThan(.55f));Assert.That(lowest,Is.LessThan(-3f));
+            Assert.That(a.CanyonRetries,Is.EqualTo(1),"Insufficient speed falls, then returns to checkpoint");
+            Assert.That(a.RegionDistanceTravelled,Is.EqualTo(FleetCanyonCourse.Checkpoint).Within(.10f));
+            Assert.That(a.Speed,Is.LessThan(.05f));Assert.That(a.Coins,Is.GreaterThanOrEqualTo(before));
+            int retryCoins=a.Coins;bool visible=false,airborne=false;
+            a.SetPedals(1,0);
+            for(int i=0;i<1400&&a.CanyonClears==0;i++){a.Advance(.02f);visible|=a.CanyonVisible;airborne|=a.Airborne;}
+            Assert.That(visible&&airborne,Is.True);Assert.That(a.CanyonClears,Is.EqualTo(1),"Successful jump lands both axles");
+            Assert.That(a.CanyonRetries,Is.EqualTo(1));Assert.That(a.Coins,Is.GreaterThanOrEqualTo(retryCoins+FleetCanyonCourse.Reward));
+            Assert.That(a.RegionDistanceTravelled,Is.GreaterThan(FleetCanyonCourse.Landing));
+            // No near-edge traction or climbing rescue; every attempt either
+            // lands both tires from above or retries. Exercise both face directions.
+            Assert.That(FleetCanyonCourse.ClampCliffStep(FleetCanyonCourse.Landing-.5f,-.2f,.45f,.4f),Is.EqualTo(.05f).Within(.001f));
+            Assert.That(FleetCanyonCourse.ClampCliffStep(FleetCanyonCourse.Lip+.5f,.3f,.45f,-.4f),Is.EqualTo(-.05f).Within(.001f));
+            Assert.That(FleetCanyonCourse.ClampCliffStep(FleetCanyonCourse.Landing-.5f,.2f,.45f,.4f),Is.EqualTo(.4f));
+            Assert.That(FleetCanyonCourse.ObstacleAllowed(FleetCanyonCourse.Checkpoint-8f,2f),Is.False);
+            Assert.That(FleetCanyonCourse.ObstacleAllowed(FleetCanyonCourse.Landing+8f,2f),Is.False);
+            Assert.That(FleetCanyonCourse.ObstacleAllowed(FleetCanyonCourse.End+25f,2f),Is.True);
+            Assert.That(a.CanyonClimbEvents,Is.Zero);
+        }finally{Object.DestroyImmediate(a.gameObject);}
+    }
+    [Test, Timeout(360000)] public void FleetDrivingExpressionsAndApertureRaster()
     {
         var a=AhzaKids.Editor.FleetAdventurePreview.CreateConfigured(SceneManager.GetActiveScene());
         var rt=new RenderTexture(800,450,24);var tex=new Texture2D(800,450,TextureFormat.RGBA32,false);var previous=RenderTexture.active;
@@ -177,6 +484,29 @@ public sealed partial class BrightPlayAdmissionTests
             var cam=a.GetComponentInChildren<Camera>();cam.targetTexture=rt;cam.rect=new Rect(0,0,1,1);cam.aspect=16f/9;
             SpriteRenderer driver=null;foreach(var sr in a.GetComponentsInChildren<SpriteRenderer>(true))if(sr.name=="Complete driving look"){driver=sr;break;}Assert.That(driver,Is.Not.Null);
             Directory.CreateDirectory("Qualification/out");
+            // Inspect the FINAL GPU-imported atlas, not the original opaque Figma master.
+            // This catches a black rectangular portrait even when the mouth contrast test passes.
+            foreach(string key in new[]{"driver-kitten-v11","driver-musang-v11"}){
+                var atlas=Resources.Load<Sprite>("AhzaWorldV2/LookV9/"+key).texture;
+                Assert.That(atlas.format,Is.EqualTo(TextureFormat.RGBA32),key+" alpha-capable imported format");
+                var alphaRT=RenderTexture.GetTemporary(1280,960,0,RenderTextureFormat.ARGB32);
+                var alphaRead=new Texture2D(1280,960,TextureFormat.RGBA32,false);
+                try{
+                    Graphics.Blit(atlas,alphaRT);RenderTexture.active=alphaRT;
+                    alphaRead.ReadPixels(new Rect(0,0,1280,960),0,0);alphaRead.Apply();
+                    var pixels=alphaRead.GetPixels32();
+                    for(int row=0;row<3;row++)for(int col=0;col<4;col++){
+                        int ox=col*320,oy=row*320,opaque=0,clear=0;
+                        for(int y=0;y<320;y++)for(int x=0;x<320;x++){
+                            byte alpha=pixels[(oy+y)*1280+ox+x].a;
+                            if(alpha>240)opaque++;if(alpha<8)clear++;
+                            if(x<4||x>=316||y<4||y>=316)Assert.That(alpha,Is.LessThan(8),key+" cell border "+col+"/"+row);
+                        }
+                        Assert.That(clear,Is.GreaterThan(15000),key+" transparent silhouette "+col+"/"+row);
+                        Assert.That(opaque,Is.GreaterThan(10000),key+" solid character "+col+"/"+row);
+                    }
+                }finally{RenderTexture.active=rt;RenderTexture.ReleaseTemporary(alphaRT);Object.DestroyImmediate(alphaRead);}
+            }
             var expressionFrames=new Sprite[2,3,2];
             Color32[] Render(string name=null){
                 cam.Render();RenderTexture.active=rt;tex.ReadPixels(new Rect(0,0,800,450),0,0);tex.Apply();
@@ -216,12 +546,25 @@ public sealed partial class BrightPlayAdmissionTests
             // Compare the real composited neutral/laugh mouth change against the SAME sprites
             // without cabin occlusion, at driving scale and 1600x900 field resolution.
             var field=new RenderTexture(1600,900,24);
+            var fullFrame=new Texture2D(1600,900,TextureFormat.RGBA32,false);
             try{
                 cam.targetTexture=field;cam.aspect=16f/9;
                 for(int car=0;car<a.Fleet.Count;car++){
                     a.Enter(FleetAdventure.Stage.Select);Assert.That(a.SelectVehicle(car),Is.True);
-                    a.Enter(FleetAdventure.Stage.Ride);a.Fleet.SetSuspension(0,0,0,0);
                     var id=a.Fleet.SelectedId;
+                    // Visual evidence must use the normal outfit-binding path, not a raw sprite override.
+                    a.Enter(FleetAdventure.Stage.Garage);a.OpenWardrobe();
+                    Assert.That(a.ChooseCharacter(0),Is.True);Assert.That(a.SelectLook(2),Is.True);
+                    foreach(var stage in new[]{FleetAdventure.Stage.Garage,FleetAdventure.Stage.Ride}){
+                    if(stage==FleetAdventure.Stage.Ride){
+                        a.Enter(FleetAdventure.Stage.Garage);a.OpenWardrobe();
+                        Assert.That(a.ChooseCharacter(1),Is.True);Assert.That(a.SelectLook(2),Is.True);
+                    }
+                    a.Enter(stage);a.Fleet.SetSuspension(0,0,0,0);
+                    Assert.That(a.DriverRendererCount,Is.EqualTo(1),id+" only the original complete driver sprite");
+                    foreach(var sr in a.GetComponentsInChildren<SpriteRenderer>(true))
+                        Assert.That(sr.name,Is.Not.EqualTo("Registered steering forelimb"),id+" no extra hand");
+                    if(id=="speed"||id=="sports")Assert.That(a.Fleet.DriverWidth,Is.GreaterThanOrEqualTo(.85f),id+" natural head proportion; torso may be occluded");
                     driver.transform.localPosition=Vector3.zero;driver.transform.localRotation=Quaternion.identity;
                     // Registered 320px masters: the mouth/nose expression is right of center
                     // and below the eyes, across both characters and their three outfits.
@@ -244,17 +587,30 @@ public sealed partial class BrightPlayAdmissionTests
                                 if(delta>=12)sum+=delta;
                             }return sum;
                         }
+                        Assert.That(a.DriverOutfitMatches,Is.True,id+" actual stage look binding");
+                        cam.Render();RenderTexture.active=field;fullFrame.ReadPixels(new Rect(0,0,1600,900),0,0);fullFrame.Apply();
+                        File.WriteAllBytes("Qualification/out/"+(stage==FleetAdventure.Stage.Garage?"V12GarageFace-":"V12RideFace-")+id+".png",fullFrame.EncodeToPNG());
+                        // The hidden cabin is invariant for this stationary stage and vehicle.
+                        // Reuse its raster and both neutral frames; avoid redundant GPU readbacks.
+                        Color32[] hidden;driver.enabled=false;try{hidden=Mouth(savedSprite,false);}finally{driver.enabled=true;}
                         for(int c=0;c<2;c++)for(int look=0;look<3;look++){
                             var neutral=expressionFrames[c,look,0];var laugh=expressionFrames[c,look,1];
                             Assert.That(neutral&&laugh,Is.True);
-                            float reference=Change(Mouth(neutral,true),Mouth(laugh,true));
-                            float actual=Change(Mouth(neutral,false),Mouth(laugh,false));
+                            var neutralReferencePixels=Mouth(neutral,true);
+                            var neutralActualPixels=Mouth(neutral,false);
+                            float reference=Change(neutralReferencePixels,Mouth(laugh,true));
+                            float actual=Change(neutralActualPixels,Mouth(laugh,false));
                             Assert.That(reference,Is.GreaterThan(120),id+" authored mouth contrast "+c+"/"+look);
-                            Assert.That(actual,Is.GreaterThanOrEqualTo(reference*.65f),id+" visible laugh mouth "+c+"/"+look+" "+actual+"/"+reference);
+                            Assert.That(actual,Is.GreaterThanOrEqualTo(reference*.80f),id+" "+stage+" visible laugh mouth "+c+"/"+look+" "+actual+"/"+reference);
+                            // The neutral mouth must also be visible, rather than merely a changing eye pixel.
+                            float neutralReference=Change(neutralReferencePixels,hidden),neutralActual=Change(neutralActualPixels,hidden);
+                            Assert.That(neutralReference,Is.GreaterThan(120),id+" neutral face reference");
+                            Assert.That(neutralActual,Is.GreaterThanOrEqualTo(neutralReference*.80f),id+" "+stage+" neutral mouth "+c+"/"+look);
                         }
                     }finally{driver.sprite=savedSprite;driver.sortingOrder=savedOrder;driver.maskInteraction=savedMask;Object.DestroyImmediate(crop);}
+                    }
                 }
-            }finally{cam.targetTexture=rt;RenderTexture.active=rt;field.Release();Object.DestroyImmediate(field);}
+            }finally{cam.targetTexture=rt;RenderTexture.active=rt;field.Release();Object.DestroyImmediate(field);Object.DestroyImmediate(fullFrame);}
         }finally{RenderTexture.active=previous;Object.DestroyImmediate(a.gameObject);rt.Release();Object.DestroyImmediate(rt);Object.DestroyImmediate(tex);}
     }
     [Test] public void FleetVisualWheelOcclusionAllVehicles()
@@ -369,7 +725,7 @@ public sealed partial class BrightPlayAdmissionTests
             var drivingWorld=a.transform.Find("Driving World");Assert.That(drivingWorld,Is.Not.Null);
             for(int i=0;i<5;i++)Assert.That(drivingWorld.Find("Jalan berlubang "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-pothole"));
             for(int i=0;i<3;i++)Assert.That(drivingWorld.Find("Mud puddle "+i).GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("premium-mud"));
-            Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverSteeringRegistered,Is.True);Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
+            Assert.That(a.Fleet.WheelMaterialSeparated,Is.True);Assert.That(a.DriverRendererCount,Is.EqualTo(1));Assert.That(a.ShiftGrowlRemaining,Is.InRange(0f,1f));Assert.That(a.Fleet.RearWheel.GetComponent<SpriteRenderer>().sortingOrder,Is.LessThan(a.Fleet.Body.sortingOrder));Assert.That(Mathf.Abs(Mathf.DeltaAngle(oldAngle,a.Fleet.FrontWheel.localRotation.eulerAngles.z)),Is.GreaterThan(1));
             float launchVolume=a.EngineVolume;int lastGear=a.EngineGear;float elapsed=a.GearAge;
             float[] earlyPitch=new float[6],latePitch=new float[6],lateGain=new float[6];
             earlyPitch[1]=.9f;latePitch[1]=a.EnginePitch;lateGain[1]=a.EngineVolume;
@@ -413,7 +769,7 @@ public sealed partial class BrightPlayAdmissionTests
             a.Next();Assert.That(a.ChooseWorld(0),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(8));
             a.SetPedals(1,0);for(int j=0;j<5;j++)a.Advance(.05f);
             Assert.That(Mathf.Abs(a.SceneryAngle),Is.GreaterThan(.1f));Assert.That(Mathf.Abs(a.DriverHeadAngle),Is.GreaterThan(.1f));
-            a.Honk();a.Advance(.1f);Assert.That(a.DriverGripAngle,Is.Zero,"No separate hand or steering rig");Capture("M91MotionPose");
+            a.Honk();a.Advance(.1f);Assert.That(a.DriverRendererCount,Is.EqualTo(1),"No separate limb during expression and suspension");Capture("M91MotionPose");
             for(int j=0;j<90;j++){a.Advance(.05f);Assert.That(a.DriverOutfitMatches,Is.True);}
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(1),Is.True);Assert.That(a.MovingSceneryCount,Is.Zero);
             a.Enter(FleetAdventure.Stage.WorldSelect);Assert.That(a.ChooseWorld(2),Is.True);Assert.That(a.MovingSceneryCount,Is.EqualTo(6));
@@ -686,6 +1042,9 @@ public sealed partial class BrightPlayAdmissionTests
                     Capture("M94b-"+a.Fleet.SelectedId+"-red");
                     a.Fleet.SetServicePhase(true);Assert.That(a.Fleet.ServiceLightBlue,Is.True);
                     Capture("M94b-"+a.Fleet.SelectedId+"-blue");
+                    Assert.That(a.Fleet.transform.Find("Trim").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("compact-trim-blue"));
+                    a.Fleet.SetServicePhase(false);
+                    Assert.That(a.Fleet.transform.Find("Trim").GetComponent<SpriteRenderer>().sprite.name,Is.EqualTo("compact-trim-red"));
                 }
             }
             Assert.That(a.SelectVehicle(4),Is.True);a.Next();

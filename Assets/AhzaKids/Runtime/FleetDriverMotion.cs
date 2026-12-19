@@ -5,18 +5,18 @@ namespace AhzaKids
     // sprite is composited onto the actor at runtime.
     internal sealed class FleetLookArt
     {
-        public const int Count=3;
+        public const int Count=12,Winter=3;
         readonly Sprite[,,] poses=new Sprite[2,Count,2];
         readonly Sprite[,] kittenDefaultExpressions=new Sprite[2,3];
         readonly Sprite[,,] drivingExpressions=new Sprite[2,Count,4];
-        public bool HasDrivingExpressions=>drivingExpressions[0,0,0]&&drivingExpressions[1,2,3];
+        public bool HasDrivingExpressions=>drivingExpressions[0,0,0]&&drivingExpressions[1,2,3]&&drivingExpressions[0,Winter,3]&&drivingExpressions[1,Winter,3];
         public bool HasExpressions=>kittenDefaultExpressions[0,0]&&kittenDefaultExpressions[1,0];
         public static FleetLookArt Load()
         {
             var atlas=new[]{Resources.Load<Sprite>("AhzaWorldV2/LookV9/kitten"),Resources.Load<Sprite>("AhzaWorldV2/LookV9/musang")};
             foreach(var a in atlas)if(!a||a.texture.width!=768||a.texture.height!=1152)return null;
             var art=new FleetLookArt();
-            for(int c=0;c<2;c++)for(int i=0;i<Count;i++)for(int p=0;p<2;p++){
+            for(int c=0;c<2;c++)for(int i=0;i<Winter;i++)for(int p=0;p<2;p++){
                 var s=Sprite.Create(atlas[c].texture,new Rect(p*384,(2-i)*384,384,384),new Vector2(.5f,.5f),320,0,SpriteMeshType.FullRect);
                 s.name="look-"+c+"-"+i+(p==0?"-standing":"-driving");art.poses[c,i,p]=s;
             }
@@ -31,11 +31,53 @@ namespace AhzaKids
             var faces=new[]{Resources.Load<Sprite>("AhzaWorldV2/LookV9/driver-kitten-v11"),Resources.Load<Sprite>("AhzaWorldV2/LookV9/driver-musang-v11")};
             if(faces[0]&&faces[1]&&faces[0].texture.width==1280&&faces[1].texture.width==1280&&faces[0].texture.height==960&&faces[1].texture.height==960){
                 string[] suffix={"","-blink","-laugh","-glance"};
-                for(int c=0;c<2;c++)for(int i=0;i<Count;i++)for(int e=0;e<4;e++){
+                for(int c=0;c<2;c++)for(int i=0;i<Winter;i++)for(int e=0;e<4;e++){
                     var sprite=Sprite.Create(faces[c].texture,new Rect(e*320,(2-i)*320,320,320),new Vector2(.5f,.5f),320f/1.2f,0,SpriteMeshType.FullRect);
                     sprite.name="look-"+c+"-"+i+"-driving"+suffix[e];art.drivingExpressions[c,i,e]=sprite;
                 }
             }
+            string[] names={"kitten","musang"},winterSuffix={"","-blink","-laugh","-glance"};
+            for(int c=0;c<2;c++){
+                var standing=Resources.Load<Sprite>("AhzaWorldV2/TerrainV13/winter-"+names[c]+"-standing");
+                var driving=Resources.Load<Sprite>("AhzaWorldV2/TerrainV13/winter-"+names[c]+"-driver");
+                if(!standing||!driving||standing.texture.width!=384||standing.texture.height!=384||driving.texture.width!=1280||driving.texture.height!=320){art.Dispose();return null;}
+                var pose=Sprite.Create(standing.texture,new Rect(0,0,384,384),new Vector2(.5f,.5f),320,0,SpriteMeshType.FullRect);
+                pose.name="look-"+c+"-3-standing";art.poses[c,Winter,0]=pose;
+                for(int e=0;e<4;e++){
+                    var frame=Sprite.Create(driving.texture,new Rect(e*320,0,320,320),new Vector2(.5f,.5f),320f/1.2f,0,SpriteMeshType.FullRect);
+                    frame.name="look-"+c+"-3-driving"+winterSuffix[e];art.drivingExpressions[c,Winter,e]=frame;
+                }
+            }
+            // V14: each new colorway owns a baked registered standing cell and four
+            // driving expressions. No runtime recolor, extra body renderer or altered mask.
+            for(int c=0;c<2;c++){
+                var collection=Resources.Load<Sprite>("AhzaWorldV2/LookV14/"+names[c]+"-collection");
+                if(!collection||collection.texture.width!=1280||collection.texture.height!=1024){art.Dispose();return null;}
+                for(int i=0;i<2;i++){
+                    int id=i+4;
+                    var pose=Sprite.Create(collection.texture,new Rect(i*384,640,384,384),new Vector2(.5f,.5f),320,0,SpriteMeshType.FullRect);
+                    pose.name="look-"+c+"-"+id+"-standing";art.poses[c,id,0]=pose;
+                    for(int e=0;e<4;e++){
+                        var frame=Sprite.Create(collection.texture,new Rect(e*320,(1-i)*320,320,320),new Vector2(.5f,.5f),320f/1.2f,0,SpriteMeshType.FullRect);
+                        frame.name="look-"+c+"-"+id+"-driving"+winterSuffix[e];art.drivingExpressions[c,id,e]=frame;
+                    }
+                }
+            }
+            // Three additional two-look atlases preserve the registered CGI poses and stable IDs.
+            for(int c=0;c<2;c++)for(int pack=0;pack<3;pack++){
+                var collection=Resources.Load<Sprite>("AhzaWorldV2/LookV14/"+names[c]+"-fashion-"+(pack+1));
+                if(!collection||collection.texture.width!=1280||collection.texture.height!=1024){art.Dispose();return null;}
+                for(int i=0;i<2;i++){
+                    int id=6+pack*2+i;
+                    var pose=Sprite.Create(collection.texture,new Rect(i*384,640,384,384),new Vector2(.5f,.5f),320,0,SpriteMeshType.FullRect);
+                    pose.name="look-"+c+"-"+id+"-standing";art.poses[c,id,0]=pose;
+                    for(int e=0;e<4;e++){
+                        var frame=Sprite.Create(collection.texture,new Rect(e*320,(1-i)*320,320,320),new Vector2(.5f,.5f),320f/1.2f,0,SpriteMeshType.FullRect);
+                        frame.name="look-"+c+"-"+id+"-driving"+winterSuffix[e];art.drivingExpressions[c,id,e]=frame;
+                    }
+                }
+            }
+            if(!art.HasDrivingExpressions){art.Dispose();return null;}
             return art;
         }
         public Sprite Pose(int c,int i,int p,bool closed=false,bool happy=false,bool glance=false){
@@ -88,7 +130,7 @@ namespace AhzaKids
         public bool Hit(Vector3 p)=>root.gameObject.activeInHierarchy&&actor.enabled&&actor.bounds.Contains(p)&&(!CabinMasked||aperture.Contains((Vector2)cabinParent.InverseTransformPoint(p)));
         public Transform Root=>root;
         public bool UsesCabinSteering=>true;
-        public bool SteeringRegistered=>true;
+        public int RendererCount=>root.GetComponentsInChildren<SpriteRenderer>(true).Length;
         public float HeadAngle=>Mathf.DeltaAngle(0,actor.transform.localEulerAngles.z);
         public float GripAngle=>0;
         public bool IsBlinking=>art.Blinking(actor.sprite,character,look,1);
@@ -114,7 +156,6 @@ namespace AhzaKids
             cabinMask.enabled=masked;actor.sortingOrder=masked?-1:6;actor.maskInteraction=masked?SpriteMaskInteraction.VisibleInsideMask:SpriteMaskInteraction.None;Reset();
         }
         public void Dispose(){BrightPlayPaint.Release(maskSprite);}
-        public void SetCabinSteering(bool baked){} // Vehicle art exclusively owns its steering wheel.
         public void Reset(){reaction.Reset();lean=lift=0;actor.transform.localRotation=Quaternion.identity;actor.transform.localPosition=Vector3.zero;}
         public void SetLook(int c,int i){character=c;look=i;actor.sprite=art.Driving(c,i);}
         public void Pose(float clock,float dt,float effort,float gas,float honk,float brake,bool airborne,bool closed)
@@ -129,6 +170,7 @@ namespace AhzaKids
             float angle=Mathf.Sin(clock*Mathf.PI)*1.3f+Mathf.Sin(clock*Mathf.PI*4)*.45f*effort-2f*honk+lean-2.5f*action+3.1f*lookAside;
             actor.transform.localRotation=Quaternion.Euler(0,0,angle);
             actor.transform.localPosition=new Vector3(-.008f*gas+.009f*brake-.025f*lookAside,Mathf.Sin(clock*3.1f)*.009f+lift+.025f*action+(idleSmile?.006f*Mathf.Sin(clock*18f):0),0);
+
         }
     }
 }

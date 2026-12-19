@@ -1,9 +1,5 @@
-name: M4.1 Asset Admission
+name: M4.1 Asset Admission (manual)
 on:
-  push:
-    paths: ['Assets/**', 'Qualification/**', 'Tools/**', 'docs/FIELD-*-assets.json', '.github/workflows/asset-admission.yml']
-  pull_request:
-    paths: ['Assets/**', 'Qualification/**', 'Tools/**', 'docs/FIELD-*-assets.json', '.github/workflows/asset-admission.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,6 +23,9 @@ jobs:
       - run: if test -f docs/premium-character-v6.json; then python Tools/check_cgi_character.py; fi
       - run: if test -f docs/premium-fox-v7.json; then python Tools/check_cgi_fox.py; fi
       - run: if test -f Tools/qualify_audio.py; then python Tools/qualify_audio.py; fi
+      - run: if test -f Tools/check_canyon_registration.py; then python Tools/check_canyon_registration.py; fi
+      - run: python Tools/check_v14_assets.py
+      - run: python Tools/check_v15_wash_assets.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

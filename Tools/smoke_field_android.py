@@ -1,5 +1,6 @@
 """Qualify exact-source signed FIELD APK using verified Android launch and real touch."""
 import hashlib
+from contextlib import contextmanager
 import os
 import json
 import re
@@ -13,7 +14,7 @@ out = root / "runtime-smoke"
 out.mkdir(parents=True, exist_ok=True)
 pkg = "com.masarray.ahzakids"
 expected_commit = os.environ.get("GITHUB_SHA", "")
-expected_version = "0.16.0"
+expected_version = "0.16.4"
 steps = []
 state = {"commit": expected_commit, "apk_sha256": None, "status": "FAIL", "steps": steps}
 
@@ -176,7 +177,10 @@ def self_test():
         pass
     else:
         raise AssertionError("Missing shop balance must fail")
-    print("P0 command/launch/immersive/isolation/logcat/launcher ANR/shop preflight PASS", flush=True)
+    rows = canyon_motion_rows("AHZA_FIELD_CANYON_MOTION 4 100000 0 12000 300 -1000 7 9 0 0\nAHZA_FIELD_CANYON_MOTION 5 101000 1 -40000 -3100 510 -1 -1 1 1", 3)
+    assert len(rows) == 2 and rows[0][6:8] == (7, 9) and rows[1][2] == 1
+    assert len(canyon_motion_rows("AHZA_FIELD_CANYON_MOTION 4 100000 0 12000 300 -1000 7 9 0 0", 4)) == 0
+    print("P0 command/launch/immersive/isolation/logcat/launcher ANR/shop/canyon preflight PASS", flush=True)
 
 def logs():
     # Runtime markers are in main; crash buffer preserves fatal diagnostics.
@@ -250,17 +254,210 @@ def drive_to_place(place, stage):
         if data.count(marker) > baseline:
             steps.append(marker)
             print("PASS", marker, flush=True)
-            # Avoid a screenshot/extra delay while coasting past a roadside stop.
-            sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
-            cmd("shell", "input", "tap", str(sx), str(sy))
+            # Verify both real invitation choices; manual entry remains available
+            # after declining the first wash. No synthetic state injection.
+            if data.count("AHZA_FIELD_INVITE " + place) <= previous.count("AHZA_FIELD_INVITE " + place):
+                raise RuntimeError("Missing automatic roadside invitation: " + place)
+            capture("invite-" + place)
+            if place == "wash":
+                nx, ny = round(w / 2 - .14 * scale), round(h / 2 - .46 * scale)
+                sx, sy = round(w / 2 - 4.75 * scale), round(h / 2 - 3.56 * scale)
+                cmd("shell", "input", "tap", str(nx), str(ny))
+                cmd("shell", "input", "tap", str(sx), str(sy))
+                wait_for("AHZA_FIELD_INVITE_CHOICE " + place + " no", data, 8)
+            else:
+                sx, sy = round(w / 2 + 2 * scale), round(h / 2 - .46 * scale)
+                cmd("shell", "input", "tap", str(sx), str(sy))
+                wait_for("AHZA_FIELD_INVITE_CHOICE " + place + " yes", data, 8)
             wait_for("AHZA_FIELD_PLACE_ENTER " + place, data, 45)
             wait_for("AHZA_FIELD_STAGE " + stage, data, 45)
+            if place != "boutique":
+                wait_for("AHZA_FIELD_INTERIOR " + place, data, 15)
+            wait_for("AHZA_FIELD_BEACON " + place, timeout=10)
             capture("arrive-" + place)
             if stage == "Shop":
                 wait_for("AHZA_FIELD_SHOP_BALANCE ", data, 15)
                 return latest_shop_balance(logs())
             return None
     raise RuntimeError("Roadside destination not reached through accelerator input: " + place)
+
+def canyon_sample(after=-1):
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        rows = re.findall(r"AHZA_FIELD_CANYON_STATE (\d+) (-?\d+) (-?\d+) (\d+) (\d+) (\d+)\b", logs())
+        if rows:
+            sample = tuple(map(int, rows[-1]))
+            if sample[0] > after:
+                return sample
+        time.sleep(.2)
+    raise RuntimeError("Missing fresh mountain runtime telemetry")
+
+def canyon_motion_rows(data, after):
+    # sequence, route_mm, phase(0/1/2), pitch_mdeg, body_mm, fall_ms,
+    # rear/front rendered tire error_mm (-1 not on ramp), rear/front airborne.
+    rows = re.findall(r"AHZA_FIELD_CANYON_MOTION ((?:-?\d+ ){9}-?\d+)\b", data)
+    return [row for row in (tuple(map(int, x.split())) for x in rows) if row[0] > after]
+
+@contextmanager
+def canyon_record(name):
+    # Record the actual Android surface during real touch input, never an editor preview.
+    # API35's encoder uses a bounded lower-resolution landscape recording.
+    remote = "/sdcard/ahza-" + name + ".mp4"
+    cmd("shell", "rm", "-f", remote)
+    recorder = subprocess.Popen(["adb", "shell", "screenrecord", "--size", "1280x592", "--bit-rate", "4000000", "--time-limit", "60", remote], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        yield
+    finally:
+        if recorder.poll() is None:
+            try:
+                ids = cmd("shell", "pidof", "screenrecord").split()
+                if len(ids) == 1 and ids[0].isdigit():
+                    cmd("shell", "kill", "-2", ids[0])
+            except subprocess.CalledProcessError:
+                pass
+        try:
+            output, _ = recorder.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            recorder.terminate()
+            output, _ = recorder.communicate(timeout=5)
+        (out / (name + "-recorder.txt")).write_bytes(output)
+        video = out / (name + ".mp4")
+        cmd("pull", remote, str(video))
+        cmd("shell", "rm", "-f", remote)
+        with video.open("rb") as stream:
+            if stream.read(12)[4:8] != b"ftyp":
+                raise RuntimeError("Missing playable Android motion recording: " + name)
+        if video.stat().st_size < 10000:
+            raise RuntimeError("Android motion recording is empty: " + name)
+
+def qualify_canyon():
+    # Use the existing world card and held touch controls exclusively.
+    transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "09-mountain-map")
+    transition(5.325, .88, "AHZA_FIELD_STAGE Ride", "09a-mountain-ride")
+    w, h = capture("09b-mountain-start")
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    def pedal(gas, duration):
+        x, y = (gx, gy) if gas else (bx, by)
+        cmd("shell", "input", "swipe", str(x), str(y), str(x), str(y), str(duration))
+    sample = canyon_sample()
+    initial_retry, initial_clear = sample[4:6]
+    previous = logs()
+    deadline = time.monotonic() + 150
+    # Approach at normal speed, then use short gas/brake pulses to reach the lip slowly.
+    # A fresh actual player sample is required between decisions. No state injection.
+    while sample[1] < 74000 and time.monotonic() < deadline:
+        pedal(True, 850)
+        sample = canyon_sample(sample[0])
+    while sample[1] < 92000 and time.monotonic() < deadline:
+        seq, distance, speed, coins, retries, clears = sample
+        if speed > 4000:
+            pedal(False, 250)
+        elif speed < 2000:
+            pedal(True, 180)
+        else:
+            time.sleep(.3)
+        sample = canyon_sample(seq)
+    start_motion = sample[0]
+    with canyon_record("09c-canyon-falling-motion"):
+        while time.monotonic() < deadline:
+            seq, distance, speed, coins, retries, clears = sample
+            if clears != initial_clear:
+                raise RuntimeError("Slow canyon attempt unexpectedly cleared before retry")
+            if retries > initial_retry:
+                break
+            if speed > 4000:
+                pedal(False, 250)
+            elif speed < 2000:
+                pedal(True, 180)
+            else:
+                time.sleep(.3)
+            sample = canyon_sample(seq)
+        else:
+            raise RuntimeError("Canyon retry not reached using real pedals")
+    motion = canyon_motion_rows(logs(), start_motion)
+    falling = [row for row in motion if row[2] == 1]
+    errors = [err for row in motion for err in row[6:8] if err >= 0]
+    if len(falling) < 2 or max(row[5] for row in falling) < 450 or min(row[3] for row in falling) > -30000:
+        raise RuntimeError("Actual Android falling motion was not observed")
+    if not errors or max(errors) > 35:
+        raise RuntimeError("Actual rendered Android tire registration outside 35 mm: " + str(errors))
+    state["canyon_motion"] = {"fall_samples": falling, "ramp_samples": motion, "max_ramp_error_mm": max(errors)}
+    print("PASS Android falling and measured ramp contact", flush=True)
+    wait_for("AHZA_FIELD_CANYON_RETRY ", previous, 10)
+    retry = re.findall(r"AHZA_FIELD_CANYON_RETRY (\d+) (\d+) (\d+) (\d+)\b", logs())
+    if not retry:
+        raise RuntimeError("Missing actual checkpoint and coin evidence")
+    retry_count, checkpoint, before, after = map(int, retry[-1])
+    if retry_count != initial_retry + 1 or abs(checkpoint - 82000) > 100 or before != after:
+        raise RuntimeError("Incorrect retry checkpoint or lost coins")
+    capture("09c-canyon-retry")
+    previous = logs()
+    deadline = time.monotonic() + 90
+    while time.monotonic() < deadline:
+        seq, distance, speed, coins, retries, clears = sample
+        if retries != initial_retry + 1:
+            raise RuntimeError("Full accelerator retry fell again")
+        if clears > initial_clear:
+            break
+        pedal(True, 850)
+        sample = canyon_sample(seq)
+    else:
+        raise RuntimeError("Canyon clear not reached using held GAS")
+    wait_for("AHZA_FIELD_CANYON_LAUNCH", previous, 10)
+    wait_for("AHZA_FIELD_CANYON_CLEAR ", previous, 10)
+    clear = re.findall(r"AHZA_FIELD_CANYON_CLEAR (\d+) (\d+) (\d+)\b", logs())
+    if not clear:
+        raise RuntimeError("Missing actual canyon reward evidence")
+    balance, bonus, landing = map(int, clear[-1])
+    if bonus != 5 or landing < 121520 or balance < after + 5:
+        raise RuntimeError("Incorrect landing or five-coin reward")
+    capture("09d-canyon-cleared")
+    state["canyon"] = {"retry_checkpoint_mm": checkpoint, "retry_coins_preserved": after, "reward": bonus, "landing_mm": landing, "balance": balance}
+
+def qualify_canyon_no_climb():
+    # Start at the normal map checkpoint with the existing selected vehicle. Control
+    # speed with real touch pulses; no artificial lift is permitted.
+    w, h = capture("11a-canyon-wall-start")
+    scale = min(w / 16, h / 9)
+    gx, gy = round(w / 2 + 6.56 * scale), round(h / 2 + 3.13 * scale)
+    bx, by = round(w / 2 + 4.12 * scale), round(h / 2 + 3.13 * scale)
+    def pedal(gas, duration):
+        x, y = (gx, gy) if gas else (bx, by)
+        cmd("shell", "input", "swipe", str(x), str(y), str(x), str(y), str(duration))
+    for attempt, target in enumerate((7900, 8500, 7300, 9100)):
+        if attempt:
+            transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-wall-map-" + str(attempt))
+            transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-wall-checkpoint-" + str(attempt))
+        sample = canyon_sample()
+        baseline, initial_retry, initial_clear = sample[0], sample[4], sample[5]
+        deadline = time.monotonic() + 35
+        before = logs()
+        with canyon_record("11-wall-attempt-" + str(attempt)):
+            while time.monotonic() < deadline:
+                seq, distance, speed, coins, retries, clears = sample
+                if retries > initial_retry or clears > initial_clear:
+                    break
+                current = logs()
+                if current.count("AHZA_FIELD_CANYON_LAUNCH") > before.count("AHZA_FIELD_CANYON_LAUNCH"):
+                    time.sleep(.12)
+                elif speed < target - 350:
+                    pedal(True, 120)
+                elif speed > target + 650:
+                    pedal(False, 100)
+                else:
+                    time.sleep(.12)
+                sample = canyon_sample(seq)
+        rows = canyon_motion_rows(logs(), baseline)
+        if any(row[2] == 2 for row in rows) or logs().count("AHZA_FIELD_CANYON_CLIMB") > before.count("AHZA_FIELD_CANYON_CLIMB"):
+            raise RuntimeError("Forbidden canyon climbing observed")
+        if sample[5] > initial_clear or sample[4] > initial_retry:
+            state["canyon_motion"]["wall_attempt"] = attempt
+            capture("11-canyon-wall-outcome")
+            print("PASS Android near-edge outcome without climbing", flush=True)
+            return
+    raise RuntimeError("No near-edge attempt completed")
 
 def transition(x, y, marker, name):
     previous = logs()
@@ -331,7 +528,16 @@ try:
     wait_for("AHZA_FIELD_READY " + expected_version, timeout=150)
     time.sleep(2)
     capture("01-select-city")
-    transition(-.18, 1.43, "AHZA_FIELD_DRIVER_TOUCH", "01a-driver-reaction")
+    # Registration moved after the physical feedback. Use the actual camera-relative
+    # driver center, then inject a normal Android touch (not a gameplay/debug command).
+    wait_for("AHZA_FIELD_DRIVER_TARGET ", timeout=15)
+    targets = re.findall(r"AHZA_FIELD_DRIVER_TARGET (-?\d+) (-?\d+)\b", logs())
+    if not targets:
+        raise RuntimeError("Missing registered driver touch target")
+    tx, ty = (int(v) / 1000 for v in targets[-1])
+    if not (-1.0 < tx < 1.0 and .8 < ty < 2.5):
+        raise RuntimeError("City driver target outside the visible cabin")
+    transition(tx, ty, "AHZA_FIELD_DRIVER_TOUCH", "01a-driver-reaction")
     for vehicle in ("rally", "speed", "pickup", "police", "ambulance", "fire", "garbage", "monster", "sports", "city", "rally"):
         transition(6.1, .3, "AHZA_FIELD_VEHICLE " + vehicle, "fleet-" + vehicle + "-" + str(len(steps)))
     transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "03-garage")
@@ -343,7 +549,39 @@ try:
     transition(6.52, 3.56, "AHZA_FIELD_STAGE WorldSelect", "04-destination")
     transition(-1.775, .88, "AHZA_FIELD_STAGE Ride", "05-city-ride")
     drive_to_place("wash", "Wash")
-    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "05a-resume-from-wash")
+    # Capture the actual whole machine cycle and real repeat touch, using the existing bounded recorder.
+    with canyon_record("05a-auto-wash-motion"):
+        previous = logs()
+        tap(5.52, -3.46)
+        wait_for("AHZA_FIELD_AUTOWASH_START ", previous, 15)
+        wait_for("AHZA_FIELD_AUTOWASH_PHASE 1", previous, 15)
+        time.sleep(1.6)
+        capture("05a-auto-soap")
+        wait_for("AHZA_FIELD_AUTOWASH_PHASE 3", previous, 20)
+        time.sleep(1.4)
+        capture("05a-auto-rinse")
+        wait_for("AHZA_FIELD_AUTOWASH_PHASE 5", previous, 20)
+        wait_for("AHZA_FIELD_AUTOWASH_CHIME 1 26460 22050", previous, 15)
+        time.sleep(.45)
+        capture("05a-auto-shine")
+        wait_for("AHZA_FIELD_AUTOWASH_DONE 0 0 ", previous, 15)
+        current = logs()
+        start = re.findall(r"AHZA_FIELD_AUTOWASH_START (\d+)\b", current)
+        done = re.findall(r"AHZA_FIELD_AUTOWASH_DONE (\d+) (\d+) (\d+) (\d+) (\d+)\b", current)
+        if not start or not done or done[-1][0:2] != ("0","0") or done[-1][3] != start[-1] or done[-1][4] != "0":
+            raise RuntimeError("Automatic wash must cover both masks without residue or charging coins")
+        capture("05a-auto-finished")
+        first_done = done[-1]
+        previous = logs()
+        tap(2.32, -3.46)
+        wait_for("AHZA_FIELD_AUTOWASH_START ", previous, 15)
+        wait_for("AHZA_FIELD_AUTOWASH_CHIME 1 26460 22050", previous, 30)
+        wait_for("AHZA_FIELD_AUTOWASH_DONE 0 0 ", previous, 20)
+        repeated = re.findall(r"AHZA_FIELD_AUTOWASH_DONE (\d+) (\d+) (\d+) (\d+) (\d+)\b", logs())[-1]
+        if repeated[0:2] != ("0","0") or int(repeated[2]) != int(first_done[2]) + 1 or repeated[3:] != first_done[3:]:
+            raise RuntimeError("Free actual-touch repeat must complete once with no residue or coin change")
+        capture("05a-auto-repeat-finished")
+    transition(5.52, -3.46, "AHZA_FIELD_STAGE Ride", "05a-resume-from-wash")
     balance = drive_to_place("boutique", "Shop")
     if balance < 4:
         raise RuntimeError("Insufficient starter coins at first boutique")
@@ -413,6 +651,75 @@ try:
     wait_for("AHZA_FIELD_FIRE_WATER_START", previous, 20)
     wait_for("AHZA_FIELD_FIRE_EXTINGUISHED", previous, 20)
     capture("08b-fire-extinguished")
+    qualify_canyon()
+    # Verify the new visible one-tap shortcuts after retaining the entire normal driving route.
+    for i, (place, stage) in enumerate([("wash","Wash"),("boutique","Shop"),("workshop","Garage"),("dealer","Select")]):
+        transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "10-map-" + place)
+        previous = logs()
+        tap((i-2)*3.05, -3.65)
+        wait_for("AHZA_FIELD_MAP_ACTIVITY " + place, previous, 20)
+        wait_for("AHZA_FIELD_STAGE " + stage, previous, 20)
+        if place != "boutique":
+            wait_for("AHZA_FIELD_INTERIOR " + place, previous, 20)
+        capture("10-direct-" + place)
+        if place == "boutique":
+            # After all earlier balance/canyon assertions, inspect the real glasses outfit.
+            style_balance = latest_shop_balance(logs())
+            if style_balance < 6:
+                raise RuntimeError("Insufficient earned coins for actual glasses outfit evidence")
+            layouts = re.findall(r"AHZA_FIELD_SHOP_LAYOUT (\d+) (\d+)\b", logs())
+            if not layouts or layouts[-1][0] != "0" or layouts[-1][1] not in ("3", "4"):
+                raise RuntimeError("Missing actual kitten shop layout evidence")
+            style_x = .62 + 2 * 1.89 if layouts[-1][1] == "4" else .80 + 2 * 2.65
+            transition(style_x, -1.32, "AHZA_FIELD_LOOK 0 2 " + str(style_balance - 6), "10-style-purchase")
+        transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "10-resume-" + place)
+        if place == "boutique":
+            capture("10-android-actual-glasses-ride")
+    transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "11-map-canyon")
+    transition(6.10, -3.65, "AHZA_FIELD_MAP_CANYON", "11-direct-canyon")
+    if abs(canyon_sample()[1]-82000)>100:
+        raise RuntimeError("Direct canyon must start at the actual retry checkpoint")
+    qualify_canyon_no_climb()
+    transition(0, 3.55, "AHZA_FIELD_STAGE WorldSelect", "12-fashion-map")
+    transition(-3.05, -3.65, "AHZA_FIELD_STAGE Shop", "12-fashion-shop")
+    balance = latest_shop_balance(logs())
+    if balance < 11:
+        raise RuntimeError("Insufficient earned coins for expanded outfit collection")
+    transition(-5.65, 3.82, "AHZA_FIELD_CHARACTER 0", "12-fashion-kitten")
+    transition(3.42, -2.43, "AHZA_FIELD_LOOK_PAGE 1", "12-fashion-new-page")
+    transition(0.62, -1.32, "AHZA_FIELD_LOOK 0 4 " + str(balance-4), "12-fashion-mint")
+    transition(0.62, -1.32, "AHZA_FIELD_LOOK 0 4 " + str(balance-4), "12-fashion-free-reequip")
+    transition(-4.05, 3.82, "AHZA_FIELD_CHARACTER 1", "12-fashion-musang")
+    transition(2.51, -1.32, "AHZA_FIELD_LOOK 1 5 " + str(balance-9), "12-fashion-aqua")
+    transition(3.42, -2.43, "AHZA_FIELD_LOOK_PAGE 2", "12-fashion-page3")
+    transition(6.29, -1.32, "AHZA_FIELD_LOOK 1 11 " + str(balance-11), "12-fashion-last-outfit")
+    transition(6.29, -1.32, "AHZA_FIELD_LOOK 1 11 " + str(balance-11), "12-fashion-last-free-reequip")
+    transition(6.52, 3.56, "AHZA_FIELD_STAGE Ride", "12-fashion-ride")
+    # Verify actual disk persistence across a fresh Android process without clearing app data.
+    # Home triggers the production pause/focus flush; then -S terminates and relaunches.
+    cmd("shell", "input", "keyevent", "3")
+    time.sleep(3)
+    previous = logs()
+    restart = launch_activity(component)
+    (out / "fashion-restart.txt").write_text(restart)
+    if "Error:" in restart or "Status: ok" not in restart:
+        raise RuntimeError("Fashion persistence relaunch failed")
+    wait_for("AHZA_FIELD_READY " + expected_version, previous, 150)
+    time.sleep(2)
+    capture("13-fashion-relaunch")
+    transition(7.05, 3.56, "AHZA_FIELD_STAGE Garage", "13-fashion-garage")
+    transition(4.95, -1.98, "AHZA_FIELD_STAGE Wardrobe", "13-fashion-wardrobe")
+    restored_balances = re.findall(r"AHZA_FIELD_WARDROBE_BALANCE (\d+)\b", logs())
+    if not restored_balances or int(restored_balances[-1]) != balance-11:
+        raise RuntimeError("Fashion balance was not restored after process restart")
+    transition(-5.65, 3.82, "AHZA_FIELD_CHARACTER 0", "13-fashion-kitten")
+    transition(3.42, -2.43, "AHZA_FIELD_LOOK_PAGE 1", "13-fashion-new-page")
+    transition(0.62, -1.32, "AHZA_FIELD_LOOK 0 4 " + str(balance-11), "13-fashion-owned-mint")
+    transition(-4.05, 3.82, "AHZA_FIELD_CHARACTER 1", "13-fashion-musang")
+    transition(2.51, -1.32, "AHZA_FIELD_LOOK 1 5 " + str(balance-11), "13-fashion-owned-aqua")
+    transition(3.42, -2.43, "AHZA_FIELD_LOOK_PAGE 2", "13-fashion-page3")
+    transition(6.29, -1.32, "AHZA_FIELD_LOOK 1 11 " + str(balance-11), "13-fashion-owned-last")
+    state["fashion"] = {"starting_balance": balance, "ending_balance": balance-11, "kitten": 4, "musang": [5,11], "restart_persistence": "PASS"}
     state["status"] = "PASS"
 except Exception as exc:
     state["error"] = str(exc)
